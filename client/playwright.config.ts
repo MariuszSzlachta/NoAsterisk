@@ -6,6 +6,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // The first Vite transforms can be slow on a clean install; keep the suite
+  // deterministic without retrying tests or hiding actual assertion failures.
+  timeout: 60_000,
   // The local Vite server and the browser crypto fixtures are intentionally
   // serialized by default. CI already used one worker; keeping the same
   // default locally makes the full suite reproducible. Operators may opt in

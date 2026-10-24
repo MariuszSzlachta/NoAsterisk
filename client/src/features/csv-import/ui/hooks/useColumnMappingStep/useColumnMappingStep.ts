@@ -20,7 +20,6 @@ interface ColumnMappingStepResult {
   readonly handleFieldChange: (column: string, value: string) => void;
   readonly handleConfirm: () => void;
   readonly handlePrevStep: () => void;
-  readonly handleSaveProfile: () => void;
   readonly handlePreviewRowSelect: (index: number) => void;
   readonly getExampleValue: (header: string) => string;
   readonly isMergedColumn: (header: string) => boolean;
@@ -46,31 +45,6 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
   const headers = parsedData?.headers ?? [];
   const rows = parsedData?.rows ?? [];
   const previewRows = rows.slice(0, MAX_PREVIEW_ROWS);
-  if (import.meta.env.DEV && parsedData) {
-    console.info('[column-mapping] Parsed data', {
-      headers,
-      totalRows: rows.length,
-      previewRows,
-      firstRow: rows[0],
-      rows,
-    });
-
-    const categoryHeader = headers.find(
-      (h) =>
-        h.toLowerCase().includes('kategoria') ||
-        h.toLowerCase().includes('category'),
-    );
-    if (categoryHeader) {
-      const uniqueCategories = [
-        ...new Set(rows.map((r) => r[categoryHeader]).filter(Boolean)),
-      ].sort();
-      console.info('[column-mapping] Unique categories from CSV', {
-        column: categoryHeader,
-        count: uniqueCategories.length,
-        categories: uniqueCategories,
-      });
-    }
-  }
 
   const fieldOptions: SelectOption[] = [
     { value: '', label: t('import.mapping.skip') },
@@ -129,10 +103,6 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
     setSelectedPreviewRowIndex(index);
   };
 
-  // TODO: implement save profile dialog
-  const handleSaveProfile = (): void => {
-  };
-
   return {
     headers,
     previewRows,
@@ -144,7 +114,6 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
     handleFieldChange,
     handleConfirm: handleMappingConfirm,
     handlePrevStep,
-    handleSaveProfile,
     handlePreviewRowSelect,
     getExampleValue,
     isMergedColumn,

@@ -78,9 +78,9 @@ test.describe('Import CSV — Step 2: Column Mapping', () => {
     await expect(mappedSelects.first()).toBeVisible();
   });
 
-  test('shows save profile bar with button', async ({ page }) => {
-    await expect(page.getByText('Zapisać to mapowanie jako profil')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Zapisz jako...' })).toBeVisible();
+  test('does not advertise profile saving before encrypted profile storage exists', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Zapisz jako...' })).toHaveCount(0);
+    await expect(page.getByText('Zapisać to mapowanie jako profil')).toHaveCount(0);
   });
 
   test('shows "Wstecz" and "Dalej" navigation buttons', async ({ page }) => {

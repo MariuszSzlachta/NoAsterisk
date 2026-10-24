@@ -12,15 +12,12 @@ interface FileInfoSectionResult {
   readonly separator: string;
   readonly detectedBank: string | undefined;
   readonly handleReset: () => void;
-  readonly handleUseProfile: () => void;
-  readonly handleCustomize: () => void;
 }
 
 export const useFileInfoSection = (): FileInfoSectionResult => {
   const file = useImportWizardStore((s) => s.file);
   const parsedData = useImportWizardStore((s) => s.parsedData);
   const reset = useImportWizardStore((s) => s.reset);
-  const nextStep = useImportWizardStore((s) => s.nextStep);
 
   const detectedBank = parsedData
     ? detectBankFromHeaders(parsedData.headers)
@@ -28,15 +25,6 @@ export const useFileInfoSection = (): FileInfoSectionResult => {
 
   const handleReset = (): void => {
     reset();
-  };
-
-  // TODO: handleUseProfile should apply detected bank profile mapping before advancing
-  const handleUseProfile = (): void => {
-    nextStep();
-  };
-
-  const handleCustomize = (): void => {
-    nextStep();
   };
 
   return {
@@ -49,7 +37,5 @@ export const useFileInfoSection = (): FileInfoSectionResult => {
       : '',
     detectedBank,
     handleReset,
-    handleUseProfile,
-    handleCustomize,
   };
 };

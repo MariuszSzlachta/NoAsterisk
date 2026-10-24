@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { setupAuthenticatedUser } from '../helpers/auth';
 
 test.describe('Security baseline', () => {
   test('declares a restrictive CSP with form and frame protections', async ({ page }) => {
@@ -30,6 +31,17 @@ test.describe('Security baseline', () => {
     expect(storage.cookies).not.toContain('access');
     expect(storage.localStorageKeys).toEqual(['budget-theme']);
     expect(storage.sessionStorageKeys).toEqual([]);
+  });
+
+  test('does not write budget data to the browser console', async ({ page }) => {
+    const consoleMessages: string[] = [];
+    page.on('console', (message) => consoleMessages.push(message.text()));
+
+    await setupAuthenticatedUser(page, 'Member');
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    expect(consoleMessages.some((message) => message.includes('[BudgetWidget]'))).toBe(false);
   });
 
   test('exposes the required browser capability baseline without inferring credential PRF support', async ({ page }) => {

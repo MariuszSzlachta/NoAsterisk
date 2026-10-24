@@ -338,10 +338,8 @@
       "chipHeaders": "Headers",
       "chipHeadersValue": "Row 1",
       "chipBank": "Bank",
-      "profileRecognized": "Recognized profile {{bank}}",
-      "profileDescription": "Saved column mapping is ready to use.",
-      "profileUse": "Use profile",
-      "profileCustomize": "Customize",
+      "bankDetected": "Detected bank format: {{bank}}",
+      "mappingSuggestionInfo": "Suggested columns will appear next. Review the mapping before importing.",
       "rows": "{{count}} rows"
     },
     "anonymization": {
@@ -378,8 +376,6 @@
       "csvColumn": "CSV column",
       "example": "example",
       "fieldAssignment": "Field assignment",
-      "saveProfilePrompt": "Save this mapping as an import profile for future use?",
-      "saveProfileButton": "Save as...",
       "fields": {
         "date": "Date",
         "title": "Title / Description",
@@ -735,6 +731,7 @@
       "dictionaries": "Dictionaries"
     },
     "dashboard": {
+      "recurringExpensesUnavailable": "Automatic recurring expense detection is not available yet.",
       "users": "Users",
       "viewAll": "View all →",
       "statAll": "ALL",

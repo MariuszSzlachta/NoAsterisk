@@ -3,7 +3,6 @@ import { File, Hash, Landmark, List, Type } from 'lucide-react';
 
 import { Button } from '#shared/ui/Button';
 
-import { BankProfileBar } from '#features/csv-import/ui/BankProfileBar';
 import { DetectionChip } from '#features/csv-import/ui/DetectionChip';
 
 import { useFileInfoSection } from '#features/csv-import/ui/FileInfoSection/useFileInfoSection';
@@ -18,8 +17,6 @@ export const FileInfoSection = (): React.JSX.Element => {
     separator,
     detectedBank,
     handleReset,
-    handleUseProfile,
-    handleCustomize,
   } = useFileInfoSection();
 
   return (
@@ -70,13 +67,24 @@ export const FileInfoSection = (): React.JSX.Element => {
         )}
       </div>
 
-      {/* Bank profile recognition bar */}
+      {/* Bank recognition is informational; suggested mappings are reviewed next. */}
       {detectedBank && (
-        <BankProfileBar
-          bankName={detectedBank}
-          onUseProfile={handleUseProfile}
-          onCustomize={handleCustomize}
-        />
+        <div
+          role="status"
+          className="mt-5 flex items-center gap-3 rounded-xl bg-income/10 px-4 py-3"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-income/20 text-income">
+            <Landmark size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-foreground">
+              {t('import.upload.bankDetected', { bank: detectedBank })}
+            </p>
+            <p className="text-[12px] text-muted-foreground">
+              {t('import.upload.mappingSuggestionInfo')}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

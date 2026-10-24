@@ -6,7 +6,6 @@ import { Button } from '#shared/ui/Button';
 import { DataPreviewTable } from '#features/csv-import/ui/DataPreviewTable';
 import { FieldAssignmentRow } from '#features/csv-import/ui/FieldAssignmentRow';
 import { useColumnMappingStep } from '#features/csv-import/ui/hooks/useColumnMappingStep';
-import { SaveProfileBar } from '#features/csv-import/ui/SaveProfileBar';
 
 export const ColumnMappingStep = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -21,7 +20,6 @@ export const ColumnMappingStep = (): React.JSX.Element => {
     handleFieldChange,
     handleConfirm,
     handlePrevStep,
-    handleSaveProfile,
     handlePreviewRowSelect,
     getExampleValue,
     isMergedColumn,
@@ -68,10 +66,6 @@ export const ColumnMappingStep = (): React.JSX.Element => {
           ))}
         </div>
 
-        {/* Save profile bar */}
-        <div className="mt-5">
-          <SaveProfileBar onSave={handleSaveProfile} />
-        </div>
       </div>
 
       {/* Navigation */}

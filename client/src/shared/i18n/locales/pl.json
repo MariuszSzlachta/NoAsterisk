@@ -339,10 +339,8 @@
       "chipHeaders": "Nagłówki",
       "chipHeadersValue": "Wiersz 1",
       "chipBank": "Bank",
-      "profileRecognized": "Rozpoznano profil {{bank}}",
-      "profileDescription": "Zapisane mapowanie kolumn jest gotowe do użycia.",
-      "profileUse": "Użyj profilu",
-      "profileCustomize": "Dostosuj",
+      "bankDetected": "Rozpoznano format banku: {{bank}}",
+      "mappingSuggestionInfo": "Proponowane kolumny pojawią się w następnym kroku. Sprawdź mapowanie przed importem.",
       "rows": "{{count}} wierszy"
     },
     "anonymization": {
@@ -379,8 +377,6 @@
       "csvColumn": "kolumna CSV",
       "example": "przykład",
       "fieldAssignment": "Przypisanie pól",
-      "saveProfilePrompt": "Zapisać to mapowanie jako profil importu na przyszłość?",
-      "saveProfileButton": "Zapisz jako...",
       "fields": {
         "date": "Data",
         "title": "Tytuł / Opis",
@@ -744,6 +740,7 @@
       "dictionaries": "Słowniki"
     },
     "dashboard": {
+      "recurringExpensesUnavailable": "Automatyczne wykrywanie stałych wydatków nie jest jeszcze dostępne.",
       "users": "Użytkownicy",
       "viewAll": "Zobacz wszystkich →",
       "statAll": "WSZYSCY",

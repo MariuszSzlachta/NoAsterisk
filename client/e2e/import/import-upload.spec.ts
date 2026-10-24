@@ -62,6 +62,22 @@ test.describe('Import CSV — Step 1: Upload', () => {
     await expect(page.getByText('Nagłówki')).toBeVisible();
   });
 
+  test('does not write CSV row values to the browser console', async ({ page }) => {
+    const consoleMessages: string[] = [];
+    page.on('console', (message) => consoleMessages.push(message.text()));
+
+    await page.locator('input[type="file"]').setInputFiles(
+      path.join(FIXTURES_DIR, 'generic-sample.csv'),
+    );
+    await page.getByRole('button', { name: 'Dalej' }).click();
+    await expect(page.getByRole('heading', { name: 'Mapowanie kolumn' })).toBeVisible();
+
+    const output = consoleMessages.join('\n');
+    expect(output).not.toContain('Salary payment');
+    expect(output).not.toContain('Groceries');
+    expect(output).not.toContain('8500.00');
+  });
+
   test('uploads generic CSV and enables "Dalej" button', async ({ page }) => {
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles(path.join(FIXTURES_DIR, 'generic-sample.csv'));
@@ -78,14 +94,15 @@ test.describe('Import CSV — Step 1: Upload', () => {
     await expect(page.getByText('mBank', { exact: true })).toBeVisible();
   });
 
-  test('uploads mBank CSV and shows bank profile recognition bar', async ({ page }) => {
+  test('uploads mBank CSV and explains that suggested mapping needs review', async ({ page }) => {
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles(path.join(FIXTURES_DIR, 'mbank-sample.csv'));
 
-    // Profile bar
-    await expect(page.getByText('Rozpoznano profil')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Użyj profilu' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Dostosuj' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Rozpoznano format banku: mBank');
+    await expect(page.getByRole('status')).toContainText(
+      'Proponowane kolumny pojawią się w następnym kroku.',
+    );
+    await expect(page.getByRole('button', { name: 'Użyj profilu' })).toHaveCount(0);
   });
 
   test('"Usuń" resets to initial state', async ({ page }) => {
