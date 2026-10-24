@@ -94,6 +94,7 @@ export const rotateWithRecoveryAuthority = async ({
     assertCurrent();
     const usePasskey = bootstrap.securityProfile === 'high-security';
     let localShare: CryptoKey | undefined;
+    let passkeyEnvelope: string | undefined;
     let envelopePurpose: 'device-wrap' | 'passkey-wrap' = 'device-wrap';
     let envelope: string;
     if (usePasskey) {
@@ -126,6 +127,32 @@ export const rotateWithRecoveryAuthority = async ({
     } else {
       localShare = await encryptedPersistence.readVaultLocalShare(context);
       assertCurrent();
+      if (bootstrap.passkeyEnvelope !== undefined) {
+        // Dual-root rotation replaces every envelope server-side. Preserve an
+        // existing optional passkey path or abort before journaling the new root.
+        const passkey = await vaultPasskeyCeremony.run(context);
+        assertCurrent();
+        const passkeyContext = {
+          ...nextContext,
+          deviceId: context.deviceId,
+          credentialId: passkey.credentialId,
+        };
+        const passkeyWrappingKey = await vaultProtocol.derivePrfKey(
+          passkey.prfKey,
+          serverShare,
+          passkeyContext,
+        );
+        assertCurrent();
+        passkeyEnvelope = JSON.stringify(
+          await vaultProtocol.wrapVmk(
+            generatedVmk,
+            passkeyWrappingKey,
+            passkeyContext,
+            vaultProtocolConstants.passkeyWrapPurpose,
+          ),
+        );
+        assertCurrent();
+      }
       if (localShare === undefined)
         throw new Error('LocalShare is unavailable');
       const wrappingKey = await vaultProtocol.deriveDeviceKey(
@@ -161,6 +188,7 @@ export const rotateWithRecoveryAuthority = async ({
       signingPublicKey,
       envelopePurpose,
       envelope,
+      ...(passkeyEnvelope === undefined ? {} : { passkeyEnvelope }),
     });
     assertCurrent();
     const proof = await signRotationTranscript(

@@ -52,3 +52,20 @@ Close rotation for vaults with recovery authority without weakening the current 
 ## Handoff
 
 Do not deploy to production. Submit commit, list of files, current status of criteria and the report required above. Do not start the next plan with an unresolved security block. Review will be done separately after user signal.
+
+## Verification update — 2026-10-24
+
+Status remains **BLOCKED / partial**. During release-gate work, an additional
+rotation defect was found: dual-root rotation replaced all server envelopes but
+did not recreate an existing optional passkey envelope for a standard-profile
+vault. The client now authenticates with that passkey and wraps the next VMK for
+the new key context before preparing the rotation transcript. If that ceremony
+fails, rotation stops before writing the new local root. Focused native-crypto
+coverage passes (4 tests); the full Playwright suite also passes (112 tests).
+
+Still open: PostgreSQL integration tests could not run because Docker is
+unavailable; shared workspace/vault lock ordering still needs an explicit
+decision with plan 02; crash/concurrency/failure matrices and the full browser
+PRF/device matrix remain to be independently verified; no independent security
+review or penetration test has been completed. This update is evidence, not
+approval or permission to deploy.

@@ -4,6 +4,8 @@ import { encryptedPersistence } from '#shared/adapters/persistence';
 import { rotateWithRecoveryAuthority } from '#shared/adapters/vault-protocol/dual-root-vault-rotation';
 import { buildRotationFixture } from '#shared/adapters/vault-protocol/dual-root-vault-rotation/testing/buildRotationFixture';
 import { deriveRecoveryPublicKey } from '#shared/adapters/vault-protocol/recovery-authority';
+import { vaultPasskeyCeremony } from '#shared/adapters/webauthn/vault-passkey-ceremony';
+import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { decodeRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-backup/decode';
 import {
   finalizeDualRootRotation,
@@ -35,6 +37,9 @@ vi.mock('#shared/api/vault-protocol/issue-server-share', () => ({
 }));
 vi.mock('#shared/api/vault-protocol/vault-bootstrap', () => ({
   vaultBootstrap: { get: vi.fn() },
+}));
+vi.mock('#shared/adapters/webauthn/vault-passkey-ceremony', () => ({
+  vaultPasskeyCeremony: { run: vi.fn() },
 }));
 afterEach(() => vi.resetAllMocks());
 describe('rotateWithRecoveryAuthority with native cryptography', () => {
@@ -106,6 +111,79 @@ describe('rotateWithRecoveryAuthority with native cryptography', () => {
         confirmRecoveryBackup: vi.fn().mockResolvedValue(false),
       }),
     ).rejects.toThrow('not confirmed');
+    expect(encryptedPersistence.rotateVaultKeys).not.toHaveBeenCalled();
+    expect(prepareDualRootRotation).not.toHaveBeenCalled();
+    expect(finalizeDualRootRotation).not.toHaveBeenCalled();
+  });
+  it('should rewrap an existing optional passkey envelope under the next VMK', async () => {
+    const fixture = await buildRotationFixture();
+    vi.mocked(encryptedPersistence.requireVaultSyncMaterial).mockReturnValue(
+      fixture.material,
+    );
+    vi.mocked(encryptedPersistence.getGeneration).mockReturnValue(7);
+    vi.mocked(encryptedPersistence.isUnlocked).mockReturnValue(true);
+    vi.mocked(vaultBootstrap.get).mockResolvedValue({
+      ...fixture.bootstrap,
+      passkeyEnvelope: 'existing-passkey-envelope',
+    });
+    vi.mocked(encryptedPersistence.readVaultLocalShare).mockResolvedValue(
+      fixture.localShare,
+    );
+    vi.mocked(issueServerShare).mockResolvedValue(new Uint8Array(32).fill(5));
+    vi.mocked(vaultPasskeyCeremony.run).mockResolvedValue({
+      credentialId: 'credential-id',
+      prfKey: await vaultProtocol.importPrfOutput(new Uint8Array(32).fill(6)),
+      assertion: {} as never,
+    });
+    vi.mocked(prepareDualRootRotation).mockImplementation(async (input) => ({
+      ...fixture.transcript,
+      ...input,
+      challenge: 'B'.repeat(43),
+      expiresAt: new Date(Date.now() + 30_000).toISOString(),
+    }));
+    vi.mocked(encryptedPersistence.rotateVaultKeys).mockImplementation(
+      async (keys, context) => {
+        vi.mocked(
+          encryptedPersistence.requireVaultSyncMaterial,
+        ).mockReturnValue({ ...fixture.material, syncKey: keys.sync, context });
+      },
+    );
+
+    await rotateWithRecoveryAuthority({
+      recoveryBackup: fixture.backup,
+      confirmRecoveryBackup: vi.fn().mockResolvedValue(true),
+    });
+
+    expect(vaultPasskeyCeremony.run).toHaveBeenCalledWith(fixture.material.context);
+    expect(prepareDualRootRotation).toHaveBeenCalledWith(
+      expect.objectContaining({ passkeyEnvelope: expect.any(String) }),
+    );
+  });
+  it('should fail closed when the existing optional passkey cannot be rewrapped', async () => {
+    const fixture = await buildRotationFixture();
+    vi.mocked(encryptedPersistence.requireVaultSyncMaterial).mockReturnValue(
+      fixture.material,
+    );
+    vi.mocked(encryptedPersistence.getGeneration).mockReturnValue(7);
+    vi.mocked(encryptedPersistence.isUnlocked).mockReturnValue(true);
+    vi.mocked(vaultBootstrap.get).mockResolvedValue({
+      ...fixture.bootstrap,
+      passkeyEnvelope: 'existing-passkey-envelope',
+    });
+    vi.mocked(encryptedPersistence.readVaultLocalShare).mockResolvedValue(
+      fixture.localShare,
+    );
+    vi.mocked(issueServerShare).mockResolvedValue(new Uint8Array(32).fill(5));
+    vi.mocked(vaultPasskeyCeremony.run).mockRejectedValue(
+      new Error('Passkey ceremony cancelled'),
+    );
+
+    await expect(
+      rotateWithRecoveryAuthority({
+        recoveryBackup: fixture.backup,
+        confirmRecoveryBackup: vi.fn().mockResolvedValue(true),
+      }),
+    ).rejects.toThrow('Passkey ceremony cancelled');
     expect(encryptedPersistence.rotateVaultKeys).not.toHaveBeenCalled();
     expect(prepareDualRootRotation).not.toHaveBeenCalled();
     expect(finalizeDualRootRotation).not.toHaveBeenCalled();
