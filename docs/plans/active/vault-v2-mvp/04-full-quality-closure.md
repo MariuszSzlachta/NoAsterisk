@@ -52,3 +52,27 @@ Review the complete feature scope, not only the latest diff. Execute after plans
 ## Handoff
 
 Do not deploy to production. Submit commit, list of files, current status of criteria and required report above. Do not start the next plan with unresolved security blockage. Review will be done separately after user signal.
+
+## Verification update — 2026-10-24
+
+The repository-wide quality commands were rerun after exact dependency pinning
+and the dual-root passkey-envelope fix:
+
+| Check | Result |
+|---|---|
+| `npm ci` | PASS; lockfile install completed, 0 vulnerabilities reported |
+| `npm run build --workspaces` | PASS |
+| `npm run lint --workspace=client` | PASS |
+| `npm run lint:strict --workspace=server` | PASS |
+| `npm run test --workspaces` with CI JWT secrets | PASS; client 462 files / 3,158 tests, server 124 suites / 612 tests, domain 8 files / 192 tests |
+| `npm run e2e --workspace=client` | PASS; 112/112 Chromium tests on the second full run. The first cold run had 7 startup timeouts; all 7 passed on retry. |
+| `npm audit --workspaces` | PASS; 0 vulnerabilities |
+| `git diff --check` | PASS at last check; rerun after this documentation update |
+
+The server test script excludes `*.integration.spec.ts`; PostgreSQL integration
+tests remain unverified because Docker is unavailable in this environment. The
+required source-wide TODO/security/privacy/API-route reviews, raw IndexedDB
+inspection, operational/privacy readiness evidence, and independent full-file
+review are still open. Therefore this plan remains **PASS with
+environment-blocked evidence / ready for independent verification**, not
+approved and not a release sign-off.

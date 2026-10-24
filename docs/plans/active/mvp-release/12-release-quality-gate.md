@@ -59,6 +59,23 @@ git status --short
 
 An audit finding may remain only with severity, affected path, exploitability analysis, mitigation, owner and explicit release disposition recorded in the handoff.
 
+## Verification update — 2026-10-24
+
+Commands completed after exact dependency pins and the dual-root passkey-envelope
+fix: `npm ci`, `npm run build --workspaces`, client lint, strict server lint,
+full client/server/domain unit suites, full client Playwright suite, and
+`npm audit --workspaces`. Results and counts are recorded in
+[Vault v2 full quality closure](../vault-v2-mvp/04-full-quality-closure.md).
+The server unit command excludes PostgreSQL integration specs; Docker was not
+available, so those checks remain blocked. The E2E cold-start run had seven
+timeouts among its initial admin tests; those seven passed on retry and a
+second full run passed 112/112.
+
+Session 12 remains **OPEN**. The route and persistence inspections, complete
+security/privacy/operational evidence package, code-quality disposition ledger,
+and independent review have not been completed. No deployment sign-off follows
+from the passing commands above.
+
 ## Handoff
 
 - Matrix of commands, exit codes, suite/test counts and durations.

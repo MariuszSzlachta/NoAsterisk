@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { getBuckets } from '#features/analytics/model/buckets';
 import { computeCategoryBreakdown } from '#features/analytics/model/category-breakdown';
@@ -26,6 +26,15 @@ const tx = (overrides: Partial<StoredTransaction> = {}): StoredTransaction => ({
 // ─── Integration: full data pipeline ─────────────────────────────
 
 describe('Analytics data pipeline (integration)', () => {
+  beforeAll(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 5, 30));
+  });
+
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   const transactions: StoredTransaction[] = [
     tx({ id: 't1', amount: -150, date: '2026-03-05', categoryId: 'cat-groceries' }),
     tx({ id: 't2', amount: -80, date: '2026-03-10', categoryId: 'cat-transport' }),
