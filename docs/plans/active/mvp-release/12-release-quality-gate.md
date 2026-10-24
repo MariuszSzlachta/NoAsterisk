@@ -64,12 +64,21 @@ An audit finding may remain only with severity, affected path, exploitability an
 Commands completed after exact dependency pins and the dual-root passkey-envelope
 fix: `npm ci`, `npm run build --workspaces`, client lint, strict server lint,
 full client/server/domain unit suites, full client Playwright suite, and
-`npm audit --workspaces`. Results and counts are recorded in
+`npm audit --workspaces`. PostgreSQL integration tests also passed in their
+isolated Docker environment: 7 suites / 64 tests. Results and counts are recorded in
 [Vault v2 full quality closure](../vault-v2-mvp/04-full-quality-closure.md).
-The server unit command excludes PostgreSQL integration specs; Docker was not
-available, so those checks remain blocked. The E2E cold-start run had seven
-timeouts among its initial admin tests; those seven passed on retry and a
-second full run passed 112/112.
+The server unit command excludes PostgreSQL integration specs; they were run
+separately using the repository script. The first E2E cold-start run had seven
+timeouts among its initial admin tests. After raising the test timeout to 60
+seconds, those admin suites passed 14/14 on a fresh Vite cache without retries;
+the full suite passed 114/114. The later bank-detection notice update passed its
+13 upload tests. The client suite now passes 463 files / 3,160 tests.
+
+The security pass removed browser-console output that included CSV rows,
+headers, mappings, category values and budget names. It also removed
+placeholder recurring-expense data and nonfunctional mapping-profile controls.
+Regression coverage checks that financial values do not appear in console
+output and that placeholders are not presented as user data.
 
 Session 12 remains **OPEN**. The route and persistence inspections, complete
 security/privacy/operational evidence package, code-quality disposition ledger,

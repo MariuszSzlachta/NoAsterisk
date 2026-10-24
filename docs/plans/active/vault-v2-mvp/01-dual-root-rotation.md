@@ -61,11 +61,15 @@ did not recreate an existing optional passkey envelope for a standard-profile
 vault. The client now authenticates with that passkey and wraps the next VMK for
 the new key context before preparing the rotation transcript. If that ceremony
 fails, rotation stops before writing the new local root. Focused native-crypto
-coverage passes (4 tests); the full Playwright suite also passes (112 tests).
+coverage passes (4 tests); the full Playwright suite passes (114 tests).
 
-Still open: PostgreSQL integration tests could not run because Docker is
-unavailable; shared workspace/vault lock ordering still needs an explicit
-decision with plan 02; crash/concurrency/failure matrices and the full browser
-PRF/device matrix remain to be independently verified; no independent security
-review or penetration test has been completed. This update is evidence, not
-approval or permission to deploy.
+The shared workspace/vault advisory-lock hierarchy is now recorded in
+[ADR-017](../../../adr/017-vault-postgres-lock-hierarchy.md): workspace setup
+before vault when both are needed; existing-vault mutations use only the
+shared vault lock. The isolated PostgreSQL integration gate now passes (7
+suites, 64 tests).
+
+Still open: crash/concurrency/failure matrices and the full browser PRF/device
+matrix remain to be independently verified; no independent security review or
+penetration test has been completed. This update is evidence, not approval or
+permission to deploy.

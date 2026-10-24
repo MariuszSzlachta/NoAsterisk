@@ -1,6 +1,6 @@
 # Vault v2 MVP — Full File Review and Architecture Closure
 
-Status: **PASS with environment-blocked evidence / ready for independent verification**, not approved.
+Status: **PASS with review evidence open / ready for independent verification**, not approved.
 
 ## Engineering and validation requirements
 
@@ -64,15 +64,43 @@ and the dual-root passkey-envelope fix:
 | `npm run build --workspaces` | PASS |
 | `npm run lint --workspace=client` | PASS |
 | `npm run lint:strict --workspace=server` | PASS |
-| `npm run test --workspaces` with CI JWT secrets | PASS; client 462 files / 3,158 tests, server 124 suites / 612 tests, domain 8 files / 192 tests |
-| `npm run e2e --workspace=client` | PASS; 112/112 Chromium tests on the second full run. The first cold run had 7 startup timeouts; all 7 passed on retry. |
+| `npm run test --workspaces` with CI JWT secrets | PASS; client 463 files / 3,160 tests, server 124 suites / 612 tests, domain 8 files / 192 tests |
+| `npm run e2e --workspace=client` | PASS; 114/114 Chromium tests after privacy and UI fixes |
+| `npm run test:integration --workspace=server` | PASS; isolated PostgreSQL, 7 suites / 64 tests; container and network removed by the script |
 | `npm audit --workspaces` | PASS; 0 vulnerabilities |
 | `git diff --check` | PASS at last check; rerun after this documentation update |
 
-The server test script excludes `*.integration.spec.ts`; PostgreSQL integration
-tests remain unverified because Docker is unavailable in this environment. The
-required source-wide TODO/security/privacy/API-route reviews, raw IndexedDB
+The first cold E2E run had seven startup timeouts. The default Playwright test
+timeout is now 60 seconds to accommodate first-load transforms without enabling
+retries; the three affected admin suites passed 14/14 on a fresh Vite cache,
+and the full suite passed 114/114. After a copy-only correction to the bank
+recognition notice, its upload suite passed 13/13.
+
+This pass also removed browser-console output containing CSV rows, headers,
+categories, import mappings and budget names. Regression tests assert that
+financial row values and budget debug output do not reach the console. Placeholder
+recurring-expense records were removed and the widget explains that detection is
+unavailable. The inert CSV profile-save control and misleading saved-profile
+claims were removed until encrypted mapping-profile storage exists.
+
+The required source-wide TODO/security/privacy/API-route reviews, raw IndexedDB
 inspection, operational/privacy readiness evidence, and independent full-file
-review are still open. Therefore this plan remains **PASS with
-environment-blocked evidence / ready for independent verification**, not
-approved and not a release sign-off.
+review are still open. Therefore this plan remains **PASS with review evidence
+open / ready for independent verification**, not approved and not a release
+sign-off.
+
+## Remaining finding dispositions
+
+- **Admin dictionary dashboard mock data:** owner is the maintainer. Keep this
+  surface restricted to Superuser accounts; replace the mock counts/rows with
+  real data or hide the surface before granting any beta tester an admin role.
+  This is an explicit beta-access gate, not a claim that the admin feature is
+  production-ready.
+- **Deferred product capabilities:** recurring-expense detection and encrypted
+  CSV mapping-profile persistence remain unimplemented. Their placeholder data,
+  misleading claims, and inert controls have been removed; do not describe
+  either capability as available until implemented and reviewed.
+- **Independent assurance:** full-file security review and penetration test,
+  browser WebAuthn/PRF device matrix, source/API/persistence/privacy reviews,
+  and operational readiness evidence remain open. No release or deployment
+  approval is implied by passing automated checks.

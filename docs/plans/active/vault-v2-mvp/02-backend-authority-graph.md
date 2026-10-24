@@ -52,3 +52,13 @@ Enrollment, bootstrap, recovery registration, revoke, unlock, and rotation use o
 ## Handoff
 
 Do not deploy to production. Submit commit, list of files, current status of criteria, and the report required above. Do not start the next plan with unresolved security blockage. Review will be done separately after user signal.
+
+## Verification update — 2026-10-24
+
+The lock hierarchy is recorded in [ADR-017](../../../adr/017-vault-postgres-lock-hierarchy.md).
+Workspace provisioning acquires the workspace setup lock before its vault lock;
+mutations to an existing vault acquire the shared vault lock only and never
+request the workspace lock afterward. The isolated PostgreSQL integration gate
+passed all 7 suites and 64 tests, including rotation lock waits and authority
+rechecks. This resolves the documented lock-order question; it does not close
+the full authority-graph review or independently approve the implementation.
