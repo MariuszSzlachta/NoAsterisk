@@ -2,7 +2,7 @@
 
 ## Objective
 
-Replace the ALPHA legal placeholder with legally reviewed Privacy Policy and Terms copy that accurately describes NoAsterisk's local-first and E2EE data flow.
+Before general/production release, replace the ALPHA legal placeholder with reviewed Privacy Policy and Terms copy that accurately describes NoAsterisk's local-first and E2EE data flow. This is not a gate for the private, owner-only beta. Invited beta has its own narrower pre-invitation gate in the [release lifecycle decision](../release-lifecycle-beta.md); that interim copy does not close this session.
 
 **Prerequisites:** Session 09 implemented; controller identity, privacy contact, jurisdiction, audience/age restriction, hosting providers and production domain supplied by the owner
 
@@ -27,7 +27,7 @@ Replace the ALPHA legal placeholder with legally reviewed Privacy Policy and Ter
 ## Non-goals
 
 - No legal claim that has not been approved or supported by authoritative guidance.
-- No public registration or deployment.
+- No general/public registration or production release. A restricted owner-only deployment may proceed under the separately scoped private-beta plan.
 - No change to financial data flow or encryption architecture.
 
 ## Required evidence and gates

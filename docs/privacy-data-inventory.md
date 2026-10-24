@@ -18,3 +18,10 @@ Account deletion must distinguish server-side deletion from browser-local data. 
 ## Publication gate
 
 This is an ALPHA, non-production legal placeholder. It must not be published or treated as final legal text until the controller, contact, jurisdiction, audience/age restriction, providers and production domain are supplied and the copy is validated by qualified legal counsel.
+
+The owner-only private beta decision does not convert this inventory into a
+privacy policy or approve these placeholders for publication. Before inviting
+external beta testers, publish accurate interim beta terms/instructions requiring
+synthetic or non-identifying data and prohibiting real personal, banking and
+financial data. Before general/production access, close the full publication gate
+above. See the [release lifecycle plan](./plans/active/release-lifecycle-beta.md).

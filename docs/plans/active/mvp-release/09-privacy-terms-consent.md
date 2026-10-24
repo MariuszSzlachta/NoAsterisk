@@ -2,9 +2,9 @@
 
 ## Objective
 
-Add the user-facing legal surfaces and auditable registration consent required before external access, using the actual local-first/E2EE data flow rather than stale classic-SaaS claims.
+Add the user-facing legal surfaces and auditable registration consent required before invited beta access, using the actual local-first/E2EE data flow rather than stale classic-SaaS claims. The owner-only private beta is separately scoped in the [release lifecycle decision](../release-lifecycle-beta.md) and does not require this session to be closed first. This session does not by itself authorize general production publication.
 
-**Prerequisite:** Session 01 green; Sessions 08 and 09A verified before final copy and release gate
+**Prerequisite:** Session 01 green; Sessions 08 and 09A verified before beta copy and invited-beta gate
 
 ## Required owner input
 
@@ -16,7 +16,7 @@ Legal claims are high-risk and time-sensitive. During implementation, verify app
 
 1. Trace and document the actual data inventory: account data, preferences, invite/admin data, opaque encrypted sync blob and revision metadata, local financial data, functional cookies/tokens and operational logs.
 2. Add public `/privacy` and `/terms` routes accessible without authentication.
-3. Write concise copy covering controller/contact, purposes, legal bases, retention, processors, user rights, local-storage implications, cross-device E2EE sync limits, account deletion, service limitations and change notice.
+3. For invited beta, write concise, accurate beta terms/instructions requiring synthetic or non-identifying data and prohibiting real personal, banking and financial data. Explain beta limitations, actual data handling, issue reporting and account/local-data deletion. Production privacy/terms finalization is Session 10.
 4. Add required consent controls to registration with links to both documents. Do not use pre-checked consent.
 5. Persist consent timestamp and document/version identifiers on the server. Validate consent server-side; disabling only the button is insufficient.
 6. Add a migration for consent fields without rewriting prior migrations.
@@ -35,13 +35,14 @@ Legal claims are high-risk and time-sensitive. During implementation, verify app
 - No analytics/tracking SDK, marketing consent or newsletter consent.
 - No billing/subscription terms.
 - No claim that E2EE eliminates all privacy or controller obligations.
+- No invited beta while the beta terms/instructions or data-flow disclosure are missing.
 - No production release with placeholder controller/contact/provider text.
 
 ## Gates
 
 - Registration without required consent is rejected by both UI and API.
 - Consent version and timestamp persist in both in-memory and PostgreSQL modes.
-- `/privacy` and `/terms` work unauthenticated and on mobile.
+- The required invited-beta information and acceptance work unauthenticated and on mobile.
 - Account deletion messaging and local-clear behavior are tested.
 - The final copy reflects the Session 09A deletion contract and does not promise
   deletion of data the operator cannot control, such as expired/offline copies.

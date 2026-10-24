@@ -4,6 +4,15 @@
 
 This is the execution index for the remaining work before the first external MVP release. Each linked plan is intentionally scoped to one development session and has its own prerequisites, non-goals, binary gates, and handoff requirements.
 
+The owner decided on 2026-10-24 to deploy first as a private, owner-only beta for
+approximately one or two weeks. This is not an external-user or production
+release. Before inviting testers, the [release lifecycle plan](./release-lifecycle-beta.md)
+requires concise beta terms/instructions prohibiting real personal, banking and
+financial data. Full privacy-policy and production-terms validation remains a
+gate before general production availability. The existing Sessions 12–14 quality,
+deployment and security requirements are not waived by the beta label; adapt the
+deployment scope and acceptance evidence before execution.
+
 The original MVP definition underestimated the product needed for a usable release. It is retained as historical sequencing in the roadmap, but it is no longer the release contract.
 
 The owner confirmed on 2026-09-07 that CSV import is a frontend-local capability. Financial rows and import metadata must not be sent to `POST /imports`. The backend participates in cross-device synchronization only as a zero-knowledge relay: it accepts and returns a versioned opaque E2EE blob but never receives keys or financial plaintext. These constraints are consistent with the target direction in ADR-003. ADR-003 remains marked `Planned`; this planning document does not silently change its formal status.
