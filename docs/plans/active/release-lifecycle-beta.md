@@ -2,7 +2,7 @@
 
 ## Owner decision (2026-10-24)
 
-The first OVH deployment is a **private, owner-only beta test**, expected to run
+The first deployment is a **private, owner-only beta test**, expected to run
 for roughly one or two weeks. It is not an invitation to the public and no other
 person will have an account during this stage. The owner does not require a
 published privacy policy for this owner-only test. This is an operational release
@@ -24,11 +24,20 @@ retention, backups, deletion behavior, user rights and incident contact. Resolve
 the controller/contact/jurisdiction/provider placeholders and obtain appropriate
 legal review. A private beta or invited beta does not satisfy this production gate.
 
+## Private operations record
+
+Provider and service identifiers, VPS parameters, hostnames/IPs, DNS records,
+administrative access, operating-system state, network/security configuration,
+backup settings and secret-management procedures are maintained outside this
+public repository in a private operations record. Do not add those details to
+development plans, source files, issues or commit messages. Keep this plan limited
+to release scope and application-level gates.
+
 ## Release stages and gates
 
 ### Stage 1 — private owner-only beta
 
-- Deploy to OVH with access restricted to the owner; do not enable public
+- Deploy with access restricted to the owner; do not enable public
   registration or send invitations.
 - Use PostgreSQL persistence, production-grade secrets, HTTPS, restricted network
   exposure, backups and a tested rollback/restore path.
@@ -74,9 +83,8 @@ deployment “beta” does not waive technical release gates.
   remains a separate gate.
 - [Session 10](./mvp-release/10-legal-copy-validation.md) is the production legal
   publication gate, not a prerequisite for the owner-only deployment.
-- [Session 13](./mvp-release/13-deployment.md) must be adapted to OVH and the
-  private owner-only beta scope before implementation; its old provider examples
-  are not selected.
+- [Session 13](./mvp-release/13-deployment.md) points to the private operations
+  record for deployment details and must follow the owner-only beta scope.
 - [Privacy/data inventory](../../privacy-data-inventory.md) remains an engineering
   inventory, not a privacy policy or legal approval.
 
