@@ -2,6 +2,12 @@
 
 ## Status and planning boundary
 
+> **Current stage decision (2026-10-26):** Follow [Release gates by stage](./release-gates-by-stage.md)
+> for deployment timing. This session sequence is retained for technical scope,
+> but its old implication that every Session 09B/12/14 item blocks an owner-only
+> synthetic-data deployment is superseded. The later invited-beta and production
+> gates remain in force.
+
 This is the execution index for the remaining work before the first external MVP release. Each linked plan is intentionally scoped to one development session and has its own prerequisites, non-goals, binary gates, and handoff requirements.
 
 The owner decided on 2026-10-24 to deploy first as a private, owner-only beta for
@@ -21,8 +27,10 @@ On 2026-09-11 the owner accepted ADR-012 and required a pre-MVP destructive cuto
 to a random client-held VMK, automatic split local/server unlock and optional passkey
 PRF. Legacy local financial databases and v1 server vault snapshots will be
 deleted instead of migrated. Authentication/control-plane records are not part of
-that reset. Session 09B is therefore a release blocker before final legal copy,
-quality gate, deployment and penetration-test sign-off.
+that reset. The historical blanket release-blocker sequencing for Session 09B is
+superseded by [Release gates by stage](./release-gates-by-stage.md): its security
+and data-integrity requirements still apply at the stage that uses the affected
+data or expands access.
 
 ## Verified baseline
 
@@ -113,14 +121,17 @@ enrollment contract is not a completed recovery or MVP release sign-off.
 | 9 | [Implement privacy, terms and consent](./mvp-release/09-privacy-terms-consent.md) | 1, 8, 9A, 9B | Legal pages and persisted registration consent work against the final data lifecycle and implemented key model |
 | 10 | [Validate and finalize legal copy](./mvp-release/10-legal-copy-validation.md) | 9, 9B | Approved, code-verified legal copy or explicit publication block |
 | 11 | [Audit and adapt mobile responsiveness](./mvp-release/11-mobile-responsiveness-audit.md) | 1–10 | Per-view evidence report and responsive mobile flow pass |
-| 12 | [Run the release quality gate](./mvp-release/12-release-quality-gate.md) | 2–11 | Full repository CI-equivalent gate is green |
-| 13 | [Prepare and execute deployment](./mvp-release/13-deployment.md) | 12 | Production-like environment is healthy and smoke-tested |
-| 14 | [Penetration test and sign off the release](./mvp-release/14-pentest-release-signoff.md) | 13 | No unresolved P0/P1 or high/critical security findings |
+| 12 | [Run the release quality gate](./mvp-release/12-release-quality-gate.md) | 2–11 | Full repository CI-equivalent gate is green for later release sign-off; Stage 1 uses the subset defined in [Release gates by stage](./release-gates-by-stage.md) |
+| 13 | [Prepare and execute deployment](./mvp-release/13-deployment.md) | Stage 1 subset of 12; full 12 for later stages | Owner-only environment is healthy and externally smoke-tested; later-stage gates remain open |
+| 14 | [Penetration test and sign off the release](./mvp-release/14-pentest-release-signoff.md) | 13 | Pentest may follow Stage 1; no unresolved P0/P1 or high/critical findings before invited beta or production |
 
 Session 5 may run in parallel with Session 4 after Session 3. Unrelated legal UI work
-may start earlier, but Sessions 9 and 10 cannot close until Session 09B is implemented
-and verified. Sessions 12–14 cannot begin their release-signoff role against the old
-key model. All other ordering is intentional.
+may start earlier. Sessions 9 and 10 cannot close until Session 09B is implemented
+and verified. For deployment sequencing, the former blanket dependency of Sessions
+12–14 on complete Session 09B is superseded by [Release gates by stage](./release-gates-by-stage.md):
+Stage 1 has a bounded subset, while invited beta and production retain the full
+applicable security and legal requirements. All other implementation ordering is
+intentional.
 
 ## Release contract
 

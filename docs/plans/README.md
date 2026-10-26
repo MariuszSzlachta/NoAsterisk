@@ -7,6 +7,7 @@ Planning describes future work or historical execution intent. It is not authori
 - [Development roadmap](./roadmap.md) — concise phase ordering and lifecycle navigation.
 - [Sprint priorities](./completed/sprint-next-priorities.md) — completed Tier 1–4 source-era priority plan.
 - [MVP release closure](./active/mvp-closure-plan.md) — ordered index of independently executable release sessions.
+- [Release gates by stage](./active/release-gates-by-stage.md) — current owner decision defining what blocks owner-only deployment, invited beta and production; controls older release sequencing statements.
 - [Release lifecycle: private test, invited beta and production](./active/release-lifecycle-beta.md) — owner decision and staged legal/access gates for the initial beta.
 
 ### MVP release sessions

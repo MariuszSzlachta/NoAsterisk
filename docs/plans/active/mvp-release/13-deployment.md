@@ -1,5 +1,11 @@
 # Session 13: Private Deployment Operations
 
+> **Current gate (2026-10-26):** Apply the stage-specific acceptance criteria in
+> [Release gates by stage](../release-gates-by-stage.md). Stage 1 is an
+> owner-only test using synthetic data; it is not invited-beta or production
+> sign-off. Provider-specific steps and results remain in the private operations
+> record.
+
 ## Purpose
 
 Prepare and execute the owner-only beta deployment after the application release

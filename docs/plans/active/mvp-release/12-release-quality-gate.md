@@ -1,8 +1,14 @@
 # Session 12: Run the Release Quality Gate
 
+> **Stage timing update (2026-10-26):** The full Session 12 closure remains open
+> and required for later release approval. Its full source-wide and operational
+> evidence package does not block a limited owner-only synthetic-data deployment
+> by itself. The exact Stage 1 prerequisites and post-deployment checks are in
+> [Release gates by stage](../release-gates-by-stage.md).
+
 ## Objective
 
-Turn the repository's scattered checks into one reproducible, non-mutating release gate and resolve or explicitly defer every failure before deployment work begins.
+Turn the repository's scattered checks into one reproducible, non-mutating release gate and resolve or explicitly defer every failure before the release stage that depends on it. See [Release gates by stage](../release-gates-by-stage.md) for the current owner-only deployment scope.
 
 **Prerequisites:** Sessions 02–11 complete
 

@@ -1,5 +1,9 @@
 # Release lifecycle: private test, invited beta and production
 
+> For the authoritative technical prerequisites and timing of each stage, see
+> [Release gates by stage](./release-gates-by-stage.md). This plan remains the
+> source for audience, legal-copy and access requirements.
+
 ## Owner decision (2026-10-24)
 
 The first deployment is a **private, owner-only beta test**, expected to run

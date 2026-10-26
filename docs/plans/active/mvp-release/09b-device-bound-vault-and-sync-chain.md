@@ -6,7 +6,20 @@
 
 ## Status
 
-**Active — mandatory pre-MVP release blocker.**
+> **Release timing update (2026-10-26):** The “Blocks” and blanket pre-deployment
+> statements below do not apply to the limited Stage 1 owner-only deployment in
+> [Release gates by stage](../release-gates-by-stage.md). They remain technical
+> security and data-integrity requirements for real financial data, invited
+> beta and production. Stage 1 must use synthetic data until the required
+> persistence, recovery and restore evidence is complete.
+
+**Active — staged security/data-integrity gate.**
+
+For the current release-stage requirements, use the owner decision in
+[Release gates by stage](../release-gates-by-stage.md). The full protocol,
+recovery, migration and review scope remains mandatory before invited beta or
+production; the limited owner-only test uses synthetic data until the listed
+recovery and persistence evidence is complete.
 
 2026-09-12 implementation checkpoint: signed v2 PostgreSQL enrollment and browser
 initial/recovery/trusted-QR orchestration are wired to accepted ADR-013. Both
