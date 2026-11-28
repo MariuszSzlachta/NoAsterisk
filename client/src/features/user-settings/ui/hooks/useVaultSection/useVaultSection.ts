@@ -37,7 +37,10 @@ import {
 } from '#shared/adapters/persistence';
 import { currentHighSecurity } from '#shared/adapters/vault-protocol/current-high-security';
 import { rotateWithRecoveryAuthority } from '#shared/adapters/vault-protocol/dual-root-vault-rotation';
+import { InvalidRecoveryBackupError } from '#shared/adapters/vault-protocol/recovery-backup/decode/invalid-recovery-backup-error';
+import { PersistenceCryptoError } from '#shared/adapters/persistence/crypto/errors';
 import { passkeyUnlock } from '#shared/adapters/vault-protocol/passkey-unlock';
+import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 import { vaultRotation } from '#shared/adapters/vault-protocol/vault-rotation';
 import { ApiError } from '#shared/api';
 import { syncSnapshotApi } from '#shared/api/vault-protocol/sync-snapshot-api';
@@ -296,7 +299,31 @@ export const useVaultSection = (): UseVaultSectionResult => {
       .then(() => {
         addToast(t('settings.vault.rotationSuccess'), 'success');
       })
-      .catch(() => addToast(t('settings.vault.rotationError'), 'error'))
+      .catch((error: unknown) => {
+        if (
+          error instanceof VaultRotationCancelledError
+        )
+          return;
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.code === 'STEP_UP_REQUIRED')
+        ) {
+          addToast(t('settings.vault.rotationReauthRequired'), 'error');
+          return;
+        }
+        if (error instanceof ApiError && error.status === 429) {
+          addToast(t('settings.vault.rotationRateLimited'), 'error');
+          return;
+        }
+        if (
+          error instanceof InvalidRecoveryBackupError ||
+          error instanceof PersistenceCryptoError
+        ) {
+          addToast(t('settings.vault.rotationRecoveryRejected'), 'error');
+          return;
+        }
+        addToast(t('settings.vault.rotationError'), 'error');
+      })
       .finally(() => setIsRotating(false));
   };
 

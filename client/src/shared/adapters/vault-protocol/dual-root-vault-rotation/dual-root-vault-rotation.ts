@@ -20,6 +20,7 @@ import {
 import { issueServerShare } from '#shared/api/vault-protocol/issue-server-share';
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
 import { bytesToHex } from '#shared/lib/bytes-to-hex';
+import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 
 export const rotateWithRecoveryAuthority = async ({
   recoveryBackup,
@@ -80,7 +81,7 @@ export const rotateWithRecoveryAuthority = async ({
     });
     assertCurrent();
     if (!(await confirmRecoveryBackup(nextRecoveryBackup)))
-      throw new Error('Recovery backup was not confirmed');
+      throw new VaultRotationCancelledError();
     assertCurrent();
     assertVaultSessionCurrent(
       encryptedPersistence,

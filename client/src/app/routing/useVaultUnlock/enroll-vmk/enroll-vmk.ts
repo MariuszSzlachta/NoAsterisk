@@ -51,8 +51,7 @@ export const enrollVmk = async (
     deviceId:
       authorization.purpose === 'trusted'
         ? authorization.pending.request.intent.deviceId
-        : authorization.purpose === 'recovery' &&
-            bootstrap.status === 'available'
+        : authorization.purpose === 'recovery'
           ? crypto.randomUUID()
           : bootstrap.deviceId,
   };

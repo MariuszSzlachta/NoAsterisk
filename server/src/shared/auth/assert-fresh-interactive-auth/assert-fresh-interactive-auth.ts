@@ -1,6 +1,6 @@
-import { UnauthorizedException } from '@nestjs/common';
 import type { CurrentUserPayload } from '@shared/auth/current-user';
 import { interactiveAuthMaxAgeMs } from '@shared/auth/interactive-auth-window';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 
 export const assertFreshInteractiveAuth = (
   user: CurrentUserPayload,
@@ -15,5 +15,5 @@ export const assertFreshInteractiveAuth = (
     now - user.authTime > interactiveAuthMaxAgeMs ||
     now < user.authTime
   )
-    throw new UnauthorizedException('step-up-required');
+    throw new StepUpRequiredException();
 };

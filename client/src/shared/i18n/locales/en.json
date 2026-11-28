@@ -47,6 +47,7 @@
     "errors": {
       "failed": "Unable to unlock local data or obtain the device envelope.",
       "recoveryFailed": "Recovery failed. Check the recovery code and try again.",
+      "invalidRecoveryCode": "The recovery code is incomplete or has an invalid format. Check your full backup code.",
       "setupFailed": "Vault setup failed. The recovery code remains local — try again."
     }
   },
@@ -633,6 +634,9 @@
       "rotationBackupCommit": "Confirm backup and rotate key",
       "rotationBackupCancel": "Cancel without changing the key",
       "rotationSuccess": "Vault key rotated and other devices revoked.",
+      "rotationReauthRequired": "Your session needs a fresh login. Sign in again and restart the key change.",
+      "rotationRateLimited": "Too many key-change attempts. Wait one minute and try again.",
+      "rotationRecoveryRejected": "The recovery code is invalid or does not match this vault. No key-change request was sent.",
       "rotationNewRecovery": "Save this new recovery code now. It will not be shown again: {{recoveryCode}}",
       "rotationError": "Vault key rotation failed. Your data remains protected and you can retry.",
       "trustedDeviceTitle": "Trusted-device enrollment",
@@ -824,6 +828,7 @@
     "login": {
       "title": "Sign in",
       "subtitle": "Enter your credentials to access your account",
+      "freshAuthenticationRequired": "For security, sign in again to unlock your vault.",
       "emailLabel": "Email",
       "emailPlaceholder": "email@example.com",
       "passwordLabel": "Password",

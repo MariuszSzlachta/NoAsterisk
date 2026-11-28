@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Navigate } from 'react-router-dom';
 
 import { useVaultUnlock } from '#app/routing/useVaultUnlock';
 import type { PersistenceSessionSnapshot } from '#shared/adapters/persistence';
@@ -23,6 +24,7 @@ export const VaultUnlockScreen = ({
     handleRetry,
     isUnlocking,
     canRetry,
+    requiresReauthentication,
     requiresRecovery,
     isInitialSetup,
     recoveryCode,
@@ -47,6 +49,15 @@ export const VaultUnlockScreen = ({
     accountId,
     workspaceId,
   );
+
+  if (requiresReauthentication)
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ reason: 'step-up-required' }}
+      />
+    );
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -165,6 +176,8 @@ export const VaultUnlockScreen = ({
                       label={t('vaultUnlock.recoveryCode')}
                       type="password"
                       autoComplete="off"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
                       value={recoveryCode}
                       onChange={(event) => handleRecoveryCodeChange(event.currentTarget.value)}
                     />

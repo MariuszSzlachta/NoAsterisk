@@ -64,7 +64,8 @@ export const prepareEnrollmentRestore = async (
     AbortSignal.timeout(VAULT_NETWORK_TIMEOUT_MS),
   );
   assertCurrent();
-  if (remote.status !== 'available' || remote.snapshot === undefined)
+  if (remote.status === 'empty') return undefined;
+  if (remote.snapshot === undefined)
     throw new Error('Remote vault snapshot unavailable');
   const snapshot = remote.snapshot;
   const envelope = {

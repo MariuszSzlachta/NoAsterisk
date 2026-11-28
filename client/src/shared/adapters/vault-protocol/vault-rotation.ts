@@ -7,6 +7,7 @@ import { vaultPasskeyCeremony } from '#shared/adapters/webauthn/vault-passkey-ce
 import { issueServerShare } from '#shared/api/vault-protocol/issue-server-share';
 import { rotateVault } from '#shared/api/vault-protocol/rotate-vault';
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
+import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 
 interface RotateVaultInput {
   readonly recoveryCode: string;
@@ -59,7 +60,7 @@ const rotate = async ({
     nextVmk = vaultProtocol.generateVmk();
     const nextRecoveryCode = await recoveryCodeProtocol.encode(nextVmk);
     if (!(await confirmRecoveryCode(nextRecoveryCode)))
-      throw new Error('Recovery backup was not confirmed');
+      throw new VaultRotationCancelledError();
     assertVaultSessionCurrent(
       encryptedPersistence,
       generation,
@@ -198,7 +199,7 @@ const rotateWithPasskey = async (
     nextVmk = vaultProtocol.generateVmk();
     const nextRecoveryCode = await recoveryCodeProtocol.encode(nextVmk);
     if (!(await confirmRecoveryCode(nextRecoveryCode)))
-      throw new Error('Recovery backup was not confirmed');
+      throw new VaultRotationCancelledError();
     assertVaultSessionCurrent(
       encryptedPersistence,
       generation,
@@ -291,7 +292,7 @@ const resumePending = async (
     try {
       const code = await recoveryCodeProtocol.encode(transfer.vmk);
       if (!(await confirmRecoveryCode(code)))
-        throw new Error('Recovery backup was not confirmed');
+        throw new VaultRotationCancelledError();
       assertVaultSessionCurrent(
         encryptedPersistence,
         generation,

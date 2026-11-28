@@ -25,12 +25,14 @@ import { trustedDeviceEnrollment } from '#shared/adapters/vault-protocol/trusted
 import type { VaultBootstrapMetadata } from '#shared/api/vault-protocol/get-vault-bootstrap/types';
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
 import { vaultDevices } from '#shared/api/vault-protocol/vault-devices';
+import { ApiError } from '#shared/api';
 import { productIdentity } from '#shared/config/product-identity/product-identity';
 
 interface VaultUnlockState {
   readonly error: string | undefined;
   readonly isUnlocking: boolean;
   readonly canRetry: boolean;
+  readonly requiresReauthentication: boolean;
   readonly requiresRecovery: boolean;
   readonly isInitialSetup: boolean;
   readonly recoveryCode: string;
@@ -65,6 +67,8 @@ export const useVaultUnlock = (
   const [error, setError] = useState<string | undefined>();
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [requiresRecovery, setRequiresRecovery] = useState(false);
+  const [requiresReauthentication, setRequiresReauthentication] =
+    useState(false);
   const [recoveryCode, setRecoveryCode] = useState('');
   const [bootstrap, setBootstrap] = useState<VaultBootstrapMetadata>();
   const [recoverySetupCode, setRecoverySetupCode] = useState<string>();
@@ -122,9 +126,16 @@ export const useVaultUnlock = (
     setIsUnlocking(true);
     setError(undefined);
     void unlock()
-      .catch(() => {
-        if (flowGeneration.current === startedGeneration)
-          setError(t('vaultUnlock.errors.failed'));
+      .catch((failure: unknown) => {
+        if (flowGeneration.current !== startedGeneration) return;
+        if (
+          failure instanceof ApiError &&
+          failure.code === 'STEP_UP_REQUIRED'
+        ) {
+          setRequiresReauthentication(true);
+          return;
+        }
+        setError(t('vaultUnlock.errors.failed'));
       })
       .finally(() => setIsUnlocking(false));
   }, [isUnlocking, t, unlock]);
@@ -154,9 +165,33 @@ export const useVaultUnlock = (
       setRecoveryCode('');
       setRequiresRecovery(false);
     })()
-      .catch(() => {
-        if (flowGeneration.current === startedGeneration)
-          setError(t('vaultUnlock.errors.recoveryFailed'));
+      .catch((failure: unknown) => {
+        if (flowGeneration.current === startedGeneration) {
+          if (
+            failure instanceof ApiError &&
+            failure.code === 'STEP_UP_REQUIRED'
+          ) {
+            setRequiresReauthentication(true);
+            return;
+          }
+          // Keep the recovery code, request bodies, and ApiError body out of
+          // diagnostics. The stack is enough to locate the failing client step.
+          console.error(
+            '[vault recovery] failed',
+            failure instanceof Error
+              ? {
+                  name: failure.name,
+                  stack: failure.stack?.split('\n').slice(1).join('\n'),
+                }
+              : { type: typeof failure },
+          );
+          setError(
+            failure instanceof Error &&
+              failure.message === 'Invalid recovery backup'
+              ? t('vaultUnlock.errors.invalidRecoveryCode')
+              : t('vaultUnlock.errors.recoveryFailed'),
+          );
+        }
       })
       .finally(() => setIsUnlocking(false));
   }, [accountId, bootstrap, isUnlocking, recoveryCode, t, workspaceId]);
@@ -180,9 +215,16 @@ export const useVaultUnlock = (
       }
       pendingSetup.current = created;
       setRecoverySetupCode(created.code);
-    })().catch(() => {
-      if (flowGeneration.current === startedGeneration)
-        setError(t('vaultUnlock.errors.setupFailed'));
+    })().catch((failure: unknown) => {
+      if (flowGeneration.current !== startedGeneration) return;
+      if (
+        failure instanceof ApiError &&
+        failure.code === 'STEP_UP_REQUIRED'
+      ) {
+        setRequiresReauthentication(true);
+        return;
+      }
+      setError(t('vaultUnlock.errors.setupFailed'));
     });
   }, [bootstrap, isUnlocking, t]);
 
@@ -215,9 +257,16 @@ export const useVaultUnlock = (
       setRecoverySetupCode(undefined);
       setRequiresRecovery(false);
     })()
-      .catch(() => {
-        if (flowGeneration.current === startedGeneration)
-          setError(t('vaultUnlock.errors.setupFailed'));
+      .catch((failure: unknown) => {
+        if (flowGeneration.current !== startedGeneration) return;
+        if (
+          failure instanceof ApiError &&
+          failure.code === 'STEP_UP_REQUIRED'
+        ) {
+          setRequiresReauthentication(true);
+          return;
+        }
+        setError(t('vaultUnlock.errors.setupFailed'));
       })
       .finally(() => setIsUnlocking(false));
   }, [accountId, bootstrap, isUnlocking, t, workspaceId]);
@@ -298,8 +347,15 @@ export const useVaultUnlock = (
       };
       setTrustedDeviceRequestQrSvg(requestQr);
       setTrustedDeviceFlow('show-request');
-    })().catch(() => {
+    })().catch((failure: unknown) => {
       if (flowGeneration.current !== startedGeneration) return;
+      if (
+        failure instanceof ApiError &&
+        failure.code === 'STEP_UP_REQUIRED'
+      ) {
+        setRequiresReauthentication(true);
+        return;
+      }
       setTrustedDeviceError(t('vaultUnlock.trustedDeviceError'));
     });
   }, [accountId, bootstrap, isUnlocking, t, workspaceId]);
@@ -351,10 +407,16 @@ export const useVaultUnlock = (
           vmk.fill(0);
         }
       })()
-        .catch(() => {
-          if (flowGeneration.current === startedGeneration) {
-            setTrustedDeviceError(t('vaultUnlock.trustedDeviceError'));
+        .catch((failure: unknown) => {
+          if (flowGeneration.current !== startedGeneration) return;
+          if (
+            failure instanceof ApiError &&
+            failure.code === 'STEP_UP_REQUIRED'
+          ) {
+            setRequiresReauthentication(true);
+            return;
           }
+          setTrustedDeviceError(t('vaultUnlock.trustedDeviceError'));
         })
         .finally(() => setIsUnlocking(false));
     },
@@ -459,6 +521,7 @@ export const useVaultUnlock = (
         : t('vaultUnlock.errors.failed')),
     isUnlocking,
     canRetry: !isUnlocking,
+    requiresReauthentication,
     requiresRecovery,
     isInitialSetup: bootstrap?.status === 'empty',
     recoveryCode,

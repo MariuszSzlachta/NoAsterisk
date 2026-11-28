@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { useLoginForm } from '#features/auth/ui/hooks/useLoginForm';
 import { Button } from '#shared/ui/Button';
@@ -7,6 +7,12 @@ import { Input } from '#shared/ui/Input';
 
 export const LoginForm = (): React.JSX.Element => {
   const { t } = useTranslation();
+  const location = useLocation();
+  const requiresFreshAuthentication =
+    typeof location.state === 'object' &&
+    location.state !== null &&
+    'reason' in location.state &&
+    location.state.reason === 'step-up-required';
   const {
     values,
     errors,
@@ -25,6 +31,12 @@ export const LoginForm = (): React.JSX.Element => {
         <h1 className="text-2xl font-semibold text-foreground">{t('auth.login.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('auth.login.subtitle')}</p>
       </div>
+
+      {requiresFreshAuthentication && (
+        <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning" role="status">
+          {t('auth.login.freshAuthenticationRequired')}
+        </p>
+      )}
 
       {serverError && (
         <p className="rounded-md bg-expense-soft px-3 py-2 text-sm text-expense" role="alert">

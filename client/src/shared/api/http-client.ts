@@ -3,12 +3,20 @@ import { authTokens } from '#shared/api/auth-tokens';
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
+  readonly code?: string;
 
   constructor(message: string, status: number, body?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.body = body;
+    this.code =
+      typeof body === 'object' &&
+      body !== null &&
+      'code' in body &&
+      typeof body.code === 'string'
+        ? body.code
+        : undefined;
   }
 }
 
@@ -36,6 +44,7 @@ const attemptTokenRefresh = async (baseUrl: string): Promise<boolean> => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
+      cache: 'no-store',
     });
 
     if (!response.ok) {
@@ -149,6 +158,7 @@ export class HttpClient {
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: options?.signal,
       credentials: 'include',
+      cache: 'no-store',
     });
 
     return this.handleResponse<TResponse>(response);
@@ -182,11 +192,10 @@ export class HttpClient {
       );
     }
 
-    if (response.status === 204) {
-      return response.json().catch(() => ({}));
-    }
+    const responseText = await response.text();
+    if (responseText.length === 0) return {} as TResponse;
 
-    return response.json().then((value: TResponse) => value);
+    return JSON.parse(responseText) as TResponse;
   }
 }
 

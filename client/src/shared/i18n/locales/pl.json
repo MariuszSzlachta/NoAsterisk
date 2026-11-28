@@ -47,6 +47,7 @@
     "errors": {
       "failed": "Nie udało się odblokować danych ani pobrać envelope urządzenia.",
       "recoveryFailed": "Odtwarzanie nie powiodło się. Sprawdź kod recovery i spróbuj ponownie.",
+      "invalidRecoveryCode": "Kod recovery jest niepełny lub ma nieprawidłowy format. Sprawdź pełną kopię kodu.",
       "setupFailed": "Nie udało się utworzyć sejfu. Kod recovery pozostał lokalnie — spróbuj ponownie."
     }
   },
@@ -639,6 +640,9 @@
       "rotationBackupCommit": "Potwierdź kopię i zmień klucz",
       "rotationBackupCancel": "Anuluj bez zmiany klucza",
       "rotationSuccess": "Klucz sejfu został zmieniony, a pozostałe urządzenia wyrejestrowane.",
+      "rotationReauthRequired": "Sesja wymaga ponownego logowania. Zaloguj się ponownie i rozpocznij zmianę klucza od nowa.",
+      "rotationRateLimited": "Za dużo prób zmiany klucza. Odczekaj minutę i spróbuj ponownie.",
+      "rotationRecoveryRejected": "Kod recovery nie pasuje do obecnego sejfu lub jest nieprawidłowy. Nie wysłano żądania zmiany klucza.",
       "rotationNewRecovery": "Zapisz teraz nowy kod recovery. Nie zostanie pokazany ponownie: {{recoveryCode}}",
       "rotationError": "Nie udało się zmienić klucza sejfu. Dane pozostały chronione i można ponowić próbę.",
       "trustedDeviceTitle": "Enrollment zaufanego urządzenia",
@@ -833,6 +837,7 @@
     "login": {
       "title": "Zaloguj się",
       "subtitle": "Wpisz dane, aby uzyskać dostęp do konta",
+      "freshAuthenticationRequired": "Dla bezpieczeństwa zaloguj się ponownie, aby odblokować sejf.",
       "emailLabel": "Email",
       "emailPlaceholder": "email@example.com",
       "passwordLabel": "Hasło",

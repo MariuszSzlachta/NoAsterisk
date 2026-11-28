@@ -114,6 +114,12 @@ export const router = createBrowserRouter([
     }),
   },
   {
+    path: '/logout',
+    lazy: async () => ({
+      Component: (await import('#pages/LogoutPage')).LogoutPage,
+    }),
+  },
+  {
     path: '/register',
     HydrateFallback: AppShellSkeleton,
     lazy: async () => ({
