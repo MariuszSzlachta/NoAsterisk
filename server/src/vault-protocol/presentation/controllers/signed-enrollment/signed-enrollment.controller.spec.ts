@@ -150,7 +150,10 @@ describe('signed enrollment HTTP contract with real handlers', () => {
     await request(app.getHttpServer())
       .post('/users/me/vault/enrollment/v2/prepare')
       .send({ recoveryConfirmed: true, intent })
-      .expect(401);
+      .expect(403, {
+        code: 'STEP_UP_REQUIRED',
+        message: 'step-up-required',
+      });
     for (const action of ['prepare', 'finalize', 'confirm']) {
       await request(app.getHttpServer())
         .post(`/users/me/vault/enrollment/${action}`)

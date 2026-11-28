@@ -13,7 +13,6 @@ export const LogoutPage = (): React.JSX.Element => {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    let mounted = true;
 
     void (async () => {
       let succeeded = false;
@@ -57,13 +56,9 @@ export const LogoutPage = (): React.JSX.Element => {
         }
         passkeyUnlockHandoff.clear();
         authTokens.clear();
-        if (mounted) setStatus(succeeded ? 'done' : 'failed');
+        setStatus(succeeded ? 'done' : 'failed');
       }
     })();
-
-    return () => {
-      mounted = false;
-    };
   }, []);
 
   const message =

@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { VaultDeviceHandler } from './vault-device.handler';
 import type { CurrentUserPayload } from '@shared/auth/current-user';
 import { InMemoryVaultDeviceRepository } from '@vault-protocol/infrastructure/in-memory-vault-device.repository';
@@ -40,7 +40,7 @@ describe('VaultDeviceHandler', () => {
     const handler = new VaultDeviceHandler(repository);
     await expect(
       handler.revoke({ ...user, authTime: Date.now() - 301_000 }, 'device-1'),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    ).rejects.toBeInstanceOf(StepUpRequiredException);
     await handler.revoke(user, 'device-1');
     await expect(handler.list(user)).resolves.toMatchObject([
       { deviceId: 'device-1', status: 'revoked' },

@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { assertFreshInteractiveAuth } from '@auth/application/auth-freshness';
 
 describe('assertFreshInteractiveAuth', () => {
@@ -21,7 +21,7 @@ describe('assertFreshInteractiveAuth', () => {
     const base = { userId: 'user', workspaceId: 'workspace', role: 'member' };
     expect(() => {
       assertFreshInteractiveAuth(base, 1000);
-    }).toThrow(UnauthorizedException);
+    }).toThrow(StepUpRequiredException);
     expect(() => {
       assertFreshInteractiveAuth(
         { ...base, authTime: 0, amr: 'password' },

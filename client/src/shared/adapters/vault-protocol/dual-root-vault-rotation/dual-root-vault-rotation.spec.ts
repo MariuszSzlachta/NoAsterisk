@@ -6,6 +6,7 @@ import { buildRotationFixture } from '#shared/adapters/vault-protocol/dual-root-
 import { deriveRecoveryPublicKey } from '#shared/adapters/vault-protocol/recovery-authority';
 import { vaultPasskeyCeremony } from '#shared/adapters/webauthn/vault-passkey-ceremony';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
+import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 import { decodeRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-backup/decode';
 import {
   finalizeDualRootRotation,
@@ -110,7 +111,7 @@ describe('rotateWithRecoveryAuthority with native cryptography', () => {
         recoveryBackup: fixture.backup,
         confirmRecoveryBackup: vi.fn().mockResolvedValue(false),
       }),
-    ).rejects.toThrow('not confirmed');
+    ).rejects.toThrow(VaultRotationCancelledError);
     expect(encryptedPersistence.rotateVaultKeys).not.toHaveBeenCalled();
     expect(prepareDualRootRotation).not.toHaveBeenCalled();
     expect(finalizeDualRootRotation).not.toHaveBeenCalled();

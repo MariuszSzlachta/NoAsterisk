@@ -57,6 +57,22 @@ test.describe('Login Page — E2E', () => {
     await expect(page.getByRole('button', { name: 'Zaloguj' })).toBeVisible();
   });
 
+  test('direct logout finishes and allows returning to sign-in', async ({ page }) => {
+    let logoutCalls = 0;
+    await page.route('**/api/users/me/logout', (route) => {
+      logoutCalls += 1;
+      return route.fulfill({ status: 200, json: { success: true } });
+    });
+
+    await page.goto('/logout');
+    await expect(page.getByRole('status')).toHaveText(
+      'Wylogowano z tej przeglądarki.',
+    );
+    expect(logoutCalls).toBe(1);
+    await page.getByRole('link', { name: 'Przejdź do logowania' }).click();
+    await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
+  });
+
   test('shows validation errors on empty submit', async ({ page }) => {
     await page.getByRole('button', { name: 'Zaloguj' }).click();
 

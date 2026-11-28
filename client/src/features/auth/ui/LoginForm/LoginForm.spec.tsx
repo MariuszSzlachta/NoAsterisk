@@ -17,12 +17,14 @@ vi.mock('react-i18next', () => ({
 const mockHandleEmailChange = vi.fn();
 const mockHandlePasswordChange = vi.fn();
 const mockHandleSubmit = vi.fn();
+let locationState: unknown;
 
 vi.mock('#features/auth/ui/hooks/useLoginForm', () => ({
   useLoginForm: () => mockLoginFormState,
 }));
 
 vi.mock('react-router-dom', () => ({
+  useLocation: () => ({ state: locationState }),
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
     <a href={to}>{children}</a>
   ),
@@ -43,6 +45,7 @@ let mockLoginFormState: {
 describe('LoginForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    locationState = undefined;
     mockLoginFormState = {
       values: { email: '', password: '' },
       errors: {},
@@ -64,6 +67,16 @@ describe('LoginForm', () => {
     render(<LoginForm />);
 
     expect(screen.getByText('auth.login.subtitle')).toBeInTheDocument();
+  });
+
+  it('explains why interactive sign-in is required after vault step-up', () => {
+    locationState = { reason: 'step-up-required' };
+
+    render(<LoginForm />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'auth.login.freshAuthenticationRequired',
+    );
   });
 
   it('renders email input with label', () => {

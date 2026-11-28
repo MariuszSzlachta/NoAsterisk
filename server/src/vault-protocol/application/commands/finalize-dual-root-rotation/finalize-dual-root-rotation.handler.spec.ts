@@ -1,5 +1,5 @@
 import { DomainError } from '@budget/domain';
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { FinalizeDualRootRotationHandler } from '@vault-protocol/application/commands/finalize-dual-root-rotation';
 import { buildDualRootRotationRepositoryDouble } from '@vault-protocol/testing/buildDualRootRotationRepositoryDouble';
 import { buildVaultRotationTranscript } from '@vault-protocol/testing/buildVaultRotationTranscript';
@@ -94,7 +94,7 @@ describe('FinalizeDualRootRotationHandler', () => {
         new FinalizeDualRootRotationHandler(repository, verifier).execute(
           command,
         ),
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toThrow(StepUpRequiredException);
       expect(repository.finalize).not.toHaveBeenCalled();
     } finally {
       jest.restoreAllMocks();

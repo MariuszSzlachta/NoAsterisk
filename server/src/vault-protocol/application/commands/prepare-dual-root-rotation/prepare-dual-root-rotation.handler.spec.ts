@@ -1,5 +1,5 @@
 import { DomainError } from '@budget/domain';
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { PrepareDualRootRotationHandler } from '@vault-protocol/application/commands/prepare-dual-root-rotation';
 import type { PrepareDualRootRotationCommand } from '@vault-protocol/application/commands/prepare-dual-root-rotation/types';
 import type { DualRootRotationRepository } from '@vault-protocol/domain/ports/dual-root-rotation';
@@ -80,7 +80,7 @@ describe('PrepareDualRootRotationHandler', () => {
         envelopePurpose: 'device-wrap',
         envelope: 'opaque-envelope',
       }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    ).rejects.toBeInstanceOf(StepUpRequiredException);
     expect(repository.prepare).not.toHaveBeenCalled();
   });
 

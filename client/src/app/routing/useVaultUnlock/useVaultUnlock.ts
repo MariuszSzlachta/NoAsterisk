@@ -11,6 +11,7 @@ import {
   type PersistenceSessionSnapshot,
 } from '#shared/adapters/persistence';
 import { createRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-backup';
+import { InvalidRecoveryBackupError } from '#shared/adapters/vault-protocol/recovery-backup/decode/invalid-recovery-backup-error';
 import { recoveryQr } from '#shared/adapters/vault-protocol/recovery-qr';
 import {
   parseSignedTrustedResponse,
@@ -98,6 +99,11 @@ export const useVaultUnlock = (
     | undefined
   >(undefined);
 
+  const requestReauthentication = useCallback(
+    (): void => setRequiresReauthentication(true),
+    [],
+  );
+
   const unlock = useCallback(async (): Promise<void> => {
     const startedGeneration = flowGeneration.current;
     const assertCurrent = (): void => {
@@ -159,6 +165,7 @@ export const useVaultUnlock = (
           if (flowGeneration.current !== startedGeneration)
             throw new Error('Vault recovery flow was cancelled');
         },
+        requestReauthentication,
       );
       if (flowGeneration.current !== startedGeneration)
         throw new Error('Vault recovery flow was cancelled');
@@ -186,15 +193,22 @@ export const useVaultUnlock = (
               : { type: typeof failure },
           );
           setError(
-            failure instanceof Error &&
-              failure.message === 'Invalid recovery backup'
+            failure instanceof InvalidRecoveryBackupError
               ? t('vaultUnlock.errors.invalidRecoveryCode')
               : t('vaultUnlock.errors.recoveryFailed'),
           );
         }
       })
       .finally(() => setIsUnlocking(false));
-  }, [accountId, bootstrap, isUnlocking, recoveryCode, t, workspaceId]);
+  }, [
+    accountId,
+    bootstrap,
+    isUnlocking,
+    recoveryCode,
+    requestReauthentication,
+    t,
+    workspaceId,
+  ]);
 
   const handleStartInitialSetup = useCallback((): void => {
     if (isUnlocking) return;
@@ -248,6 +262,7 @@ export const useVaultUnlock = (
             throw new Error('Vault setup flow was cancelled');
         },
         { purpose: 'initial', recoverySeed: pending.recoverySeed },
+        requestReauthentication,
       );
       if (flowGeneration.current !== startedGeneration)
         throw new Error('Vault setup flow was cancelled');
@@ -269,7 +284,7 @@ export const useVaultUnlock = (
         setError(t('vaultUnlock.errors.setupFailed'));
       })
       .finally(() => setIsUnlocking(false));
-  }, [accountId, bootstrap, isUnlocking, t, workspaceId]);
+  }, [accountId, bootstrap, isUnlocking, requestReauthentication, t, workspaceId]);
 
   const handleCopyRecoveryCode = useCallback((): void => {
     if (recoverySetupCode === undefined || navigator.clipboard === undefined)
@@ -398,6 +413,7 @@ export const useVaultUnlock = (
             vmk,
             assertCurrent,
             { purpose: 'trusted', pending, response },
+            requestReauthentication,
           );
           trustedDeviceRequest.current = undefined;
           setTrustedDeviceRequestQrSvg(undefined);
@@ -420,7 +436,7 @@ export const useVaultUnlock = (
         })
         .finally(() => setIsUnlocking(false));
     },
-    [accountId, bootstrap, isUnlocking, t, workspaceId],
+    [accountId, bootstrap, isUnlocking, requestReauthentication, t, workspaceId],
   );
 
   const handleCancelTrustedDeviceEnrollment = useCallback((): void => {
@@ -502,6 +518,7 @@ export const useVaultUnlock = (
       attempted.current = false;
       setBootstrap(undefined);
       setRequiresRecovery(false);
+      setRequiresReauthentication(false);
       setRecoveryCode('');
       setRecoverySetupCode(undefined);
       setRecoverySetupQrSvg(undefined);

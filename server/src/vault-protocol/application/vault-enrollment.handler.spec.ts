@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { VaultEnrollmentHandler } from './vault-enrollment.handler';
 import { InMemoryVaultEnrollmentRepository } from '@vault-protocol/infrastructure/in-memory-vault-enrollment.repository';
 import type { CurrentUserPayload } from '@shared/auth/current-user';
@@ -25,7 +25,7 @@ describe('VaultEnrollmentHandler', () => {
         deviceId: 'device-1',
         recoveryConfirmed: true,
       }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    ).rejects.toBeInstanceOf(StepUpRequiredException);
   });
 
   it('returns a transient 32-byte ServerShare preparation', async () => {

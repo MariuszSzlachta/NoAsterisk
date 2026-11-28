@@ -10,6 +10,7 @@ export const recoverWithCode = async (
   bootstrap: EnrollmentBootstrap,
   code: string,
   assertCurrent: () => void,
+  onStepUpRequired?: () => void,
 ): Promise<void> => {
   assertCurrent();
   const { vmk, recoverySeed } = await decodeRecoveryBackup(code);
@@ -21,10 +22,15 @@ export const recoverWithCode = async (
         bytesToHex(deriveRecoveryPublicKey(recoverySeed))
     )
       throw new Error('Recovery authority is unavailable');
-    await enrollVmk(accountId, workspaceId, bootstrap, vmk, assertCurrent, {
-      purpose: 'recovery',
-      recoverySeed,
-    });
+    await enrollVmk(
+      accountId,
+      workspaceId,
+      bootstrap,
+      vmk,
+      assertCurrent,
+      { purpose: 'recovery', recoverySeed },
+      onStepUpRequired,
+    );
     assertCurrent();
   } finally {
     vmk.fill(0);

@@ -20,6 +20,7 @@ import {
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { vaultProtocolConstants } from '#shared/adapters/vault-protocol/vault-protocol-constants';
 import { vaultProtocolUtils } from '#shared/adapters/vault-protocol/vault-protocol-utils';
+import { ApiError } from '#shared/api';
 import { persistVaultDeviceId } from '#shared/api/vault-protocol/persist-device-id';
 import { vaultEnrollment } from '#shared/api/vault-protocol/vault-enrollment';
 import { bytesToHex } from '#shared/lib/bytes-to-hex';
@@ -31,6 +32,7 @@ export const enrollVmk = async (
   vmk: Uint8Array,
   assertCurrent: () => void,
   authorization: EnrollmentAuthorization,
+  onStepUpRequired?: () => void,
 ): Promise<void> => {
   assertCurrent();
   if ((authorization.purpose === 'initial') !== (bootstrap.status === 'empty'))
@@ -192,7 +194,18 @@ export const enrollVmk = async (
             assertCurrent,
             isActive,
             restore,
-          );
+          ).catch((error: unknown) => {
+            // Handle fresh-sign-in requests while this enrollment still owns initialization.
+            if (
+              error instanceof ApiError &&
+              error.code === 'STEP_UP_REQUIRED' &&
+              isActive()
+            ) {
+              assertCurrent();
+              onStepUpRequired?.();
+            }
+            throw error;
+          });
           assertCurrent();
           if (!isActive())
             throw new Error('Enrollment initialization invalidated');

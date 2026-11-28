@@ -1,5 +1,5 @@
 import { DomainError } from '@budget/domain';
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { PrepareSignedEnrollmentHandler } from '@vault-protocol/application/commands/prepare-signed-enrollment';
 import { SignedEnrollment } from '@vault-protocol/domain/entities/signed-enrollment';
 import { buildEnrollmentTranscript } from '@vault-protocol/testing/build-enrollment-transcript';
@@ -44,7 +44,7 @@ describe('PrepareSignedEnrollmentHandler', () => {
         recoveryConfirmed: true,
         intent: { ...intent, purpose: 'recovery' },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(StepUpRequiredException);
     await expect(
       handler.execute({
         user,

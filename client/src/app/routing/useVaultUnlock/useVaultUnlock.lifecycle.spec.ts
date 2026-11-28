@@ -680,6 +680,7 @@ describe('useVaultUnlock lifecycle', () => {
       transferredVmk,
       expect.any(Function),
       expect.objectContaining({ purpose: 'trusted' }),
+      expect.any(Function),
     );
     expect([...transferredVmk]).toEqual([0, 0, 0]);
   });

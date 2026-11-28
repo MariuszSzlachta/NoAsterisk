@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { ConfirmSignedEnrollmentHandler } from '@vault-protocol/application/commands/confirm-signed-enrollment';
 import { buildRecoveryRegistrationCommand } from '@vault-protocol/testing/build-recovery-registration-command';
 import { buildSignedEnrollmentRepositoryDouble } from '@vault-protocol/testing/build-signed-enrollment-repository-double';
@@ -40,7 +40,7 @@ describe('ConfirmSignedEnrollmentHandler', () => {
         user: { ...user, authTime: undefined },
         request,
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(StepUpRequiredException);
     expect(confirm).not.toHaveBeenCalled();
   });
 });

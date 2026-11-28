@@ -1,5 +1,5 @@
 import { DomainError } from '@budget/domain';
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { ConfirmRecoveryRegistrationHandler } from '@vault-protocol/application/commands/confirm-recovery-registration';
 import { RecoveryAuthorityRegistration } from '@vault-protocol/domain/entities/recovery-authority-registration';
 import { buildRecoveryRegistration } from '@vault-protocol/testing/build-recovery-registration';
@@ -98,7 +98,7 @@ describe('ConfirmRecoveryRegistrationHandler', () => {
         ...command,
         user: { ...command.user, authTime: Date.now() - 360_000 },
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(StepUpRequiredException);
     expect(find).not.toHaveBeenCalled();
   });
 
@@ -116,7 +116,7 @@ describe('ConfirmRecoveryRegistrationHandler', () => {
       new ConfirmRecoveryRegistrationHandler(repository, verifier).execute(
         command,
       ),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(StepUpRequiredException);
     expect(register).not.toHaveBeenCalled();
   });
 

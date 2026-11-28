@@ -213,4 +213,38 @@ test.describe('Vault Protocol v2', () => {
       page.getByRole('button', { name: 'Utwórz budżet', exact: true }),
     ).not.toBeVisible();
   });
+
+  test('expired interactive sign-in during recovery confirmation prompts sign-in and allows retry', async ({
+    page,
+  }) => {
+    await setupAuthenticatedUser(page, 'Superuser', { unlock: false });
+    await page.route('**/api/users/me/vault/enrollment/v2/confirm', (route) =>
+      route.fulfill({
+        status: 403,
+        json: { code: 'STEP_UP_REQUIRED', message: 'step-up-required' },
+      }),
+    );
+    await page.goto('/budgets');
+    await page.getByRole('button', { name: 'Odblokuj to urządzenie' }).click();
+    await page.getByLabel('Kod recovery').fill(recoveryVaultFixture.recoveryCode);
+    await page
+      .getByRole('button', { name: 'Odtwórz i zarejestruj urządzenie' })
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('status')).toContainText(
+      'Dla bezpieczeństwa zaloguj się ponownie, aby odblokować sejf.',
+    );
+    await expect(page.getByLabel('Kod recovery')).toHaveCount(0);
+
+    await page.unroute('**/api/users/me/vault/enrollment/v2/confirm');
+    await page.getByLabel('Email').fill('admin@budget.local');
+    await page.getByLabel('Hasło').fill('e2e-test-password');
+    await page.getByRole('button', { name: 'Zaloguj', exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goto('/budgets');
+    await unlockVault(page);
+    await expect(
+      page.getByRole('button', { name: 'Utwórz budżet', exact: true }).first(),
+    ).toBeVisible();
+  });
 });

@@ -179,6 +179,18 @@ describe('HttpClient', () => {
         expect(error.body).toEqual({ message: 'Forbidden' });
       }
     });
+
+    it('exposes a step-up response without trying to refresh the access token', async () => {
+      vi.mocked(fetch).mockResolvedValue(
+        createMockResponse({ code: 'STEP_UP_REQUIRED' }, 403),
+      );
+
+      await expect(client.post('/vault/confirm', {})).rejects.toMatchObject({
+        status: 403,
+        code: 'STEP_UP_REQUIRED',
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('options', () => {

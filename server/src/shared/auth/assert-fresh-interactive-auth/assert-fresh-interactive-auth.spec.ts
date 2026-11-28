@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { assertFreshInteractiveAuth } from '@shared/auth/assert-fresh-interactive-auth';
 import { interactiveAuthMaxAgeMs } from '@shared/auth/interactive-auth-window';
 import { buildCurrentUser } from '@shared/auth/testing/build-current-user';
@@ -23,7 +23,7 @@ describe('assertFreshInteractiveAuth', () => {
     (authTime) => {
       expect(() => {
         assertFreshInteractiveAuth(buildCurrentUser({ authTime }), 1000);
-      }).toThrow(UnauthorizedException);
+      }).toThrow(StepUpRequiredException);
     },
   );
   it.each([NaN, Infinity, 1000.5])(
@@ -31,18 +31,18 @@ describe('assertFreshInteractiveAuth', () => {
     (now) => {
       expect(() => {
         assertFreshInteractiveAuth(buildCurrentUser(), now);
-      }).toThrow(UnauthorizedException);
+      }).toThrow(StepUpRequiredException);
     },
   );
   it('should reject missing method and expired authentication', () => {
     expect(() => {
       assertFreshInteractiveAuth(buildCurrentUser({ amr: undefined }), 1001);
-    }).toThrow(UnauthorizedException);
+    }).toThrow(StepUpRequiredException);
     expect(() => {
       assertFreshInteractiveAuth(
         buildCurrentUser(),
         1001 + interactiveAuthMaxAgeMs,
       );
-    }).toThrow(UnauthorizedException);
+    }).toThrow(StepUpRequiredException);
   });
 });

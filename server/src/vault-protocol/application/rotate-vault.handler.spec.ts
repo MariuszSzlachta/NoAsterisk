@@ -1,4 +1,5 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
+import { StepUpRequiredException } from '@shared/auth/step-up-required.exception';
 import { InMemoryVaultRotationRepository } from '@vault-protocol/infrastructure/in-memory-vault-rotation.repository';
 import { RotateVaultHandler } from '@vault-protocol/application/rotate-vault.handler';
 
@@ -41,7 +42,7 @@ describe('RotateVaultHandler', () => {
         ...command,
         user: { ...user, authTime: Date.now() - 301_000 },
       }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    ).rejects.toBeInstanceOf(StepUpRequiredException);
     await expect(
       handler.execute({ ...command, recoveryConfirmed: false }),
     ).rejects.toBeInstanceOf(ForbiddenException);
