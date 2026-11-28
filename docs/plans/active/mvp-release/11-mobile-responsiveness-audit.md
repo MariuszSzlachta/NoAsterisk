@@ -1,4 +1,44 @@
-# Session 11: Mobile View Audit and Responsive Adaptation
+# Session 11: Mobile Responsiveness and PWA
+
+## Stage 1 delivery requirement
+
+The owner requires an installable PWA for the first private test environment
+(2026-11-28). Use the existing React application on both platforms. Implement
+the PWA before deploying the candidate and complete the physical-device checks
+on that HTTPS environment before handing it over for testing, as specified in
+[Release gates by stage](../release-gates-by-stage.md).
+
+### PWA implementation
+
+1. Add and link a web app manifest with the NoAsterisk name, start URL, scope,
+   standalone display mode, and installation icons, including an iOS home
+   screen icon.
+2. Add a service worker for versioned static app assets and a clear offline
+   screen. Keep authentication, profile, vault and sync API responses out of
+   the service worker cache. Verify that a deployed update is picked up and
+   previously saved encrypted data remains available after reopening online.
+3. Test the production build served over HTTPS. Cover the manifest, icon URLs,
+   launch route and offline fallback in automated browser checks.
+
+This release requires an online session and online vault unlock. Unlocking a
+closed app entirely offline and adding receipt OCR are follow-up work.
+
+### PWA acceptance on physical phones
+
+Use the owner's iPhone with Safari and Android phone with Chrome. On each
+device, use the selected test build and synthetic data:
+
+- Install from the browser and launch from the home screen in standalone mode.
+- Sign in, enroll or unlock the vault using the browser-supported flow, and
+  reach the dashboard.
+- Add a synthetic transaction, close the installed app, reopen it from the icon,
+  and verify that the saved transaction is still present after unlocking.
+- Open the installed app without connectivity and verify that it shows a clear
+  offline state. Reconnect and verify that sign-in and vault unlock work again.
+
+Record the build revision, OS and browser versions, and pass/fail for each device
+in the private operations record. Both device checks must pass before handoff.
+The broader per-view audit below follows its existing release-stage timing.
 
 ## Objective
 

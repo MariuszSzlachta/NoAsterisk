@@ -24,7 +24,7 @@ Planning describes future work or historical execution intent. It is not authori
 10. [Replace password-derived encryption with split-unlock VMK and optional passkey PRF](./active/mvp-release/09b-device-bound-vault-and-sync-chain.md)
 11. [Implement privacy, terms and consent](./active/mvp-release/09-privacy-terms-consent.md)
 12. [Validate and finalize legal copy](./active/mvp-release/10-legal-copy-validation.md)
-13. [Audit and adapt mobile responsiveness](./active/mvp-release/11-mobile-responsiveness-audit.md)
+13. [Implement PWA and audit mobile responsiveness](./active/mvp-release/11-mobile-responsiveness-audit.md)
 14. [Run the release quality gate](./active/mvp-release/12-release-quality-gate.md)
 15. [Prepare and execute deployment](./active/mvp-release/13-deployment.md)
 16. [Penetration test and sign off the release](./active/mvp-release/14-pentest-release-signoff.md)

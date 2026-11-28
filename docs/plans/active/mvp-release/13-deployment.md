@@ -31,6 +31,9 @@ values in that record unless its storage is appropriately protected.
 ## Release gate
 
 - The selected application commit meets the applicable repository release gates.
+- The candidate includes the [Session 11 PWA](./11-mobile-responsiveness-audit.md#stage-1-delivery-requirement).
+  Before handing over the test environment, record passing PWA checks on the
+  owner's iPhone and Android phone against the deployed HTTPS build.
 - The private beta is restricted to the owner and public registration remains
   disabled.
 - Application smoke checks, recovery evidence and rollback readiness are recorded

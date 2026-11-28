@@ -120,9 +120,9 @@ enrollment contract is not a completed recovery or MVP release sign-off.
 | 9B | [Implement split-unlock VMK and optional passkey PRF](./mvp-release/09b-device-bound-vault-and-sync-chain.md) | 1–9A | One ordinary login unlocks a recognized browser; supported PRF credentials authenticate/unlock in one ceremony; recovery, opaque sync, v1 reset and all security gates pass |
 | 9 | [Implement privacy, terms and consent](./mvp-release/09-privacy-terms-consent.md) | 1, 8, 9A, 9B | Legal pages and persisted registration consent work against the final data lifecycle and implemented key model |
 | 10 | [Validate and finalize legal copy](./mvp-release/10-legal-copy-validation.md) | 9, 9B | Approved, code-verified legal copy or explicit publication block |
-| 11 | [Audit and adapt mobile responsiveness](./mvp-release/11-mobile-responsiveness-audit.md) | 1–10 | Per-view evidence report and responsive mobile flow pass |
+| 11 | [Implement PWA and audit mobile responsiveness](./mvp-release/11-mobile-responsiveness-audit.md) | 1–10 for full responsive audit | PWA implementation passes production-build checks for Stage 1; the full session also requires the per-view report and responsive mobile flows |
 | 12 | [Run the release quality gate](./mvp-release/12-release-quality-gate.md) | 2–11 | Full repository CI-equivalent gate is green for later release sign-off; Stage 1 uses the subset defined in [Release gates by stage](./release-gates-by-stage.md) |
-| 13 | [Prepare and execute deployment](./mvp-release/13-deployment.md) | Stage 1 subset of 12; full 12 for later stages | Owner-only environment is healthy and externally smoke-tested; later-stage gates remain open |
+| 13 | [Prepare and execute deployment](./mvp-release/13-deployment.md) | Stage 1 PWA scope of 11 and Stage 1 subset of 12; full 12 for later stages | Owner-only environment is healthy, externally smoke-tested, and the installed PWA passes checks on iPhone and Android before handoff |
 | 14 | [Penetration test and sign off the release](./mvp-release/14-pentest-release-signoff.md) | 13 | Pentest may follow Stage 1; no unresolved P0/P1 or high/critical findings before invited beta or production |
 
 Session 5 may run in parallel with Session 4 after Session 3. Unrelated legal UI work

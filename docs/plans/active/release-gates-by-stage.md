@@ -1,6 +1,9 @@
 # Release decision: owner-only test, invited beta and production
 
-**Decision date:** 2026-10-26  
+**Decision date:** 2026-10-26
+
+**PWA requirement added:** 2026-11-28
+
 **Status:** Current owner decision; controls release sequencing where older plans conflict.
 
 ## Purpose and authority
@@ -30,6 +33,8 @@ checks below have been completed successfully.
 
 ### Required before exposing the service
 
+- Include the implemented [PWA scope from Session 11](./mvp-release/11-mobile-responsiveness-audit.md#stage-1-delivery-requirement)
+  in the selected application revision and pass its production-build checks.
 - Re-run the repository build, lint, unit, integration, E2E and dependency-audit
   gates on the exact application revision selected for deployment. The 2026-10-24
   results are a baseline, not evidence for a later revision.
@@ -61,6 +66,11 @@ behavior, API responses, security headers, and that CSV financial rows are not
 sent to the server or written to logs. Exercise core flows using synthetic data.
 Record results in the private operations record without hostnames, addresses,
 configuration or sensitive payloads in the public repository.
+
+Before handing over the private test environment, complete the
+[PWA acceptance checks on both physical phones](./mvp-release/11-mobile-responsiveness-audit.md#pwa-acceptance-on-physical-phones)
+using the deployed HTTPS build. Record both results in the private operations
+record.
 
 An authorized, bounded external scan and the full Session 14 penetration test may
 run against this owner-only target after deployment. Define the exact target,
