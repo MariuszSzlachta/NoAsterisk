@@ -22,6 +22,7 @@ import { trustedDeviceEnrollment } from '#shared/adapters/vault-protocol/trusted
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { apiClient } from '#shared/api';
 import { vaultDeviceId } from '#shared/api/vault-protocol/device-id';
+import { persistVaultDeviceId } from '#shared/api/vault-protocol/persist-device-id';
 import { vaultEnrollment } from '#shared/api/vault-protocol/vault-enrollment';
 
 const enrollment = vi.hoisted(() => ({
@@ -120,10 +121,12 @@ describe('signed enrollment financial restoration', () => {
       await fixture.dispose();
     }
   });
-  it.each([false, true])(
-    'should restore before publishing and never replace the old active identity; recovery-on-known-profile=%s',
-    async (known) => {
+  it.each(['enrollment-required', 'available'] as const)(
+    'should restore before publishing a fresh recovery device identity; bootstrap=%s',
+    async (status) => {
       const fixture = await buildRemoteFixture();
+      const previousDeviceId = vaultDeviceId.get();
+      persistVaultDeviceId(fixture.context.deviceId);
       const recoverySeed = new Uint8Array(32).fill(9);
       const statuses: string[] = [];
       const unsubscribe = encryptedPersistence.subscribe(() =>
@@ -157,14 +160,12 @@ describe('signed enrollment financial restoration', () => {
         enrollment.confirm.mockImplementation(async () => {
           expect(encryptedPersistence.getSnapshot().status).toBe('unlocking');
           expect(await fixture.database.records.count()).toBe(0);
+          expect(vaultDeviceId.get()).toBe(fixture.context.deviceId);
         });
         await enrollVmk(
           fixture.context.accountId,
           fixture.context.workspaceId,
-          {
-            ...fixture.context,
-            status: known ? 'available' : 'enrollment-required',
-          },
+          { ...fixture.context, status },
           fixture.vmk,
           () => {},
           { purpose: 'recovery', recoverySeed },
@@ -175,16 +176,19 @@ describe('signed enrollment financial restoration', () => {
         );
         const metadata = await fixture.database.metadata.get('vault');
         expect(metadata?.requiresRemoteRestore).toBe(false);
-        if (known) {
-          expect(metadata?.deviceId).not.toBe(fixture.context.deviceId);
-          expect(vaultDeviceId.get()).toBe(metadata?.deviceId);
-        } else expect(metadata?.deviceId).toBe(fixture.context.deviceId);
+        const deviceId = vaultDeviceId.get();
+        expect(deviceId).not.toBe(fixture.context.deviceId);
+        expect(metadata?.deviceId).toBe(deviceId);
+        expect(enrollment.confirm).toHaveBeenLastCalledWith(
+          expect.objectContaining({ deviceId }),
+        );
         expect(persistenceSyncMetadata.get()).toMatchObject({
           observedRevision: 7,
           isDirty: false,
         });
       } finally {
         unsubscribe();
+        persistVaultDeviceId(previousDeviceId);
         recoverySeed.fill(0);
         await fixture.dispose();
       }

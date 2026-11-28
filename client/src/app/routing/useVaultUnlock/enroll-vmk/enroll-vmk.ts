@@ -48,6 +48,7 @@ export const enrollVmk = async (
     workspaceId,
     vaultId,
     keyId,
+    // Enrollment-required can also refer to a revoked device binding.
     deviceId:
       authorization.purpose === 'trusted'
         ? authorization.pending.request.intent.deviceId
