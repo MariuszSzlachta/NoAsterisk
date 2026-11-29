@@ -4,7 +4,7 @@ import { USERS_ME_PATH } from '#features/user-settings/api/constants/users-me-pa
 import type { ProfileResponse } from '#features/user-settings/api/useProfileQuery/profile-response';
 import type { UseProfileQueryResult } from '#features/user-settings/api/useProfileQuery/use-profile-query-result';
 import { encryptedPersistence } from '#shared/adapters/persistence';
-import { apiClient } from '#shared/api';
+import { apiClient, NetworkError } from '#shared/api';
 
 let profileRequest: Promise<ProfileResponse> | undefined;
 
@@ -21,12 +21,14 @@ export const useProfileQuery = (): UseProfileQueryResult => {
   const [data, setData] = useState<ProfileResponse | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [isNetworkError, setIsNetworkError] = useState(false);
   const isMounted = useRef(false);
 
   const fetchProfile = useCallback(async (): Promise<void> => {
     if (isMounted.current) {
       setIsLoading(true);
       setError(undefined);
+      setIsNetworkError(false);
     }
 
     try {
@@ -35,8 +37,9 @@ export const useProfileQuery = (): UseProfileQueryResult => {
       if (isMounted.current) {
         setData(response);
       }
-    } catch {
+    } catch (failure) {
       if (isMounted.current) {
+        setIsNetworkError(failure instanceof NetworkError);
         setError('Nie udało się pobrać profilu');
       }
     } finally {
@@ -54,5 +57,5 @@ export const useProfileQuery = (): UseProfileQueryResult => {
     };
   }, [fetchProfile]);
 
-  return { data, isLoading, error, refetch: fetchProfile };
+  return { data, isLoading, error, isNetworkError, refetch: fetchProfile };
 };

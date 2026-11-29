@@ -4,5 +4,6 @@ export interface UseProfileQueryResult {
   readonly data: ProfileResponse | undefined;
   readonly isLoading: boolean;
   readonly error: string | undefined;
+  readonly isNetworkError: boolean;
   readonly refetch: () => Promise<void>;
 }

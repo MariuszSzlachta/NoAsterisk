@@ -23,10 +23,10 @@ import {
   renderSignedTrustedQr,
 } from '#shared/adapters/vault-protocol/signed-trusted-qr';
 import { trustedDeviceEnrollment } from '#shared/adapters/vault-protocol/trusted-device-enrollment';
+import { ApiError, NetworkError } from '#shared/api';
 import type { VaultBootstrapMetadata } from '#shared/api/vault-protocol/get-vault-bootstrap/types';
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
 import { vaultDevices } from '#shared/api/vault-protocol/vault-devices';
-import { ApiError } from '#shared/api';
 import { productIdentity } from '#shared/config/product-identity/product-identity';
 
 interface VaultUnlockState {
@@ -141,7 +141,13 @@ export const useVaultUnlock = (
           setRequiresReauthentication(true);
           return;
         }
-        setError(t('vaultUnlock.errors.failed'));
+        setError(
+          t(
+            failure instanceof NetworkError
+              ? 'connectionError.description'
+              : 'vaultUnlock.errors.failed',
+          ),
+        );
       })
       .finally(() => setIsUnlocking(false));
   }, [isUnlocking, t, unlock]);
@@ -193,9 +199,11 @@ export const useVaultUnlock = (
               : { type: typeof failure },
           );
           setError(
-            failure instanceof InvalidRecoveryBackupError
-              ? t('vaultUnlock.errors.invalidRecoveryCode')
-              : t('vaultUnlock.errors.recoveryFailed'),
+            failure instanceof NetworkError
+              ? t('connectionError.description')
+              : failure instanceof InvalidRecoveryBackupError
+                ? t('vaultUnlock.errors.invalidRecoveryCode')
+                : t('vaultUnlock.errors.recoveryFailed'),
           );
         }
       })
@@ -231,14 +239,17 @@ export const useVaultUnlock = (
       setRecoverySetupCode(created.code);
     })().catch((failure: unknown) => {
       if (flowGeneration.current !== startedGeneration) return;
-      if (
-        failure instanceof ApiError &&
-        failure.code === 'STEP_UP_REQUIRED'
-      ) {
+      if (failure instanceof ApiError && failure.code === 'STEP_UP_REQUIRED') {
         setRequiresReauthentication(true);
         return;
       }
-      setError(t('vaultUnlock.errors.setupFailed'));
+      setError(
+        t(
+          failure instanceof NetworkError
+            ? 'connectionError.description'
+            : 'vaultUnlock.errors.setupFailed',
+        ),
+      );
     });
   }, [bootstrap, isUnlocking, t]);
 
@@ -281,10 +292,23 @@ export const useVaultUnlock = (
           setRequiresReauthentication(true);
           return;
         }
-        setError(t('vaultUnlock.errors.setupFailed'));
+        setError(
+          t(
+            failure instanceof NetworkError
+              ? 'connectionError.description'
+              : 'vaultUnlock.errors.setupFailed',
+          ),
+        );
       })
       .finally(() => setIsUnlocking(false));
-  }, [accountId, bootstrap, isUnlocking, requestReauthentication, t, workspaceId]);
+  }, [
+    accountId,
+    bootstrap,
+    isUnlocking,
+    requestReauthentication,
+    t,
+    workspaceId,
+  ]);
 
   const handleCopyRecoveryCode = useCallback((): void => {
     if (recoverySetupCode === undefined || navigator.clipboard === undefined)
@@ -364,14 +388,17 @@ export const useVaultUnlock = (
       setTrustedDeviceFlow('show-request');
     })().catch((failure: unknown) => {
       if (flowGeneration.current !== startedGeneration) return;
-      if (
-        failure instanceof ApiError &&
-        failure.code === 'STEP_UP_REQUIRED'
-      ) {
+      if (failure instanceof ApiError && failure.code === 'STEP_UP_REQUIRED') {
         setRequiresReauthentication(true);
         return;
       }
-      setTrustedDeviceError(t('vaultUnlock.trustedDeviceError'));
+      setTrustedDeviceError(
+        t(
+          failure instanceof NetworkError
+            ? 'connectionError.description'
+            : 'vaultUnlock.trustedDeviceError',
+        ),
+      );
     });
   }, [accountId, bootstrap, isUnlocking, t, workspaceId]);
 
@@ -432,11 +459,24 @@ export const useVaultUnlock = (
             setRequiresReauthentication(true);
             return;
           }
-          setTrustedDeviceError(t('vaultUnlock.trustedDeviceError'));
+          setTrustedDeviceError(
+            t(
+              failure instanceof NetworkError
+                ? 'connectionError.description'
+                : 'vaultUnlock.trustedDeviceError',
+            ),
+          );
         })
         .finally(() => setIsUnlocking(false));
     },
-    [accountId, bootstrap, isUnlocking, requestReauthentication, t, workspaceId],
+    [
+      accountId,
+      bootstrap,
+      isUnlocking,
+      requestReauthentication,
+      t,
+      workspaceId,
+    ],
   );
 
   const handleCancelTrustedDeviceEnrollment = useCallback((): void => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, HttpClient } from '#shared/api/http-client';
+import { authTokens } from '#shared/api/auth-tokens';
+import { ApiError, HttpClient, NetworkError } from '#shared/api/http-client';
 
 const createMockResponse = (
   body: Record<string, unknown>,
@@ -25,6 +26,31 @@ describe('HttpClient', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('reports network failures without treating them as HTTP errors', async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('failed to fetch'));
+    await expect(client.get('/users')).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  it('preserves the token when refresh cannot reach the server', async () => {
+    authTokens.setAccessToken('existing');
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(createMockResponse({}, 401))
+      .mockRejectedValueOnce(new TypeError('offline'));
+    await expect(client.get('/users')).rejects.toBeInstanceOf(NetworkError);
+    expect(authTokens.getAccessToken()).toBe('existing');
+    authTokens.clear();
+  });
+
+  it('preserves abort errors instead of reporting a connection failure', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const failure = new DOMException('Aborted', 'AbortError');
+    vi.mocked(fetch).mockRejectedValueOnce(failure);
+    await expect(
+      client.get('/users', { signal: controller.signal }),
+    ).rejects.toBe(failure);
   });
 
   describe('request construction', () => {
@@ -55,8 +81,8 @@ describe('HttpClient', () => {
 
       await client.get('/users');
 
-      const headers = (fetch satisfies ReturnType<typeof vi.fn>).mock.calls[0]?.[1]
-        ?.headers satisfies Record<string, string>;
+      const headers = (fetch satisfies ReturnType<typeof vi.fn>).mock
+        .calls[0]?.[1]?.headers satisfies Record<string, string>;
       expect(headers['Authorization']).toBeUndefined();
     });
 
@@ -228,8 +254,8 @@ describe('HttpClient', () => {
         { skipAuth: true },
       );
 
-      const headers = (fetch satisfies ReturnType<typeof vi.fn>).mock.calls[0]?.[1]
-        ?.headers satisfies Record<string, string>;
+      const headers = (fetch satisfies ReturnType<typeof vi.fn>).mock
+        .calls[0]?.[1]?.headers satisfies Record<string, string>;
       expect(headers['Authorization']).toBeUndefined();
     });
   });

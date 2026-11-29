@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PersistenceSessionSnapshot } from '#shared/adapters/persistence';
+import { NetworkError } from '#shared/api';
 import type { AvailableVaultBootstrapMetadata } from '#shared/api/vault-protocol/get-vault-bootstrap/types';
 import { productIdentity } from '#shared/config/product-identity/product-identity';
 
@@ -197,6 +198,22 @@ describe('useVaultUnlock lifecycle', () => {
       async () => new Uint8Array([8, 8, 8]),
     );
     mocks.getPersistenceSnapshot.mockReturnValue(unlockedSnapshot);
+  });
+
+  it('offers retry after the bootstrap request loses connectivity', async () => {
+    mocks.bootstrapGet.mockRejectedValueOnce(
+      new NetworkError(new TypeError('offline')),
+    );
+    const { result } = renderSubject(lockedSnapshot);
+    await waitFor(() =>
+      expect(result.current.error).toBe('connectionError.description'),
+    );
+    expect(result.current.requiresRecovery).toBe(false);
+    act(() => result.current.handleRetry());
+    await waitFor(() =>
+      expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce(),
+    );
+    expect(result.current.error).toBeUndefined();
   });
 
   it('automatically unlocks a standard vault and clears transient key material', async () => {

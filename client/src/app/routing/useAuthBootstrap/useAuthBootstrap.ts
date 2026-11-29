@@ -3,12 +3,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { subscribeToAuthSession } from '#app/routing/useAuthBootstrap/auth-session-subscriber';
 import { getAuthenticated } from '#app/routing/useAuthBootstrap/get-authenticated';
 import { REFRESH_ENDPOINT } from '#features/auth/api/constants/refresh-endpoint';
-import { apiClient } from '#shared/api';
+import { apiClient, NetworkError } from '#shared/api';
 import { authTokens } from '#shared/api/auth-tokens';
 
 interface AuthBootstrapState {
   readonly isAuthenticated: boolean;
   readonly isBootstrapped: boolean;
+  readonly connectionError: boolean;
+  readonly retry: () => void;
 }
 
 export const useAuthBootstrap = (): AuthBootstrapState => {
@@ -18,6 +20,8 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
     getAuthenticated,
   );
   const [isBootstrapped, setIsBootstrapped] = useState(isAuthenticated);
+  const [connectionError, setConnectionError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -26,6 +30,7 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
     }
 
     let isMounted = true;
+    setConnectionError(false);
     void apiClient
       .post<unknown, Record<string, never>>(
         REFRESH_ENDPOINT,
@@ -34,6 +39,7 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
       )
       .then((response) => {
         if (
+          isMounted &&
           typeof response === 'object' &&
           response !== null &&
           'accessToken' in response &&
@@ -43,7 +49,10 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
           authTokens.setAccessToken(response.accessToken);
         }
       })
-      .catch(() => undefined)
+      .catch((error: unknown) => {
+        if (isMounted && error instanceof NetworkError)
+          setConnectionError(true);
+      })
       .finally(() => {
         if (isMounted) {
           setIsBootstrapped(true);
@@ -53,7 +62,15 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, attempt]);
 
-  return { isAuthenticated, isBootstrapped };
+  return {
+    isAuthenticated,
+    isBootstrapped,
+    connectionError,
+    retry: () => {
+      setIsBootstrapped(false);
+      setAttempt((current) => current + 1);
+    },
+  };
 };

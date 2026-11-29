@@ -909,5 +909,11 @@
         "Terms changes will be communicated with notice appropriate to their impact. Contact: [NON-PRODUCTION: email]."
       ]
     }
+  },
+  "connectionError": {
+    "title": "Unable to continue",
+    "description": "Unable to reach the server. Check your connection and try again.",
+    "profileFailed": "Unable to load your profile. Try again.",
+    "retry": "Try again"
   }
 }

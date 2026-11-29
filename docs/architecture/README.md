@@ -6,6 +6,7 @@
 - [CSV parser algorithms](./csv-engine/parser.md)
 - [PII anonymizer algorithms](./csv-engine/pii-anonymizer.md)
 - [Categorization engine](./categorization-engine.md)
+- [PWA runtime and deployment](./pwa.md)
 - [Current local-first data-flow reference](./local-first-e2ee.md) — CSV import and user-owned financial state are now client-local; the backend is an opaque sync relay for the MVP path.
 - Backend module behavior is documented in the [backend developer guides](../guides/backend/).
 

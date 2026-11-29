@@ -25,7 +25,8 @@
     "e2e": "playwright test",
     "e2e:security": "playwright test --project=chromium e2e/security/security.spec.ts",
     "e2e:ui": "playwright test --ui",
-    "test:types:vault-v2": "tsc --project tsconfig.vault-v2-tests.json"
+    "test:types:vault-v2": "tsc --project tsconfig.vault-v2-tests.json",
+    "e2e:pwa": "npm run build && playwright test --config=playwright.pwa.config.ts"
   },
   "dependencies": {
     "@nivo/bar": "0.99.0",
@@ -41,7 +42,7 @@
     "ag-grid-react": "36.0.0",
     "date-fns": "4.4.0",
     "dexie": "4.2.1",
-    "i18next": "26.3.3",
+    "i18next": "26.7.2",
     "immer": "11.1.8",
     "jschardet": "3.1.4",
     "lucide-react": "1.21.0",
@@ -81,6 +82,9 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.0",
     "vite": "8.3.5",
-    "vitest": "4.1.12"
+    "vite-plugin-pwa": "1.3.0",
+    "vitest": "4.1.12",
+    "workbox-core": "7.4.1",
+    "workbox-precaching": "7.4.1"
   }
 }

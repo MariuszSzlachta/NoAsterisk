@@ -918,5 +918,11 @@
         "Zmiany regulaminu będą komunikowane z wyprzedzeniem odpowiednim do ich wpływu. Kontakt: [NON-PRODUCTION: adres e-mail]."
       ]
     }
+  },
+  "connectionError": {
+    "title": "Nie można kontynuować",
+    "description": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+    "profileFailed": "Nie udało się pobrać profilu. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie"
   }
 }

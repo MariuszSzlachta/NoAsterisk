@@ -1,5 +1,24 @@
 import { authTokens } from '#shared/api/auth-tokens';
 
+export class NetworkError extends Error {
+  constructor(cause: unknown) {
+    super('Unable to reach the server', { cause });
+    this.name = 'NetworkError';
+  }
+}
+
+const fetchFromServer = async (
+  url: string,
+  init: RequestInit,
+): Promise<Response> => {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new NetworkError(error);
+  }
+};
+
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
@@ -40,7 +59,7 @@ const isAccessTokenResponse = (
 
 const attemptTokenRefresh = async (baseUrl: string): Promise<boolean> => {
   try {
-    const response = await fetch(`${baseUrl}/auth/refresh`, {
+    const response = await fetchFromServer(`${baseUrl}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -58,7 +77,8 @@ const attemptTokenRefresh = async (baseUrl: string): Promise<boolean> => {
     }
 
     return false;
-  } catch {
+  } catch (error) {
+    if (error instanceof NetworkError) throw error;
     return false;
   }
 };
@@ -152,7 +172,7 @@ export class HttpClient {
   ): Promise<TResponse> {
     const headers = this.buildHeaders(options);
 
-    const response = await fetch(`${this.#baseUrl}${path}`, {
+    const response = await fetchFromServer(`${this.#baseUrl}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
