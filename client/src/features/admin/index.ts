@@ -15,6 +15,7 @@ export type { InviteCodeStatus } from './model/types/invite-code-status';
 export type { InviteCodeViewModel } from './model/types/invite-code-view-model';
 
 export { AdminDashboard } from './ui/AdminDashboard';
+export { DemoTransactionsTab } from './ui/DemoTransactionsTab';
 export { DictionariesTab } from './ui/DictionariesTab';
 export { InviteCodesTab } from './ui/InviteCodesTab';
 export { UsersTab } from './ui/UsersTab';

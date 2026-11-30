@@ -732,7 +732,19 @@
       "overview": "Overview",
       "users": "Users",
       "codes": "Invite Codes",
-      "dictionaries": "Dictionaries"
+      "dictionaries": "Dictionaries",
+      "demo": "Demo data"
+    },
+    "demo": {
+      "title": "Demo transaction generator",
+      "description": "Add fictional transactions in PLN to your vault. Each run appends a new batch marked [DEMO].",
+      "month": "Month",
+      "year": "Year",
+      "count": "Number of transactions (1–300)",
+      "generate": "Generate transactions",
+      "saving": "Saving…",
+      "success": "Transactions saved: {{count}}.",
+      "error": "Could not save demo transactions."
     },
     "dashboard": {
       "recurringExpensesUnavailable": "Automatic recurring expense detection is not available yet.",

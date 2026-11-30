@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AdminDashboard, DictionariesTab, InviteCodesTab, UsersTab } from '#features/admin';
+import { AdminDashboard, DemoTransactionsTab, DictionariesTab, InviteCodesTab, UsersTab } from '#features/admin';
 import type { FilterTab } from '#shared/ui/FilterTabs';
 
 // ─── Types ───────────────────────────────────────────────────────
 
-type AdminTabId = 'overview' | 'users' | 'codes' | 'dictionaries';
+type AdminTabId = 'overview' | 'users' | 'codes' | 'dictionaries' | 'demo';
 const ADMIN_TAB_IDS: readonly AdminTabId[] = [
   'overview',
   'users',
   'codes',
   'dictionaries',
+  'demo',
 ];
 
 const isAdminTabId = (value: string): value is AdminTabId =>
@@ -26,15 +27,16 @@ interface UseAdminTabsResult {
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export const useAdminTabs = (): UseAdminTabsResult => {
+export const useAdminTabs = (initialTab = 'overview'): UseAdminTabsResult => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTabId>(() => isAdminTabId(initialTab) ? initialTab : 'overview');
 
   const tabs: readonly FilterTab[] = [
     { id: 'overview', label: t('admin.tabs.overview') },
     { id: 'users', label: t('admin.tabs.users') },
     { id: 'codes', label: t('admin.tabs.codes') },
     { id: 'dictionaries', label: t('admin.tabs.dictionaries') },
+    { id: 'demo', label: t('admin.tabs.demo') },
   ];
 
   const handleTabChange = (id: string): void => {
@@ -55,7 +57,10 @@ export const useAdminTabs = (): UseAdminTabsResult => {
     if (activeTab === 'codes') {
       return <InviteCodesTab />;
     }
-    return <DictionariesTab />;
+    if (activeTab === 'dictionaries') {
+      return <DictionariesTab />;
+    }
+    return <DemoTransactionsTab />;
   };
 
   return { tabs, activeTab, handleTabChange, ActiveTabContent: renderTab };

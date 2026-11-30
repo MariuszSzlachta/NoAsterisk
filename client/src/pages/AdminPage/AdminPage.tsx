@@ -1,5 +1,6 @@
 import { Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import { FilterTabs } from '#shared/ui/FilterTabs';
 
@@ -9,7 +10,9 @@ import { useAdminTabs } from './useAdminTabs';
 
 export const AdminPage = (): React.JSX.Element => {
   const { t } = useTranslation();
-  const { tabs, activeTab, handleTabChange, ActiveTabContent } = useAdminTabs();
+  const [params] = useSearchParams();
+  const { tabs, activeTab, handleTabChange, ActiveTabContent } =
+    useAdminTabs(params.get('tab') ?? undefined);
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-4">
@@ -20,7 +23,7 @@ export const AdminPage = (): React.JSX.Element => {
         </h1>
       </div>
 
-      <FilterTabs tabs={tabs} activeTab={activeTab} onTabChange={handleTabChange} />
+      <FilterTabs className="flex-wrap" tabs={tabs} activeTab={activeTab} onTabChange={handleTabChange} />
 
       <ActiveTabContent />
     </div>

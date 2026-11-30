@@ -741,7 +741,19 @@
       "overview": "Przegląd",
       "users": "Użytkownicy",
       "codes": "Kody zaproszeń",
-      "dictionaries": "Słowniki"
+      "dictionaries": "Słowniki",
+      "demo": "Dane testowe"
+    },
+    "demo": {
+      "title": "Generator transakcji testowych",
+      "description": "Dodaj fikcyjne transakcje w PLN do swojego sejfu. Każde uruchomienie dopisuje nową partię oznaczoną [DEMO].",
+      "month": "Miesiąc",
+      "year": "Rok",
+      "count": "Liczba transakcji (1–300)",
+      "generate": "Generuj transakcje",
+      "saving": "Zapisywanie…",
+      "success": "Liczba zapisanych transakcji: {{count}}.",
+      "error": "Nie udało się zapisać transakcji testowych."
     },
     "dashboard": {
       "recurringExpensesUnavailable": "Automatyczne wykrywanie stałych wydatków nie jest jeszcze dostępne.",

@@ -14,11 +14,12 @@ test.describe('Admin Panel — Dashboard & Navigation', () => {
     await expect(page.locator('main').getByRole('heading', { name: /panel administratora/i }).last()).toBeVisible();
   });
 
-  test('shows tab navigation with 4 tabs', async ({ page }) => {
+  test('shows tab navigation with 5 tabs', async ({ page }) => {
     await expect(page.getByRole('tab', { name: /przegląd/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /użytkownicy/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /kody/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /słowniki/i })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Dane testowe' })).toBeVisible();
   });
 
   test('overview tab shows dashboard panels', async ({ page }) => {

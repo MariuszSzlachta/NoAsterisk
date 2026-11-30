@@ -20,6 +20,7 @@ interface TransactionsState {
   readonly addTransaction: (
     values: CreateTransactionFormValues,
   ) => StoredTransaction;
+  readonly saveTransactions: (rows: ReadonlyArray<StoredTransaction>) => Promise<void>;
   readonly addTransactions: (rows: ReadonlyArray<StoredTransaction>) => void;
   readonly updateCategory: (id: string, categoryId: string | undefined) => void;
   readonly bulkUpdateCategory: (
@@ -56,6 +57,19 @@ export const useTransactionsStore = create<TransactionsState>()((set) => ({
     persistInBackground(transactionRepository.put(finalTransaction));
 
     return finalTransaction;
+  },
+
+  saveTransactions: async (rows) => {
+    const generation = encryptedPersistence.getGeneration();
+    await transactionRepository.putMany(rows);
+    if (encryptedPersistence.getGeneration() !== generation) {
+      throw new Error('The persistence session changed during the transaction write');
+    }
+    set((state) => {
+      const byId = new Map(state.transactions.map((record) => [record.id, record]));
+      rows.forEach((record) => byId.set(record.id, record));
+      return { transactions: [...byId.values()] };
+    });
   },
 
   addTransactions: (rows) => {

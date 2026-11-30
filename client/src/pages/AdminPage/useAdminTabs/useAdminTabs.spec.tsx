@@ -11,6 +11,7 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('#features/admin', () => ({
   AdminDashboard: () => null,
+  DemoTransactionsTab: () => null,
   DictionariesTab: () => null,
   InviteCodesTab: () => null,
   UsersTab: () => null,
@@ -19,17 +20,23 @@ vi.mock('#features/admin', () => ({
 // ─── Tests ───────────────────────────────────────────────────────
 
 describe('useAdminTabs', () => {
-  it('returns 4 tabs', () => {
+  it('returns 5 tabs', () => {
     const { result } = renderHook(() => useAdminTabs());
 
-    expect(result.current.tabs).toHaveLength(4);
-    expect(result.current.tabs.map((t) => t.id)).toEqual(['overview', 'users', 'codes', 'dictionaries']);
+    expect(result.current.tabs).toHaveLength(5);
+    expect(result.current.tabs.map((t) => t.id)).toEqual(['overview', 'users', 'codes', 'dictionaries', 'demo']);
   });
 
   it('starts with overview tab active', () => {
     const { result } = renderHook(() => useAdminTabs());
 
     expect(result.current.activeTab).toBe('overview');
+  });
+
+  it('opens the requested demo tab', () => {
+    const { result } = renderHook(() => useAdminTabs('demo'));
+
+    expect(result.current.activeTab).toBe('demo');
   });
 
   it('changes active tab', () => {
@@ -50,7 +57,7 @@ describe('useAdminTabs', () => {
   it('renders different content for each tab', () => {
     const { result } = renderHook(() => useAdminTabs());
 
-    const tabIds = ['overview', 'users', 'codes', 'dictionaries'];
+    const tabIds = ['overview', 'users', 'codes', 'dictionaries', 'demo'];
     for (const tabId of tabIds) {
       act(() => { result.current.handleTabChange(tabId); });
       expect(result.current.ActiveTabContent).toBeDefined();
@@ -64,5 +71,6 @@ describe('useAdminTabs', () => {
     expect(result.current.tabs[1].label).toBe('admin.tabs.users');
     expect(result.current.tabs[2].label).toBe('admin.tabs.codes');
     expect(result.current.tabs[3].label).toBe('admin.tabs.dictionaries');
+    expect(result.current.tabs[4].label).toBe('admin.tabs.demo');
   });
 });
