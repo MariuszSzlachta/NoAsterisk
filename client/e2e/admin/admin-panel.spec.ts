@@ -6,7 +6,7 @@ test.describe('Admin Panel — Dashboard & Navigation', () => {
   test.beforeEach(async ({ page }) => {
     await setupAuthenticatedUser(page, 'Superuser');
     await setupAdminApiMocks(page);
-    await page.getByRole('link', { name: 'Administracja' }).click();
+    await page.getByRole('link', { name: 'Administrator' }).click();
     await page.waitForURL('**/admin');
   });
 

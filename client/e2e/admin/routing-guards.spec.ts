@@ -10,6 +10,7 @@ test.describe('Routing Guards', () => {
     // Should be redirected to dashboard
     await page.waitForURL('**/dashboard');
     expect(page.url()).toContain('/dashboard');
+    await expect(page.getByRole('navigation', { name: 'Obszar aplikacji' })).toHaveCount(0);
   });
 
   test('superuser can access /admin', async ({ page }) => {

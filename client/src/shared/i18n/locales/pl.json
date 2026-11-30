@@ -60,6 +60,11 @@
   "app": {
     "name": "NoAsterisk"
   },
+  "workspaceNavigation": {
+    "label": "Obszar aplikacji",
+    "user": "Użytkownik",
+    "admin": "Administrator"
+  },
   "nav": {
     "overview": "Overview",
     "dashboard": "Pulpit",

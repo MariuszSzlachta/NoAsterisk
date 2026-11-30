@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Sidebar } from '#app/layouts/Sidebar';
 
 interface MobileSidebarOverlayProps {
+  readonly isAdminArea: boolean;
   onClose: () => void;
 }
 
 export const MobileSidebarOverlay = ({
+  isAdminArea,
   onClose,
 }: MobileSidebarOverlayProps): React.JSX.Element => {
   const { t } = useTranslation();
@@ -20,7 +22,7 @@ export const MobileSidebarOverlay = ({
         aria-label={t('nav.closeMenu')}
       />
       <div className="relative z-50">
-        <Sidebar mobile onNavigate={onClose} />
+        <Sidebar mobile isAdminArea={isAdminArea} onNavigate={onClose} />
       </div>
     </div>
   );

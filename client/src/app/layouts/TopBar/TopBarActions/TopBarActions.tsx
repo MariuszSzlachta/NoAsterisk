@@ -3,15 +3,23 @@ import { NotificationBell } from '#app/layouts/TopBar/NotificationBell/Notificat
 import { SearchButton } from '#app/layouts/TopBar/SearchButton/SearchButton';
 import { ThemeToggle } from '#shared/ui/ThemeToggle';
 
-export const TopBarActions = (): React.JSX.Element => (
-  <div className="flex items-center gap-2">
-    <div className="hidden lg:block">
-      <SearchButton />
+interface TopBarActionsProps {
+  readonly isAdminArea: boolean;
+}
+
+export const TopBarActions = ({ isAdminArea }: TopBarActionsProps): React.JSX.Element => {
+  if (isAdminArea) return <ThemeToggle />;
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="hidden lg:block">
+        <SearchButton />
+      </div>
+      <NotificationBell />
+      <ThemeToggle />
+      <div className="hidden sm:block">
+        <ImportCsvLink />
+      </div>
     </div>
-    <NotificationBell />
-    <ThemeToggle />
-    <div className="hidden sm:block">
-      <ImportCsvLink />
-    </div>
-  </div>
-);
+  );
+};

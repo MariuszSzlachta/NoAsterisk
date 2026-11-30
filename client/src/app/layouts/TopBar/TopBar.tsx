@@ -6,6 +6,7 @@ interface TopBarProps {
   readonly breadcrumb: string;
   readonly title: string;
   readonly parentPath?: string;
+  readonly isAdminArea?: boolean;
   readonly onMenuOpen: () => void;
 }
 
@@ -14,6 +15,7 @@ export const TopBar = ({
   title,
   parentPath,
   onMenuOpen,
+  isAdminArea = false,
 }: TopBarProps): React.JSX.Element => (
   <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/86 px-4 backdrop-blur-sm lg:h-[60px] lg:gap-4 lg:px-6">
     <MobileMenuButton onClick={onMenuOpen} />
@@ -22,6 +24,6 @@ export const TopBar = ({
       title={title}
       parentPath={parentPath}
     />
-    <TopBarActions />
+    <TopBarActions isAdminArea={isAdminArea} />
   </header>
 );
