@@ -75,8 +75,8 @@ the local verification results. Deployed data cleanup requires separate approval
 | First write and several accepted revisions | A vault with a snapshot has one full payload after each commit. Reads return the latest accepted revision and its verified metadata. |
 | Remove a transaction and sync | The new snapshot omits the transaction. The superseded payload is absent from the live database after the replacement commits. |
 | Stale revision, invalid signature or failure during replacement | A stale or invalid write is rejected. An injected rollback leaves the prior snapshot available and the candidate absent. |
-| Concurrent writers or lost acknowledgement | One valid write wins for a base revision. A stale retry reconciles with the accepted revision and cannot delete it. |
-| Device offline for multiple revisions | The reviewed catch-up or recovery path preserves proof of freshness and local unsynchronized changes. A missing or invalid proof produces a recoverable, clearly signalled outcome. |
+| Concurrent writers or lost acknowledgement | One valid write wins for a base revision. A retry in the same session resends the original encrypted upload if the base is still current. Only an exact authenticated match acknowledges that upload. |
+| Device offline for multiple revisions | A second trusted device can supply an independent checkpoint. The receiving device verifies the exact snapshot and preserves unsynchronized edits until the user exports them and confirms replacement. Without a trusted checkpoint, the local data stays available and sync stays paused. |
 | Enrollment, recovery, rotation, revocation and account deletion | Each path preserves the existing authority and security boundaries. Key rotation and account removal preserve their existing data-lifecycle effects. |
 | Historical data and backup restore | Cleanup keeps the correct live snapshot and is safe to repeat across vaults. The restore procedure checks the retention invariant and account deletions before the restored service becomes available. |
 

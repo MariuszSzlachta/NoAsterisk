@@ -30,6 +30,7 @@ user removed before the next successful sync.
    transferred directly from a second trusted device. The protocol is documented
    in the [retention design](../security/vault-sync-snapshot-retention-design.md)
    and requires zero server-side historical proof records.
+   Keep the local data available if the device lacks an independent checkpoint.
 4. Apply the same retention invariant to existing rows through a tested cleanup
    of superseded revisions. Account deletion and key rotation keep their
    established scope and authority rules.

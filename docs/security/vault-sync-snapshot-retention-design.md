@@ -77,9 +77,12 @@ existing ADR-013 freshness limit. It must not bypass an existing local floor.
 After the existing CAS validations succeed, insert the replacement and delete
 lower revisions of the same vault in the same PostgreSQL transaction under the
 ADR-017 lock. A no-op insert returns conflict before any deletion. Keep the
-existing acknowledgement. For a lost acknowledgement, a retry may treat a
-freshly verified exact match for its attempted revision and hash as that upload's
-acknowledgement, covering only the mutation generation included in that upload.
+existing acknowledgement. For a lost acknowledgement, keep the exact encrypted
+upload in memory for the active session. If the same base is still current,
+send the same upload. On a conflict, read the current snapshot again. A freshly
+verified exact match for the attempted revision and hash acknowledges only the
+mutation generation included in that upload. A vault lock or a local restore
+that changes the sync floor or clears the dirty state discards the cached upload.
 Any other remote snapshot follows the existing conflict path. A stale retry
 cannot remove the accepted row. Keep the existing unique revision index through
 rollout so mixed-version servers retain their existing CAS contract.
@@ -152,3 +155,6 @@ An application rollback cannot restore removed payloads.
 - The full frontend gate reports the pre-existing feature-boundary and
   strict TypeScript violations. Physical camera scanning and operational
   backup restoration were outside the local rehearsal.
+- The pre-merge review reran PostgreSQL and Chromium verification and added
+  regression tests for retransmission during an earlier write and invalidation
+  after a local restore. The frontend gate diagnostics matched the earlier run.

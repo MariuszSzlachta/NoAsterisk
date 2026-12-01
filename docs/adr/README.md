@@ -42,6 +42,7 @@ Code change size does not determine ADR necessity. A one-line change may warrant
 | [ADR-015](./015-noasterisk-product-identity-and-compatibility.md)             | Accepted                                     | NoAsterisk product identity and compatibility boundary                        |
 | [ADR-016](./016-client-application-model-boundary.md)                        | Accepted                                     | Client application-model boundary; no frontend `entities/` layer              |
 | [ADR-017](./017-vault-postgres-lock-hierarchy.md)                            | Accepted; implementation verified            | Workspace-before-vault PostgreSQL advisory-lock hierarchy                     |
+| [ADR-019](./019-vault-sync-snapshot-retention.md)                             | Accepted; rollout pending                    | One current encrypted snapshot and second-device QR checkpoint recovery      |
 
 Identifiers and original statuses are preserved. ADR-011 is the current accepted
 MVP boundary; ADR-003 remains the historical migration rationale and should not be

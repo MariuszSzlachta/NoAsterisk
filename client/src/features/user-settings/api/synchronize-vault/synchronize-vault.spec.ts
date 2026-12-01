@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { synchronizeVault } from '#features/user-settings/api/synchronize-vault';
 import type { encryptedPersistence } from '#shared/adapters/persistence';
 import type { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing-key';
+import { ApiError } from '#shared/api';
 
 const mocks = vi.hoisted(() => {
   const metadata = {
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => {
     openEnvelope: vi.fn(),
     create: vi.fn(),
     markSynced: vi.fn(),
+    metadataSubscribers: new Set<() => void>(),
     subscribe: vi.fn<typeof encryptedPersistence.subscribe>(),
     isUnlocked: vi.fn(() => true),
     getGeneration: vi.fn(() => 1),
@@ -39,6 +41,12 @@ vi.mock('#shared/adapters/persistence', () => ({
   persistenceSyncMetadata: {
     get: () => mocks.metadata,
     markSynced: mocks.markSynced,
+    subscribe: (listener: () => void): (() => void) => {
+      mocks.metadataSubscribers.add(listener);
+      return () => {
+        mocks.metadataSubscribers.delete(listener);
+      };
+    },
   },
 }));
 vi.mock('#shared/api/vault-protocol/sync-snapshot-api', () => ({
@@ -61,7 +69,6 @@ vi.mock('#shared/adapters/vault-protocol/device-signing-key', () => ({
     importPublicJwk: mocks.importPublicJwk,
   },
 }));
-vi.mock('#shared/api', () => ({ ApiError: class ApiError extends Error {} }));
 vi.mock('#model/transaction', () => ({
   useTransactionsStore: { getState: () => ({ transactions: [] }) },
 }));
@@ -242,6 +249,58 @@ describe('synchronizeVault', () => {
     });
     expect(mocks.syncPut).toHaveBeenCalledTimes(1);
     expect(mocks.markSynced).not.toHaveBeenCalled();
+  });
+
+  it('resends the original encrypted upload when its first acknowledgement was lost before commit', async () => {
+    mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
+    mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
+    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
+    const uploaded: unknown = mocks.syncPut.mock.calls[0]?.[0];
+
+    mocks.metadata.mutationVersion += 1;
+    mocks.syncGet.mockResolvedValueOnce({
+      status: 'available',
+      snapshot: remote,
+    });
+    mocks.syncPut.mockRejectedValueOnce(
+      new ApiError('Revision already saved', 409),
+    );
+    mocks.syncGet.mockResolvedValueOnce({
+      status: 'available',
+      snapshot: uploaded,
+    });
+    await expect(synchronizeVault()).resolves.toMatchObject({
+      status: 'saved',
+    });
+    expect(mocks.create).toHaveBeenCalledOnce();
+    expect(mocks.syncPut.mock.calls[1]?.[0]).toBe(uploaded);
+    expect(mocks.markSynced).toHaveBeenCalledWith(
+      2,
+      expect.any(String),
+      'hash-2',
+      10,
+    );
+  });
+
+  it('discards an old upload if a restore has already made the local vault clean', async () => {
+    mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
+    mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
+    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
+
+    mocks.metadata.isDirty = false;
+    mocks.metadataSubscribers.forEach((listener) => listener());
+    mocks.metadata.isDirty = true;
+    mocks.metadata.mutationVersion += 2;
+    await expect(synchronizeVault()).resolves.toMatchObject({
+      status: 'saved',
+    });
+    expect(mocks.create).toHaveBeenCalledTimes(2);
+    expect(mocks.markSynced).toHaveBeenCalledWith(
+      2,
+      expect.any(String),
+      'hash-2',
+      12,
+    );
   });
 
   it('verifies the current high-water snapshot and writes the next CAS revision', async () => {

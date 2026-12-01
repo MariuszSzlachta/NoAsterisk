@@ -4,6 +4,7 @@ import { VAULT_NETWORK_TIMEOUT_MS } from '#features/user-settings/api/constants/
 import { isRemoteAtHighWater } from '#features/user-settings/api/synchronize-vault/is-remote-at-high-water';
 import { mapCreatedSnapshot } from '#features/user-settings/api/synchronize-vault/map-created-snapshot';
 import type {
+  RemoteVaultSnapshot,
   VaultSyncOptions,
   VaultSyncResult,
 } from '#features/user-settings/api/synchronize-vault/types';
@@ -28,13 +29,34 @@ interface PendingUpload {
   readonly context: VaultSessionContext;
   readonly observedRevision: number | undefined;
   readonly highWaterEnvelopeHash: string | undefined;
-  readonly revision: number;
-  readonly envelopeHash: string;
+  readonly snapshot: RemoteVaultSnapshot;
   readonly mutationVersion: number;
 }
 
-// Access is serialized by vaultOperationQueue. Retain only acknowledgement metadata.
 let pendingUpload: PendingUpload | undefined;
+let unsubscribePendingUpload: (() => void) | undefined;
+
+const clearPendingUpload = (): void => {
+  pendingUpload = undefined;
+  unsubscribePendingUpload?.();
+  unsubscribePendingUpload = undefined;
+};
+
+const acknowledgeUpload = (
+  upload: PendingUpload,
+  assertCurrent: () => void,
+): VaultSyncResult => {
+  assertCurrent();
+  const { snapshot, mutationVersion } = upload;
+  persistenceSyncMetadata.markSynced(
+    snapshot.revision,
+    snapshot.createdAt,
+    snapshot.envelopeHash,
+    mutationVersion,
+  );
+  clearPendingUpload();
+  return { status: 'saved', snapshot };
+};
 
 export const synchronizeVault = async (
   options: VaultSyncOptions = {},
@@ -52,6 +74,14 @@ export const synchronizeVault = async (
       VAULT_NETWORK_TIMEOUT_MS,
     );
     const metadata = persistenceSyncMetadata.get();
+    if (
+      pendingUpload !== undefined &&
+      (!metadata.isDirty ||
+        pendingUpload.generation !== generation ||
+        pendingUpload.observedRevision !== metadata.observedRevision ||
+        pendingUpload.highWaterEnvelopeHash !== metadata.highWaterEnvelopeHash)
+    )
+      clearPendingUpload();
     try {
       const response = await syncSnapshotApi.get(
         material.context.vaultId,
@@ -61,42 +91,56 @@ export const synchronizeVault = async (
       const remote =
         response.status === 'available' ? response.snapshot : undefined;
       const force = options.force === true;
+      let upload = pendingUpload;
+      if (upload !== undefined)
+        assertVaultSessionCurrent(
+          encryptedPersistence,
+          generation,
+          upload.context,
+        );
+
+      const verifiesAcceptedUpload = async (
+        attempt: PendingUpload,
+        accepted: RemoteVaultSnapshot | undefined,
+      ): Promise<boolean> => {
+        if (
+          accepted === undefined ||
+          accepted.revision !== attempt.snapshot.revision ||
+          accepted.envelopeHash !== attempt.snapshot.envelopeHash
+        )
+          return false;
+        await verifyRemoteSnapshot(
+          accepted,
+          material,
+          false,
+          {
+            observedRevision: attempt.snapshot.revision,
+            highWaterEnvelopeHash: attempt.snapshot.envelopeHash,
+          },
+          scope.assertCurrent,
+        );
+        return true;
+      };
+      if (
+        upload !== undefined &&
+        (await verifiesAcceptedUpload(upload, remote))
+      )
+        return acknowledgeUpload(upload, scope.assertCurrent);
+
+      const baseRevision = remote?.revision ?? metadata.observedRevision ?? 0;
+      const previousEnvelopeHash =
+        remote?.envelopeHash ?? metadata.highWaterEnvelopeHash ?? '';
+      const canRetry =
+        upload !== undefined &&
+        upload.snapshot.revision === baseRevision + 1 &&
+        upload.snapshot.previousEnvelopeHash === previousEnvelopeHash &&
+        (remote !== undefined || baseRevision === 0);
+      if (!canRetry) {
+        clearPendingUpload();
+        upload = undefined;
+      }
 
       if (remote !== undefined) {
-        if (
-          pendingUpload !== undefined &&
-          pendingUpload.generation === generation &&
-          pendingUpload.observedRevision === metadata.observedRevision &&
-          pendingUpload.highWaterEnvelopeHash ===
-            metadata.highWaterEnvelopeHash &&
-          pendingUpload.revision === remote.revision &&
-          pendingUpload.envelopeHash === remote.envelopeHash
-        ) {
-          assertVaultSessionCurrent(
-            encryptedPersistence,
-            generation,
-            pendingUpload.context,
-          );
-          await verifyRemoteSnapshot(
-            remote,
-            material,
-            false,
-            {
-              observedRevision: pendingUpload.revision,
-              highWaterEnvelopeHash: pendingUpload.envelopeHash,
-            },
-            scope.assertCurrent,
-          );
-          persistenceSyncMetadata.markSynced(
-            remote.revision,
-            remote.createdAt,
-            remote.envelopeHash,
-            pendingUpload.mutationVersion,
-          );
-          pendingUpload = undefined;
-          return { status: 'saved', snapshot: remote };
-        }
-        pendingUpload = undefined;
         if (
           requiresVaultCheckpoint(
             remote.revision,
@@ -105,16 +149,16 @@ export const synchronizeVault = async (
           )
         )
           return { status: 'recovery-required', snapshot: remote };
-        if (!force && !isRemoteAtHighWater(remote, metadata))
+        if (!force && !canRetry && !isRemoteAtHighWater(remote, metadata))
           return { status: 'conflict', snapshot: remote };
         await verifyRemoteSnapshot(
           remote,
           material,
-          force,
+          force || canRetry,
           metadata,
           scope.assertCurrent,
         );
-      } else pendingUpload = undefined;
+      }
 
       if (!metadata.isDirty)
         return {
@@ -122,40 +166,55 @@ export const synchronizeVault = async (
           ...(remote === undefined ? {} : { snapshot: remote }),
         };
 
-      const baseRevision = remote?.revision ?? metadata.observedRevision ?? 0;
-      const previousEnvelopeHash =
-        remote?.envelopeHash ?? metadata.highWaterEnvelopeHash ?? '';
       if (baseRevision > 0 && previousEnvelopeHash.length === 0)
         throw new Error('Sync high-water mark is missing');
 
-      const payload = createValidatedVaultPayload(buildVaultRecords());
-      const coveredMutationVersion =
-        persistenceSyncMetadata.get().mutationVersion;
-      const created = await opaqueSyncSnapshot.create({
-        plaintext: serializeVaultPayload(payload),
-        context: material.context,
-        revision: baseRevision + 1,
-        previousEnvelopeHash,
-        signingKey: material.signingKey,
-        syncKey: material.syncKey,
-      });
-      scope.assertCurrent();
-      const nextSnapshot = await mapCreatedSnapshot(material, created);
-      scope.assertCurrent();
-      assertVaultSessionCurrent(
-        encryptedPersistence,
-        generation,
-        material.context,
-      );
-      pendingUpload = {
-        generation,
-        context: material.context,
-        observedRevision: metadata.observedRevision,
-        highWaterEnvelopeHash: metadata.highWaterEnvelopeHash,
-        revision: nextSnapshot.revision,
-        envelopeHash: nextSnapshot.envelopeHash,
-        mutationVersion: coveredMutationVersion,
-      };
+      if (upload === undefined) {
+        const payload = createValidatedVaultPayload(buildVaultRecords());
+        const mutationVersion = persistenceSyncMetadata.get().mutationVersion;
+        const created = await opaqueSyncSnapshot.create({
+          plaintext: serializeVaultPayload(payload),
+          context: material.context,
+          revision: baseRevision + 1,
+          previousEnvelopeHash,
+          signingKey: material.signingKey,
+          syncKey: material.syncKey,
+        });
+        scope.assertCurrent();
+        const snapshot = await mapCreatedSnapshot(material, created);
+        scope.assertCurrent();
+        upload = {
+          generation,
+          context: material.context,
+          observedRevision: metadata.observedRevision,
+          highWaterEnvelopeHash: metadata.highWaterEnvelopeHash,
+          snapshot,
+          mutationVersion,
+        };
+        // Keep the exact encrypted upload in memory for retries within this session.
+        pendingUpload = upload;
+        const unsubscribeSession = encryptedPersistence.subscribe(() => {
+          if (
+            !encryptedPersistence.isUnlocked() ||
+            encryptedPersistence.getGeneration() !== generation
+          )
+            clearPendingUpload();
+        });
+        const unsubscribeMetadata = persistenceSyncMetadata.subscribe(() => {
+          const current = persistenceSyncMetadata.get();
+          if (
+            !current.isDirty ||
+            current.observedRevision !== metadata.observedRevision ||
+            current.highWaterEnvelopeHash !== metadata.highWaterEnvelopeHash
+          )
+            clearPendingUpload();
+        });
+        unsubscribePendingUpload = (): void => {
+          unsubscribeSession();
+          unsubscribeMetadata();
+        };
+      }
+      const nextSnapshot = upload.snapshot;
       try {
         const saved = await syncSnapshotApi.put(
           nextSnapshot,
@@ -170,24 +229,21 @@ export const synchronizeVault = async (
           throw new Error(
             'Sync acknowledgement does not match the uploaded snapshot',
           );
-        assertVaultSessionCurrent(
-          encryptedPersistence,
-          generation,
-          material.context,
-        );
-        persistenceSyncMetadata.markSynced(
-          saved.revision,
-          nextSnapshot.createdAt,
-          saved.envelopeHash,
-          coveredMutationVersion,
-        );
-        pendingUpload = undefined;
-        return { status: 'saved', snapshot: nextSnapshot };
+        return acknowledgeUpload(upload, scope.assertCurrent);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
-          pendingUpload = undefined;
-          return { status: 'conflict', snapshot: remote };
+          const current = await syncSnapshotApi.get(
+            material.context.vaultId,
+            scope.signal,
+          );
+          scope.assertCurrent();
+          if (await verifiesAcceptedUpload(upload, current.snapshot))
+            return acknowledgeUpload(upload, scope.assertCurrent);
+          clearPendingUpload();
+          return { status: 'conflict', snapshot: current.snapshot };
         }
+        if (error instanceof ApiError && error.status < 500)
+          clearPendingUpload();
         throw error;
       }
     } finally {
