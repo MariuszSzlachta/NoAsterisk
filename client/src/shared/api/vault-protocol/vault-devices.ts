@@ -22,11 +22,17 @@ const isDevice = (value: unknown): value is VaultDevice =>
   typeof value.status === 'string' &&
   typeof value.createdAt === 'string' &&
   typeof value.lastSeenAt === 'string' &&
-  (value.signingPublicKey === undefined || typeof value.signingPublicKey === 'string') &&
+  (value.signingPublicKey === undefined ||
+    typeof value.signingPublicKey === 'string') &&
   (value.revokedAt === undefined || typeof value.revokedAt === 'string');
 
-const list = async (): Promise<ReadonlyArray<VaultDevice>> => {
-  const response = await apiClient.get<unknown>('/users/me/vault/devices');
+const list = async (
+  signal?: AbortSignal,
+): Promise<ReadonlyArray<VaultDevice>> => {
+  const response = await apiClient.get<unknown>(
+    '/users/me/vault/devices',
+    signal === undefined ? undefined : { signal },
+  );
   if (!Array.isArray(response) || !response.every(isDevice))
     throw new Error('Invalid vault devices response');
   return response;

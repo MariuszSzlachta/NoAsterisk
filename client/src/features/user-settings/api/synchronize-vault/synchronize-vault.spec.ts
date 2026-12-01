@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => {
     lastSuccessfulSyncAt: '2026-09-11T00:00:00.000Z',
     isDirty: true,
     highWaterEnvelopeHash: 'hash-1',
+    mutationVersion: 10,
   };
   return {
     metadata,
@@ -137,6 +138,8 @@ describe('synchronizeVault', () => {
     mocks.metadata.observedRevision = 1;
     mocks.metadata.highWaterEnvelopeHash = 'hash-1';
     mocks.metadata.isDirty = true;
+    mocks.metadata.mutationVersion = 10;
+    mocks.markSynced.mockClear();
     mocks.syncGet.mockReset();
     mocks.syncPut.mockReset();
     mocks.importPublicJwk.mockReset().mockResolvedValue(pair.publicKey);
@@ -184,6 +187,63 @@ describe('synchronizeVault', () => {
     expect(mocks.syncPut).not.toHaveBeenCalled();
   });
 
+  it('requires a checkpoint for a gap even when force is requested', async () => {
+    const snapshot = {
+      ...remote,
+      revision: 3,
+      previousEnvelopeHash: remote.envelopeHash,
+    };
+    mocks.syncGet.mockResolvedValue({ status: 'available', snapshot });
+    await expect(synchronizeVault({ force: true })).resolves.toEqual({
+      status: 'recovery-required',
+      snapshot,
+    });
+    await expect(synchronizeVault()).resolves.toEqual({
+      status: 'recovery-required',
+      snapshot,
+    });
+    expect(mocks.syncPut).not.toHaveBeenCalled();
+    expect(mocks.markSynced).not.toHaveBeenCalled();
+  });
+
+  it('acknowledges the exact upload after a lost response and covers only its mutations', async () => {
+    mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
+    mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
+    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
+    const uploaded: unknown = mocks.syncPut.mock.calls[0]?.[0];
+    mocks.metadata.mutationVersion += 1;
+    mocks.syncGet.mockResolvedValue({
+      status: 'available',
+      snapshot: uploaded,
+    });
+    await expect(synchronizeVault()).resolves.toMatchObject({
+      status: 'saved',
+      snapshot: { revision: 2, envelopeHash: 'hash-2' },
+    });
+    expect(mocks.syncPut).toHaveBeenCalledTimes(1);
+    expect(mocks.markSynced).toHaveBeenCalledWith(
+      2,
+      expect.any(String),
+      'hash-2',
+      10,
+    );
+  });
+
+  it('keeps a different envelope at the attempted revision in conflict', async () => {
+    mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
+    mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
+    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
+    mocks.syncGet.mockResolvedValue({
+      status: 'available',
+      snapshot: { ...remote, revision: 2, envelopeHash: 'another-writer' },
+    });
+    await expect(synchronizeVault()).resolves.toMatchObject({
+      status: 'conflict',
+    });
+    expect(mocks.syncPut).toHaveBeenCalledTimes(1);
+    expect(mocks.markSynced).not.toHaveBeenCalled();
+  });
+
   it('verifies the current high-water snapshot and writes the next CAS revision', async () => {
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
 
@@ -204,7 +264,7 @@ describe('synchronizeVault', () => {
       2,
       expect.any(String),
       'hash-2',
-      undefined,
+      10,
     );
   });
 

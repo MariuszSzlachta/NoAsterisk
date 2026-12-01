@@ -15,6 +15,10 @@ export interface RemoteVaultSnapshot {
 export type VaultSyncResult =
   | { readonly status: 'saved'; readonly snapshot: RemoteVaultSnapshot }
   | { readonly status: 'noop'; readonly snapshot?: RemoteVaultSnapshot }
+  | {
+      readonly status: 'recovery-required';
+      readonly snapshot: RemoteVaultSnapshot;
+    }
   | { readonly status: 'conflict'; readonly snapshot?: RemoteVaultSnapshot };
 export interface VaultSyncHighWater {
   readonly observedRevision: number | undefined;

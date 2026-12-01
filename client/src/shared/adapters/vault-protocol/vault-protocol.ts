@@ -384,9 +384,12 @@ const createVaultProtocol = (): VaultProtocol => ({
     if (!vaultProtocolUtils.validateSnapshot(envelope))
       throw new Error('Invalid snapshot envelope');
     const revision = envelope.header.revision;
-    if (typeof revision !== 'number') throw new Error('Invalid snapshot revision');
+    if (typeof revision !== 'number')
+      throw new Error('Invalid snapshot revision');
     if (revision < highWaterRevision)
       throw new Error('Snapshot rollback detected');
+    if (highWaterRevision > 0 && !highWaterHash)
+      throw new Error('Snapshot checkpoint hash is missing');
     if (
       revision === highWaterRevision &&
       highWaterHash !== undefined &&
@@ -407,7 +410,8 @@ const createVaultProtocol = (): VaultProtocol => ({
     if (
       revision > highWaterRevision &&
       highWaterHash !== undefined &&
-      envelope.header.previousEnvelopeHash !== highWaterHash
+      (revision !== highWaterRevision + 1 ||
+        envelope.header.previousEnvelopeHash !== highWaterHash)
     )
       throw new Error('Snapshot chain mismatch');
   },

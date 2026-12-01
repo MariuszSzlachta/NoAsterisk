@@ -5,4 +5,5 @@ export type VaultSyncStatus =
   | 'remote-newer'
   | 'syncing'
   | 'conflict'
+  | 'recovery-required'
   | 'error';

@@ -1,0 +1,1 @@
+export { VaultCheckpointRecovery } from './VaultCheckpointRecovery';

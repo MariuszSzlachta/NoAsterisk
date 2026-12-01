@@ -7,5 +7,6 @@ export const STATUS_I18N: Record<VaultSyncStatus, string> = {
   'remote-newer': 'settings.vault.statusRemoteNewer',
   syncing: 'settings.vault.statusSyncing',
   conflict: 'settings.vault.statusConflict',
+  'recovery-required': 'settings.vault.checkpoint.required',
   error: 'settings.vault.statusError',
 };

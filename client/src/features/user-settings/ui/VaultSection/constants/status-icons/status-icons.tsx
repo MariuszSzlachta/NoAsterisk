@@ -15,5 +15,6 @@ export const STATUS_ICONS: Record<VaultSyncStatus, React.ReactNode> = {
   'remote-newer': <Cloud size={20} className="text-warning" />,
   syncing: <RefreshCw size={20} className="animate-spin text-primary" />,
   conflict: <AlertTriangle size={20} className="text-expense" />,
+  'recovery-required': <AlertTriangle size={20} className="text-warning" />,
   error: <XCircle size={20} className="text-expense" />,
 };

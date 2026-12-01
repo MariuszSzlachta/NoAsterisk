@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, max, min, sql } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
 import { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
@@ -189,7 +189,68 @@ export class PostgresSyncSnapshotRepository implements SyncSnapshotRepository {
         })
         .onConflictDoNothing()
         .returning({ id: vaultSyncSnapshots.id });
-      return inserted.length > 0 ? 'saved' : 'conflict';
+      if (inserted.length === 0) return 'conflict';
+      await this.deleteOlderSnapshots(
+        transaction,
+        snapshot.vaultId,
+        snapshot.revision,
+      );
+      return 'saved';
     });
+  }
+
+  async pruneHistory(vaultId: string): Promise<number> {
+    return this.db.transaction(async (transaction) => {
+      await transaction.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${vaultId}, 0))`,
+      );
+      const [state] = await transaction
+        .select({
+          currentKeyId: vaultKeysets.keyId,
+          minKeyId: min(vaultSyncSnapshots.keyId),
+          maxKeyId: max(vaultSyncSnapshots.keyId),
+          minRevision: min(vaultSyncSnapshots.revision),
+          currentRevision: max(vaultSyncSnapshots.revision),
+        })
+        .from(vaultSyncSnapshots)
+        .leftJoin(
+          vaultKeysets,
+          eq(vaultSyncSnapshots.vaultId, vaultKeysets.vaultId),
+        )
+        .where(eq(vaultSyncSnapshots.vaultId, vaultId))
+        .groupBy(vaultKeysets.keyId);
+      if (state === undefined) return 0;
+      if (
+        state.currentKeyId === null ||
+        state.currentKeyId !== state.minKeyId ||
+        state.currentKeyId !== state.maxKeyId ||
+        state.minRevision === null ||
+        state.minRevision < 1 ||
+        state.currentRevision === null
+      )
+        throw new Error('Vault snapshot state is inconsistent');
+
+      return this.deleteOlderSnapshots(
+        transaction,
+        vaultId,
+        state.currentRevision,
+      );
+    });
+  }
+
+  private async deleteOlderSnapshots(
+    database: Pick<DrizzleDatabase, 'delete'>,
+    vaultId: string,
+    revision: number,
+  ): Promise<number> {
+    const result = await database
+      .delete(vaultSyncSnapshots)
+      .where(
+        and(
+          eq(vaultSyncSnapshots.vaultId, vaultId),
+          lt(vaultSyncSnapshots.revision, revision),
+        ),
+      );
+    return result.rowCount ?? 0;
   }
 }

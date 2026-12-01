@@ -1,9 +1,10 @@
 import { canonicalFixtureJson } from '@vault-protocol/testing/canonicalFixtureJson';
 import { buildTrustedEnrollmentProof } from '@vault-protocol/testing/buildTrustedEnrollmentProof';
 import { buildVaultSignatureFixture } from '@vault-protocol/testing/build-vault-signature-fixture';
-import { randomUUID, webcrypto } from 'node:crypto';
+import { createHash, randomUUID, sign, webcrypto } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
+import type { SyncSnapshot } from '@vault-protocol/domain/ports/sync-snapshot.repository';
 import type { Pool } from 'pg';
 
 import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
@@ -324,6 +325,225 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
         1,
       ),
     ).resolves.toBe('forbidden');
+  });
+
+  it('retains the accepted snapshot across conflicts, rollbacks and historical cleanup', async () => {
+    const isolated = {
+      accountId: randomUUID(),
+      workspaceId: randomUUID(),
+      vaultId: randomUUID(),
+      keyId: 'snapshot-retention-key',
+    };
+    const isolatedKeyset = randomUUID();
+    const isolatedDevice = randomUUID();
+    const device = buildVaultSignatureFixture();
+    const now = new Date();
+    const repository = new PostgresSyncSnapshotRepository(database);
+    const deleteAccount = (): Promise<void> =>
+      new PostgresAccountDeletionRepository(database).deleteUserOwnedData(
+        isolated.accountId,
+        isolated.workspaceId,
+      );
+    const buildSnapshot = (
+      revision: number,
+      previousEnvelopeHash: string,
+      marker: string,
+    ): SyncSnapshot => {
+      const header = {
+        ...isolated,
+        formatVersion: 2,
+        cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+        revision,
+        previousEnvelopeHash,
+        createdByDeviceId: isolatedDevice,
+        createdAt: now.toISOString(),
+        nonce: 'AAAAAAAAAAAAAAAA',
+      };
+      const ciphertext = Buffer.from(marker).toString('base64');
+      const signature = sign(
+        'sha256',
+        Buffer.from(
+          `budgetflow/snapshot-signature/v2|${JSON.stringify(canonicalFixtureJson(header))}|${ciphertext}`,
+        ),
+        {
+          key: device.devicePrivateKey,
+          dsaEncoding: 'ieee-p1363',
+        },
+      ).toString('base64');
+      return {
+        vaultId: isolated.vaultId,
+        keyId: isolated.keyId,
+        deviceId: isolatedDevice,
+        revision,
+        previousEnvelopeHash,
+        header: JSON.stringify(header),
+        ciphertext,
+        signature,
+        envelopeHash: createHash('sha256')
+          .update(
+            JSON.stringify(
+              canonicalFixtureJson({ header, ciphertext, signature }),
+            ),
+          )
+          .digest('base64'),
+        signingPublicKey: device.devicePublicKey,
+        createdAt: now.toISOString(),
+      };
+    };
+    const readRows = () =>
+      database
+        .select()
+        .from(vaultSyncSnapshots)
+        .where(eq(vaultSyncSnapshots.vaultId, isolated.vaultId));
+    const save = (
+      snapshot: SyncSnapshot,
+    ): Promise<'saved' | 'conflict' | 'forbidden'> =>
+      repository.saveIfCurrent(
+        isolated.accountId,
+        isolated.workspaceId,
+        snapshot,
+        snapshot.revision - 1,
+      );
+
+    await database.insert(workspaces).values({
+      id: isolated.workspaceId,
+      name: 'Snapshot retention fixture',
+      createdAt: now,
+    });
+    try {
+      await database.insert(users).values({
+        id: isolated.accountId,
+        email: `${isolated.accountId}@vault-v2.test`,
+        passwordHash: 'integration-only-hash',
+        role: 'Member',
+        workspaceId: isolated.workspaceId,
+        createdAt: now,
+        preferences: {},
+        tokenVersion: 0,
+      });
+      await database.insert(vaults).values({
+        id: isolated.vaultId,
+        workspaceId: isolated.workspaceId,
+        encryptedBlob: '',
+        contentHash: '',
+        byteSize: 0,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await database.insert(vaultKeysets).values({
+        id: isolatedKeyset,
+        vaultId: isolated.vaultId,
+        keyId: isolated.keyId,
+        protocolVersion: '2',
+        cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+        createdAt: now,
+        updatedAt: now,
+      });
+      await database.insert(vaultDevices).values({
+        id: isolatedDevice,
+        userId: isolated.accountId,
+        keysetId: isolatedKeyset,
+        deviceId: isolatedDevice,
+        signingPublicKey: device.devicePublicKey,
+        status: 'active',
+        revoked: false,
+        createdAt: now,
+        lastSeenAt: now,
+      });
+
+      const first = buildSnapshot(1, '', 'contains synthetic transaction');
+      await expect(save(first)).resolves.toBe('saved');
+      const [legacyRow] = await readRows();
+      if (legacyRow === undefined) throw new Error('First snapshot missing');
+      const left = buildSnapshot(2, first.envelopeHash, 'transaction removed');
+      const right = buildSnapshot(
+        2,
+        first.envelopeHash,
+        'transaction removed by other writer',
+      );
+      const results = await Promise.all([save(left), save(right)]);
+      expect([...results].sort()).toEqual(['conflict', 'saved']);
+      const winner = results[0] === 'saved' ? left : right;
+      const expectedRow = {
+        revision: 2,
+        envelopeHash: winner.envelopeHash,
+        ciphertext: winner.ciphertext,
+      };
+      await expect(readRows()).resolves.toEqual([
+        expect.objectContaining(expectedRow),
+      ]);
+      await expect(
+        repository.findLatest(
+          isolated.accountId,
+          isolated.workspaceId,
+          isolated.vaultId,
+        ),
+      ).resolves.toEqual(expect.objectContaining(expectedRow));
+      await expect(save(winner)).resolves.toBe('conflict');
+      const third = buildSnapshot(3, winner.envelopeHash, 'replacement');
+      await expect(
+        save({ ...third, signature: first.signature }),
+      ).resolves.toBe('forbidden');
+
+      await database.execute(sql`create function test_fail_vault_snapshot_delete() returns trigger language plpgsql as $$
+        begin raise exception 'test delete failure'; end; $$`);
+      try {
+        await database.execute(sql`create trigger test_fail_vault_snapshot_delete before delete on vault_sync_snapshots
+          for each row when (old.key_id = 'snapshot-retention-key') execute function test_fail_vault_snapshot_delete()`);
+        try {
+          await expect(save(third)).rejects.toThrow();
+          await expect(readRows()).resolves.toEqual([
+            expect.objectContaining(expectedRow),
+          ]);
+        } finally {
+          await database.execute(
+            sql`drop trigger test_fail_vault_snapshot_delete on vault_sync_snapshots`,
+          );
+        }
+      } finally {
+        await database.execute(
+          sql`drop function test_fail_vault_snapshot_delete()`,
+        );
+      }
+
+      await database
+        .insert(vaultSyncSnapshots)
+        .values({ ...legacyRow, keyId: 'stale-key' });
+      await expect(repository.pruneHistory(isolated.vaultId)).rejects.toThrow(
+        'inconsistent',
+      );
+      await expect(readRows()).resolves.toHaveLength(2);
+      await database
+        .update(vaultSyncSnapshots)
+        .set({ keyId: isolated.keyId })
+        .where(eq(vaultSyncSnapshots.id, legacyRow.id));
+      await expect(repository.pruneHistory(isolated.vaultId)).resolves.toBe(1);
+      await expect(repository.pruneHistory(isolated.vaultId)).resolves.toBe(0);
+      await database.insert(vaultSyncSnapshots).values(legacyRow);
+      const [saved] = await Promise.all([
+        save(third),
+        repository.pruneHistory(isolated.vaultId),
+      ]);
+      expect(saved).toBe('saved');
+      await expect(readRows()).resolves.toEqual([
+        expect.objectContaining({
+          revision: 3,
+          envelopeHash: third.envelopeHash,
+        }),
+      ]);
+      await expect(
+        repository.findLatest(userId, workspaceId, vaultId),
+      ).resolves.toMatchObject({ revision: 1 });
+      await database.insert(vaultSyncSnapshots).values(legacyRow);
+      await Promise.all([
+        repository.pruneHistory(isolated.vaultId),
+        deleteAccount(),
+      ]);
+      await expect(readRows()).resolves.toHaveLength(0);
+    } finally {
+      await deleteAccount();
+    }
+    await expect(repository.pruneHistory(isolated.vaultId)).resolves.toBe(0);
   });
 
   it('stores a standard PRF envelope without removing the split envelope', async () => {
@@ -795,25 +1015,31 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
       createdAt: now,
     });
     await expect(
-      new PostgresVaultRotationRepository(database).rotate({
-        userId,
-        workspaceId,
-        vaultId,
-        deviceId: 'device-v2-integration',
-        currentKeyId: 'key-v2-integration',
-        nextKeyId: 'key-v2-rotated',
-        envelopePurpose: 'device-wrap',
-        envelope: 'opaque-rotated-vmk-envelope',
-        passkeyEnvelope: 'opaque-passkey-rotated-envelope',
-        protocolVersion: '2',
-        cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
-        idempotencyKey: 'integration-rotation-1',
-      }),
-    ).resolves.toEqual({
-      status: 'rotated',
-      keyId: 'key-v2-rotated',
-      revokedDeviceCount: 0,
-    });
+      Promise.all([
+        new PostgresVaultRotationRepository(database).rotate({
+          userId,
+          workspaceId,
+          vaultId,
+          deviceId: 'device-v2-integration',
+          currentKeyId: 'key-v2-integration',
+          nextKeyId: 'key-v2-rotated',
+          envelopePurpose: 'device-wrap',
+          envelope: 'opaque-rotated-vmk-envelope',
+          passkeyEnvelope: 'opaque-passkey-rotated-envelope',
+          protocolVersion: '2',
+          cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+          idempotencyKey: 'integration-rotation-1',
+        }),
+        new PostgresSyncSnapshotRepository(database).pruneHistory(vaultId),
+      ]),
+    ).resolves.toEqual([
+      {
+        status: 'rotated',
+        keyId: 'key-v2-rotated',
+        revokedDeviceCount: 0,
+      },
+      expect.any(Number),
+    ]);
     await expect(
       new PostgresVaultRotationRepository(database).rotate({
         userId,

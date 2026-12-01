@@ -7,6 +7,7 @@ import { useVaultSection } from '#features/user-settings/ui/hooks/useVaultSectio
 import { RecoveryBackupUpgrade } from '#features/user-settings/ui/RecoveryBackupUpgrade';
 import { RotationRecoveryDialog } from '#features/user-settings/ui/RotationRecoveryDialog';
 import { TrustedDeviceApproval } from '#features/user-settings/ui/TrustedDeviceApproval';
+import { VaultCheckpointRecovery } from '#features/user-settings/ui/VaultCheckpointRecovery';
 import { STATUS_COLORS } from '#features/user-settings/ui/VaultSection/constants/status-colors';
 import { STATUS_I18N } from '#features/user-settings/ui/VaultSection/constants/status-i18n';
 import { STATUS_ICONS } from '#features/user-settings/ui/VaultSection/constants/status-icons';
@@ -28,6 +29,7 @@ export const VaultSection = (): React.JSX.Element => {
     fileInputRef,
     handleSync,
     handleRestore,
+    handleCheckpointRestored,
     handleExport,
     handleTriggerImport,
     handleFileInputChange,
@@ -36,6 +38,7 @@ export const VaultSection = (): React.JSX.Element => {
     handleRotateVmk,
     rotationRecoveryConfirmation,
   } = useVaultSection();
+  const checkpointRequired = vaultInfo.status === 'recovery-required';
 
   return (
     <>
@@ -75,7 +78,7 @@ export const VaultSection = (): React.JSX.Element => {
         <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Button
             onClick={handleSync}
-            disabled={isSyncing}
+            disabled={isSyncing || checkpointRequired}
             icon={
               <RefreshCw
                 size={14}
@@ -98,7 +101,11 @@ export const VaultSection = (): React.JSX.Element => {
             variant="secondary"
             onClick={handleRestore}
             icon={<RotateCcw size={14} />}
-            disabled={vaultInfo.status === 'never-synced' || isSyncing}
+            disabled={
+              vaultInfo.status === 'never-synced' ||
+              isSyncing ||
+              checkpointRequired
+            }
           >
             {t('settings.vault.restore')}
           </Button>
@@ -201,6 +208,11 @@ export const VaultSection = (): React.JSX.Element => {
           />
         </div>
       </Card>
+      <VaultCheckpointRecovery
+        required={checkpointRequired}
+        disabled={isSyncing || isRotating || isChangingSecurity}
+        onRestored={handleCheckpointRestored}
+      />
     </>
   );
 };

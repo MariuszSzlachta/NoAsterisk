@@ -6,13 +6,22 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCategoriesStore } from '#model/category';
+import { useRulesStore } from '#model/rule';
+import { useTransactionsStore } from '#model/transaction';
 
+import {
+  useBudgetsStore,
+  usePeriodHistoryStore,
+} from '#features/budgets/store';
+import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 import { synchronizeVault } from '#features/user-settings/api/synchronize-vault';
 import type { RemoteVaultSnapshot } from '#features/user-settings/api/synchronize-vault/types';
 import { createValidatedVaultPayload } from '#features/user-settings/model/create-validated-vault-payload';
 import { downloadVaultExport } from '#features/user-settings/model/download-vault-export';
 import { estimateSizeKb } from '#features/user-settings/model/estimate-size-kb';
 import { formatSyncDate } from '#features/user-settings/model/format-sync-date';
+import { requiresVaultCheckpoint } from '#features/user-settings/model/requires-vault-checkpoint';
 import { resolveVaultSyncStatus } from '#features/user-settings/model/resolve-vault-sync-status';
 import type { DataStats } from '#features/user-settings/model/types/data-stats';
 import type { VaultInfo } from '#features/user-settings/model/types/vault-info';
@@ -21,27 +30,23 @@ import {
   type VaultRecords,
 } from '#features/user-settings/model/vault-payload';
 import { VaultPayloadError } from '#features/user-settings/model/vault-payload-error';
+import { useVaultSyncRecovery } from '#features/user-settings/store/useVaultSyncRecovery';
 import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
 import { restoreRemoteVault } from '#features/user-settings/ui/hooks/restore-remote-vault';
 import { restoreVaultFile } from '#features/user-settings/ui/hooks/restore-vault-file';
 import { useRotationRecoveryConfirmation } from '#features/user-settings/ui/hooks/useRotationRecoveryConfirmation';
 import type { UseVaultSectionResult } from '#features/user-settings/ui/hooks/useVaultSection/use-vault-section-result';
-import { useBudgetsStore, usePeriodHistoryStore } from '#features/budgets/store';
-import { useCategoriesStore } from '#model/category';
-import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
-import { useRulesStore } from '#model/rule';
-import { useTransactionsStore } from '#model/transaction';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
 } from '#shared/adapters/persistence';
+import { PersistenceCryptoError } from '#shared/adapters/persistence/crypto/errors';
 import { currentHighSecurity } from '#shared/adapters/vault-protocol/current-high-security';
 import { rotateWithRecoveryAuthority } from '#shared/adapters/vault-protocol/dual-root-vault-rotation';
-import { InvalidRecoveryBackupError } from '#shared/adapters/vault-protocol/recovery-backup/decode/invalid-recovery-backup-error';
-import { PersistenceCryptoError } from '#shared/adapters/persistence/crypto/errors';
 import { passkeyUnlock } from '#shared/adapters/vault-protocol/passkey-unlock';
-import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
+import { InvalidRecoveryBackupError } from '#shared/adapters/vault-protocol/recovery-backup/decode/invalid-recovery-backup-error';
 import { vaultRotation } from '#shared/adapters/vault-protocol/vault-rotation';
+import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 import { ApiError } from '#shared/api';
 import { syncSnapshotApi } from '#shared/api/vault-protocol/sync-snapshot-api';
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
@@ -130,14 +135,27 @@ export const useVaultSection = (): UseVaultSectionResult => {
       .catch(() => setIsHighSecurity(false));
   }, []);
 
-  const status = resolveVaultSyncStatus({
-    hasConflict,
-    hasRemoteError: remoteError !== undefined,
-    isSyncing,
-    isDirty: syncMetadata.isDirty,
-    observedRevision: syncMetadata.observedRevision,
-    remoteRevision: remoteSnapshot?.revision,
-  });
+  const recoveryNotice = useVaultSyncRecovery((state) => state.notice);
+  const noticeRevision =
+    recoveryNotice !== undefined &&
+    recoveryNotice.generation === encryptedPersistence.getGeneration()
+      ? recoveryNotice.revision
+      : 0;
+  const checkpointRequired = requiresVaultCheckpoint(
+    Math.max(remoteSnapshot?.revision ?? 0, noticeRevision),
+    syncMetadata.observedRevision,
+    syncMetadata.highWaterEnvelopeHash,
+  );
+  const status = checkpointRequired
+    ? 'recovery-required'
+    : resolveVaultSyncStatus({
+        hasConflict,
+        hasRemoteError: remoteError !== undefined,
+        isSyncing,
+        isDirty: syncMetadata.isDirty,
+        observedRevision: syncMetadata.observedRevision,
+        remoteRevision: remoteSnapshot?.revision,
+      });
   const lastSync = syncMetadata.lastSuccessfulSyncAt
     ? formatSyncDate(syncMetadata.lastSuccessfulSyncAt)
     : undefined;
@@ -168,6 +186,10 @@ export const useVaultSection = (): UseVaultSectionResult => {
         if (result.snapshot !== undefined) setRemoteSnapshot(result.snapshot);
         return;
       }
+      if (result.status === 'recovery-required') {
+        setRemoteSnapshot(result.snapshot);
+        return;
+      }
       setHasConflict(false);
       if (result.snapshot !== undefined) setRemoteSnapshot(result.snapshot);
       else await loadRemoteSnapshot();
@@ -182,6 +204,7 @@ export const useVaultSection = (): UseVaultSectionResult => {
   };
 
   const handleSync = (): void => {
+    if (checkpointRequired) return;
     if (
       remoteSnapshot !== undefined &&
       (hasConflict || status === 'remote-newer') &&
@@ -195,7 +218,8 @@ export const useVaultSection = (): UseVaultSectionResult => {
   };
 
   const handleRestore = (): void => {
-    if (isSyncing || isRotating || isChangingSecurity) return;
+    if (isSyncing || isRotating || isChangingSecurity || checkpointRequired)
+      return;
     setIsSyncing(true);
     void restoreRemoteVault()
       .then(() => {
@@ -205,6 +229,7 @@ export const useVaultSection = (): UseVaultSectionResult => {
       })
       .catch(() => {
         addToast(t('settings.vault.restoreError'), 'error');
+        void loadRemoteSnapshot();
       })
       .finally(() => {
         setIsSyncing(false);
@@ -300,10 +325,7 @@ export const useVaultSection = (): UseVaultSectionResult => {
         addToast(t('settings.vault.rotationSuccess'), 'success');
       })
       .catch((error: unknown) => {
-        if (
-          error instanceof VaultRotationCancelledError
-        )
-          return;
+        if (error instanceof VaultRotationCancelledError) return;
         if (
           error instanceof ApiError &&
           (error.status === 401 || error.code === 'STEP_UP_REQUIRED')
@@ -358,6 +380,12 @@ export const useVaultSection = (): UseVaultSectionResult => {
     fileInputRef,
     handleSync,
     handleRestore,
+    handleCheckpointRestored: () => {
+      setHasConflict(false);
+      useVaultSyncRecovery.getState().setNotice(undefined);
+      addToast(t('settings.vault.restoreSuccess'), 'success');
+      void loadRemoteSnapshot();
+    },
     handleExport,
     handleTriggerImport: () => fileInputRef.current?.click(),
     handleFileInputChange: (event) => {

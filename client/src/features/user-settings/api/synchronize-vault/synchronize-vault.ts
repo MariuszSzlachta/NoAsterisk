@@ -1,3 +1,5 @@
+import { vaultOperationQueue } from '#model/vault/lib/vault-operation-queue';
+
 import { VAULT_NETWORK_TIMEOUT_MS } from '#features/user-settings/api/constants/vault-network-timeout';
 import { isRemoteAtHighWater } from '#features/user-settings/api/synchronize-vault/is-remote-at-high-water';
 import { mapCreatedSnapshot } from '#features/user-settings/api/synchronize-vault/map-created-snapshot';
@@ -6,19 +8,33 @@ import type {
   VaultSyncResult,
 } from '#features/user-settings/api/synchronize-vault/types';
 import { verifyRemoteSnapshot } from '#features/user-settings/api/synchronize-vault/verify-remote-snapshot';
-import { createValidatedVaultPayload } from '#features/user-settings/model/create-validated-vault-payload';
 import { buildVaultRecords } from '#features/user-settings/model/build-vault-records';
+import { createValidatedVaultPayload } from '#features/user-settings/model/create-validated-vault-payload';
+import { requiresVaultCheckpoint } from '#features/user-settings/model/requires-vault-checkpoint';
 import { serializeVaultPayload } from '#features/user-settings/model/vault-payload';
-import { vaultOperationQueue } from '#model/vault/lib/vault-operation-queue';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
 } from '#shared/adapters/persistence';
 import { assertVaultSessionCurrent } from '#shared/adapters/persistence/session/assert-vault-session-current';
+import type { VaultSessionContext } from '#shared/adapters/persistence/session/assert-vault-session-current/types';
 import { createVaultAbortScope } from '#shared/adapters/persistence/session/create-vault-abort-scope';
 import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
 import { ApiError } from '#shared/api';
 import { syncSnapshotApi } from '#shared/api/vault-protocol/sync-snapshot-api';
+
+interface PendingUpload {
+  readonly generation: number;
+  readonly context: VaultSessionContext;
+  readonly observedRevision: number | undefined;
+  readonly highWaterEnvelopeHash: string | undefined;
+  readonly revision: number;
+  readonly envelopeHash: string;
+  readonly mutationVersion: number;
+}
+
+// Access is serialized by vaultOperationQueue. Retain only acknowledgement metadata.
+let pendingUpload: PendingUpload | undefined;
 
 export const synchronizeVault = async (
   options: VaultSyncOptions = {},
@@ -47,6 +63,48 @@ export const synchronizeVault = async (
       const force = options.force === true;
 
       if (remote !== undefined) {
+        if (
+          pendingUpload !== undefined &&
+          pendingUpload.generation === generation &&
+          pendingUpload.observedRevision === metadata.observedRevision &&
+          pendingUpload.highWaterEnvelopeHash ===
+            metadata.highWaterEnvelopeHash &&
+          pendingUpload.revision === remote.revision &&
+          pendingUpload.envelopeHash === remote.envelopeHash
+        ) {
+          assertVaultSessionCurrent(
+            encryptedPersistence,
+            generation,
+            pendingUpload.context,
+          );
+          await verifyRemoteSnapshot(
+            remote,
+            material,
+            false,
+            {
+              observedRevision: pendingUpload.revision,
+              highWaterEnvelopeHash: pendingUpload.envelopeHash,
+            },
+            scope.assertCurrent,
+          );
+          persistenceSyncMetadata.markSynced(
+            remote.revision,
+            remote.createdAt,
+            remote.envelopeHash,
+            pendingUpload.mutationVersion,
+          );
+          pendingUpload = undefined;
+          return { status: 'saved', snapshot: remote };
+        }
+        pendingUpload = undefined;
+        if (
+          requiresVaultCheckpoint(
+            remote.revision,
+            metadata.observedRevision,
+            metadata.highWaterEnvelopeHash,
+          )
+        )
+          return { status: 'recovery-required', snapshot: remote };
         if (!force && !isRemoteAtHighWater(remote, metadata))
           return { status: 'conflict', snapshot: remote };
         await verifyRemoteSnapshot(
@@ -56,7 +114,7 @@ export const synchronizeVault = async (
           metadata,
           scope.assertCurrent,
         );
-      }
+      } else pendingUpload = undefined;
 
       if (!metadata.isDirty)
         return {
@@ -89,6 +147,15 @@ export const synchronizeVault = async (
         generation,
         material.context,
       );
+      pendingUpload = {
+        generation,
+        context: material.context,
+        observedRevision: metadata.observedRevision,
+        highWaterEnvelopeHash: metadata.highWaterEnvelopeHash,
+        revision: nextSnapshot.revision,
+        envelopeHash: nextSnapshot.envelopeHash,
+        mutationVersion: coveredMutationVersion,
+      };
       try {
         const saved = await syncSnapshotApi.put(
           nextSnapshot,
@@ -114,10 +181,13 @@ export const synchronizeVault = async (
           saved.envelopeHash,
           coveredMutationVersion,
         );
+        pendingUpload = undefined;
         return { status: 'saved', snapshot: nextSnapshot };
       } catch (error) {
-        if (error instanceof ApiError && error.status === 409)
+        if (error instanceof ApiError && error.status === 409) {
+          pendingUpload = undefined;
           return { status: 'conflict', snapshot: remote };
+        }
         throw error;
       }
     } finally {

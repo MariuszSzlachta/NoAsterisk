@@ -15,6 +15,7 @@ export interface UseVaultSectionResult {
   readonly fileInputRef: React.RefObject<HTMLInputElement | null>;
   readonly handleSync: () => void;
   readonly handleRestore: () => void;
+  readonly handleCheckpointRestored: () => void;
   readonly handleExport: () => void;
   readonly handleTriggerImport: () => void;
   readonly handleFileInputChange: (

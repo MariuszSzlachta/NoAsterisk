@@ -1,0 +1,1 @@
+export { useVaultSyncRecovery } from './useVaultSyncRecovery';

@@ -6,7 +6,9 @@ import {
   createVaultPayload,
   serializeVaultPayload,
 } from '#features/user-settings/model/vault-payload';
+import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
 import { restoreRemoteVault } from '#features/user-settings/ui/hooks/restore-remote-vault';
+import type { VaultCheckpointRestore } from '#features/user-settings/ui/hooks/restore-remote-vault/types';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
@@ -18,7 +20,7 @@ import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { apiClient } from '#shared/api';
 
 const databases: VaultV2Database[] = [];
-const buildRemoteVault = async () => {
+const buildRemoteVault = async (revision = 1) => {
   const context = {
     accountId: `test-${crypto.randomUUID()}`,
     workspaceId: crypto.randomUUID(),
@@ -53,8 +55,8 @@ const buildRemoteVault = async () => {
     const created = await opaqueSyncSnapshot.create({
       plaintext: serializeVaultPayload(payload),
       context,
-      revision: 1,
-      previousEnvelopeHash: '',
+      revision,
+      previousEnvelopeHash: revision === 1 ? '' : 'intermediate-snapshot-hash',
       signingKey: material.signingKey,
       syncKey: material.syncKey,
     });
@@ -62,8 +64,8 @@ const buildRemoteVault = async () => {
       vaultId: context.vaultId,
       keyId: context.keyId,
       deviceId: context.deviceId,
-      revision: 1,
-      previousEnvelopeHash: '',
+      revision,
+      previousEnvelopeHash: created.envelope.header.previousEnvelopeHash,
       envelopeHash: created.state.envelopeHash,
       header: JSON.stringify(created.envelope.header),
       ciphertext: created.envelope.ciphertext,
@@ -126,5 +128,82 @@ describe('restoreRemoteVault', () => {
     await expect(restoreRemoteVault()).rejects.toThrow('Vault changed');
     expect(persistenceSyncMetadata.get().isDirty).toBe(true);
     expect(persistenceSyncMetadata.get().observedRevision).toBeUndefined();
+  });
+
+  it('keeps the existing floor until a checkpoint authorizes restoring the exact current snapshot', async () => {
+    const snapshot = await buildRemoteVault(3);
+    const context = encryptedPersistence.requireVaultSyncMaterial().context;
+    persistenceSyncMetadata.markSynced(
+      1,
+      snapshot.createdAt,
+      'hash-of-first-snapshot',
+    );
+    persistenceSyncMetadata.markDirty();
+    const metadata = persistenceSyncMetadata.get();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      status: 'available',
+      snapshot,
+    });
+    const request = {
+      kind: 'vault-checkpoint-request',
+      version: 1,
+      accountId: context.accountId,
+      workspaceId: context.workspaceId,
+      vaultId: context.vaultId,
+      keyId: context.keyId,
+      destinationDeviceId: context.deviceId,
+      challenge: crypto.randomUUID(),
+    } satisfies VaultCheckpointRestore['request'];
+    const recovery: VaultCheckpointRestore = {
+      request,
+      response: {
+        ...request,
+        kind: 'vault-checkpoint-response',
+        revision: 3,
+        envelopeHash: snapshot.envelopeHash,
+      },
+      scope: captureVaultRestoreScope(),
+      preservedLocalChanges: true,
+    };
+
+    await expect(restoreRemoteVault()).rejects.toThrow('checkpoint required');
+    await expect(
+      restoreRemoteVault({ ...recovery, preservedLocalChanges: false }),
+    ).rejects.toThrow('checkpoint does not match');
+    await expect(
+      restoreRemoteVault({
+        ...recovery,
+        response: { ...recovery.response, challenge: crypto.randomUUID() },
+      }),
+    ).rejects.toThrow('checkpoint does not match');
+    await expect(
+      restoreRemoteVault({
+        ...recovery,
+        response: {
+          ...recovery.response,
+          envelopeHash: 'different-envelope-hash',
+        },
+      }),
+    ).rejects.toThrow('checkpoint does not match');
+    expect(persistenceSyncMetadata.get()).toEqual(metadata);
+
+    await vi
+      .mocked(apiClient.get)
+      .mockResolvedValueOnce({
+        status: 'available',
+        snapshot: { ...snapshot, revision: 4 },
+      });
+    await expect(restoreRemoteVault(recovery)).rejects.toThrow(
+      'checkpoint does not match',
+    );
+    expect(persistenceSyncMetadata.get()).toEqual(metadata);
+
+    await restoreRemoteVault(recovery);
+    expect(persistenceSyncMetadata.get()).toMatchObject({
+      observedRevision: 3,
+      highWaterEnvelopeHash: snapshot.envelopeHash,
+      isDirty: false,
+    });
+    await expect(restoreRemoteVault(recovery)).rejects.toThrow('Vault changed');
   });
 });

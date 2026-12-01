@@ -82,4 +82,8 @@ const installSnapshot = async (page: Page): Promise<void> => {
   );
 };
 
-export const recoveryVaultFixture = { recoveryCode, installSnapshot };
+export const recoveryVaultFixture = {
+  recoveryCode,
+  installSnapshot,
+  buildSnapshot,
+};

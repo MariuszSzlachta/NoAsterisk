@@ -57,6 +57,7 @@ const rotationConfirmation = {
 interface TestSyncMetadata {
   readonly isDirty: boolean;
   readonly observedRevision: number | undefined;
+  readonly highWaterEnvelopeHash?: string;
   readonly lastSuccessfulSyncAt: string | undefined;
 }
 
@@ -119,10 +120,9 @@ vi.mock('#features/user-settings/api/synchronize-vault', () => ({
   synchronizeVault: mocks.synchronizeVault,
 }));
 
-vi.mock(
-  '#features/user-settings/model/build-vault-records',
-  () => ({ buildVaultRecords: mocks.buildVaultRecords }),
-);
+vi.mock('#features/user-settings/model/build-vault-records', () => ({
+  buildVaultRecords: mocks.buildVaultRecords,
+}));
 
 vi.mock('#features/user-settings/model/create-validated-vault-payload', () => ({
   createValidatedVaultPayload: mocks.createPayload,
@@ -199,6 +199,7 @@ vi.mock('#model/vault/lib/vault-operation-queue', () => ({
 vi.mock('#shared/adapters/persistence', () => ({
   encryptedPersistence: {
     requireVaultSyncMaterial: mocks.requireVaultSyncMaterial,
+    getGeneration: () => 1,
   },
   persistenceSyncMetadata: {
     subscribe: (listener: () => void) => {
@@ -310,6 +311,7 @@ describe('useVaultSection', () => {
     syncMetadata = {
       isDirty: false,
       observedRevision: 1,
+      highWaterEnvelopeHash: 'hash-1',
       lastSuccessfulSyncAt: '2026-09-24T12:00:00.000Z',
     };
 
@@ -356,10 +358,15 @@ describe('useVaultSection', () => {
     expect(first.result.current.vaultInfo.status).toBe('local-changes');
     first.unmount();
 
-    syncMetadata = { ...syncMetadata, isDirty: false, observedRevision: 1 };
+    syncMetadata = {
+      ...syncMetadata,
+      isDirty: false,
+      observedRevision: 1,
+      highWaterEnvelopeHash: 'hash-1',
+    };
     mocks.snapshotGet.mockResolvedValueOnce({
       status: 'available',
-      snapshot: remoteSnapshot(3),
+      snapshot: remoteSnapshot(2),
     });
     const second = renderSubject();
     await waitFor(() =>

@@ -7,5 +7,6 @@ export const STATUS_COLORS: Record<VaultSyncStatus, string> = {
   'remote-newer': 'border-warning/30 bg-warning/5',
   syncing: 'border-primary/30 bg-primary/5',
   conflict: 'border-expense/30 bg-expense/5',
+  'recovery-required': 'border-warning/30 bg-warning/5',
   error: 'border-expense/30 bg-expense/5',
 };
