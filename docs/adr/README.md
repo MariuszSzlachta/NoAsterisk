@@ -42,6 +42,7 @@ Code change size does not determine ADR necessity. A one-line change may warrant
 | [ADR-015](./015-noasterisk-product-identity-and-compatibility.md)             | Accepted                                     | NoAsterisk product identity and compatibility boundary                        |
 | [ADR-016](./016-client-application-model-boundary.md)                        | Accepted                                     | Client application-model boundary; no frontend `entities/` layer              |
 | [ADR-017](./017-vault-postgres-lock-hierarchy.md)                            | Accepted; implementation verified            | Workspace-before-vault PostgreSQL advisory-lock hierarchy                     |
+| [ADR-018](./018-automatic-encrypted-vault-sync.md)                           | Accepted (implemented behavior)             | Automatic encrypted vault synchronization after unlock                       |
 | [ADR-019](./019-vault-sync-snapshot-retention.md)                             | Accepted; rollout pending                    | One current encrypted snapshot and second-device QR checkpoint recovery      |
 
 Identifiers and original statuses are preserved. ADR-011 is the current accepted
@@ -51,7 +52,9 @@ prove that every described work item is implemented; consult current developer
 guides and the [roadmap](../plans/roadmap.md).
 
 ADR-012 supersedes the password-derived client key lifecycle while preserving the
-ADR-011 opaque-server boundary. ADR source statuses are historical decision
+ADR-011 opaque-server boundary. ADR-018 supersedes ADR-011’s manual-only sync
+scheduling. ADR-019 supersedes ADR-018’s description of historical snapshot
+retention in the live database. ADR source statuses are historical decision
 metadata; current implementation and release evidence must be checked separately.
 
 ## Legacy decision backlog
