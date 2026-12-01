@@ -65,6 +65,9 @@ Do not invite or create accounts for external testers until all of these are tru
   instructions are accurate and disclosed;
 - registration is invite-only, the operator can revoke access, and support / issue
   reporting and account/data deletion paths are defined;
+- the [privacy mailbox retention runbook](../../runbooks/privacy-mailbox-retention.md)
+  has been verified on the deployed mail service, with evidence for scheduled
+  deletion, case-specific exceptions and retained copies;
 - the owner has reviewed the copy and any needed legal review has been obtained.
 
 The beta terms are an interim, narrow document; they do not replace a production
