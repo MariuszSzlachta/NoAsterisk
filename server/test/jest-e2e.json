@@ -9,6 +9,12 @@
   "transformIgnorePatterns": ["/node_modules/(?!@noble/(?:curves|hashes)/)"],
   "moduleNameMapper": {
     "^@budget/domain$": "<rootDir>/../../packages/domain/src/index.ts",
+    "^#domain/shared/(.*)$": "<rootDir>/../../packages/domain/src/shared/$1",
+    "^#domain/transaction/(.*)$": "<rootDir>/../../packages/domain/src/transaction/$1",
+    "^#domain/account/(.*)$": "<rootDir>/../../packages/domain/src/account/$1",
+    "^#domain/categorization-rule/(.*)$": "<rootDir>/../../packages/domain/src/categorization-rule/$1",
+    "^#domain/category/(.*)$": "<rootDir>/../../packages/domain/src/category/$1",
+    "^#domain/budget/(.*)$": "<rootDir>/../../packages/domain/src/budget/$1",
     "^@shared/(.*)$": "<rootDir>/../src/shared/$1",
     "^@transactions/(.*)$": "<rootDir>/../src/transactions/$1",
     "^@categories/(.*)$": "<rootDir>/../src/categories/$1",
@@ -18,6 +24,8 @@
     "^@user-settings/(.*)$": "<rootDir>/../src/user-settings/$1",
     "^@invite-codes/(.*)$": "<rootDir>/../src/invite-codes/$1",
     "^@dictionaries/(.*)$": "<rootDir>/../src/dictionaries/$1",
-    "^@vault-protocol/(.*)$": "<rootDir>/../src/vault-protocol/$1"
+    "^@vault-protocol/(.*)$": "<rootDir>/../src/vault-protocol/$1",
+    "^@server/app\\.module$": "<rootDir>/../src/app.module.ts",
+    "^@privacy/(.*)$": "<rootDir>/../src/privacy/$1"
   }
 }

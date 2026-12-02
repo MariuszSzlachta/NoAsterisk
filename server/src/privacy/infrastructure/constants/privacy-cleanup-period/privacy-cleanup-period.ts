@@ -1,0 +1,1 @@
+export const PRIVACY_CLEANUP_PERIOD_MS = 15 * 60 * 1000;

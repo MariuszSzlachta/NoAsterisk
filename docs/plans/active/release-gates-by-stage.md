@@ -97,6 +97,8 @@ Before creating or inviting any external tester:
   beta limitations, issue reporting and access revocation.
 - Keep registration invite-only; ensure support and account/local-data deletion
   paths are usable.
+- Verify the [GDPR right-of-access workflow](./gdpr-data-access-copy.md),
+  including a synthetic data copy and checks of logs, mail and retained copies.
 - Complete the independent security/code review, browser/WebAuthn/PRF matrix for
   the supported device set, clean-profile recovery and restore evidence, and the
   scoped external pentest. Resolve all critical/high and P0/P1 findings; document

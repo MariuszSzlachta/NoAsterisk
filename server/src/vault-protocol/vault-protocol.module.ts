@@ -176,6 +176,6 @@ import { UnavailableMemoryVaultProtocolRepository } from '@vault-protocol/infras
       UnavailableMemoryDualRootRotationRepository,
     ),
   ],
-  exports: [IssueServerShareHandler],
+  exports: [IssueServerShareHandler, VAULT_DEVICE_REPOSITORY],
 })
 export class VaultProtocolModule {}

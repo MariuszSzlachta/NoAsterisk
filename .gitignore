@@ -15,6 +15,7 @@ storybook-static/
 .DS_Store
 
 # Local workspaces
+/ai/
 temp/
 graphify-out/
 

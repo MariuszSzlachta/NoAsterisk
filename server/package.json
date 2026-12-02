@@ -28,6 +28,7 @@
     "test:watch": "npm run test -- --watch",
     "test:cov": "npm run test -- --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand --testPathIgnorePatterns='\\.integration\\.spec\\.ts$'",
+    "test:privacy": "jest --config jest.privacy.config.cjs --runInBand --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
@@ -121,7 +122,9 @@
       "^@user-settings/(.*)$": "<rootDir>/user-settings/$1",
       "^@dictionaries/(.*)$": "<rootDir>/dictionaries/$1",
       "^@invite-codes/(.*)$": "<rootDir>/invite-codes/$1",
-      "^@vault-protocol/(.*)$": "<rootDir>/vault-protocol/$1"
+      "^@vault-protocol/(.*)$": "<rootDir>/vault-protocol/$1",
+      "^@server/app\\.module$": "<rootDir>/app.module.ts",
+      "^@privacy/(.*)$": "<rootDir>/privacy/$1"
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"

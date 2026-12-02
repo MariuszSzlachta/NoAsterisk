@@ -1,0 +1,1 @@
+export const PRIVACY_OPERATORS = Symbol('PRIVACY_OPERATORS');

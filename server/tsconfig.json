@@ -35,7 +35,9 @@
       "@invite-codes/*": ["invite-codes/*"],
       "@dictionaries/*": ["dictionaries/*"],
       "@dictionaries/*": ["dictionaries/*"],
-      "@vault-protocol/*": ["vault-protocol/*"]
+      "@vault-protocol/*": ["vault-protocol/*"],
+      "@server/app.module": ["app.module.ts"],
+      "@privacy/*": ["privacy/*"]
     },
     "incremental": true,
     "skipLibCheck": true,
