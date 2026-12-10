@@ -16,12 +16,16 @@ export class PrivacyPackageCleanup
 
   constructor(private readonly purge: PurgeExpiredDataAccessHandler) {}
 
-  onApplicationBootstrap(): void {
-    // Keep the handle so application shutdown can stop this scheduled effect.
-    const timer = setInterval(() => {
-      void this.purge.execute().catch(() => {
+  async onApplicationBootstrap(): Promise<void> {
+    const purgeExpired = (): Promise<void> =>
+      this.purge.execute().catch(() => {
         this.logger.error('Privacy retention cleanup failed.');
       });
+
+    await purgeExpired();
+
+    const timer = setInterval(() => {
+      void purgeExpired();
     }, PRIVACY_CLEANUP_PERIOD_MS).unref();
     this.timers.add(timer);
   }

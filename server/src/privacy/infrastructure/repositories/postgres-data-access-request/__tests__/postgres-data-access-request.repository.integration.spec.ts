@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { Test } from '@nestjs/testing';
+import { eq, inArray, sql } from 'drizzle-orm';
+import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
 import { createPostgresTestConnection } from '@shared/testing/postgres-test-connection/create-postgres-test-connection';
 import type { PostgresTestConnection } from '@shared/testing/postgres-test-connection/types';
 import {
@@ -7,9 +9,72 @@ import {
   privacyDataAccessRequests,
 } from '@shared/infrastructure/database/schema';
 import { PostgresDataAccessRequestRepository } from '@privacy/infrastructure/repositories/postgres-data-access-request';
+import { PrivacyPackageCleanup } from '@privacy/infrastructure/maintenance/privacy-package-cleanup';
+import { PurgeExpiredDataAccessHandler } from '@privacy/application/commands/purge-expired-data-access';
+import { DATA_ACCESS_REQUEST_REPOSITORY } from '@privacy/domain/ports/data-access-request-repository';
 import { openRequestFixture } from '@privacy/domain/test-support/open-request-fixture';
 
 describe('Privacy case storage against migrated PostgreSQL', () => {
+  it('removes overdue cases and packages during application startup', async () => {
+    const connection = await createPostgresTestConnection();
+    const expiredCase = randomUUID();
+    const retainedCase = randomUUID();
+    const ids = [expiredCase, retainedCase];
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        PrivacyPackageCleanup,
+        PurgeExpiredDataAccessHandler,
+        { provide: DRIZZLE, useValue: connection.database },
+        {
+          provide: DATA_ACCESS_REQUEST_REPOSITORY,
+          useClass: PostgresDataAccessRequestRepository,
+        },
+      ],
+    }).compile();
+
+    try {
+      await connection.database.insert(privacyDataAccessRequests).values([
+        {
+          id: expiredCase,
+          version: 1,
+          record: {},
+          purgeAt: sql`clock_timestamp() - interval '1 minute'`,
+        },
+        {
+          id: retainedCase,
+          version: 1,
+          record: {},
+          purgeAt: sql`clock_timestamp() + interval '1 day'`,
+        },
+      ]);
+      await connection.database.insert(privacyDataAccessPackages).values({
+        requestId: retainedCase,
+        revision: 1,
+        encryptedPackage: 'synthetic ciphertext',
+        expiresAt: sql`clock_timestamp() - interval '1 minute'`,
+      });
+
+      await moduleRef.init();
+
+      const cases = await connection.database
+        .select({ id: privacyDataAccessRequests.id })
+        .from(privacyDataAccessRequests)
+        .where(inArray(privacyDataAccessRequests.id, ids));
+      const packages = await connection.database
+        .select({ id: privacyDataAccessPackages.requestId })
+        .from(privacyDataAccessPackages)
+        .where(inArray(privacyDataAccessPackages.requestId, ids));
+      expect(cases).toEqual([{ id: retainedCase }]);
+      expect(packages).toEqual([]);
+    } finally {
+      await moduleRef.close();
+      await connection.database
+        .delete(privacyDataAccessRequests)
+        .where(inArray(privacyDataAccessRequests.id, ids));
+      await connection.pool.end();
+    }
+  });
+
   it('accepts one concurrent revision, rolls back a failed audit and removes expired packages', async () => {
     const connection: PostgresTestConnection =
       await createPostgresTestConnection();

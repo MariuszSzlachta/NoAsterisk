@@ -10,35 +10,43 @@ describe('PrivacyPackageCleanup', () => {
     jest.restoreAllMocks();
   });
 
-  it('purges expired packages periodically and stops when the app shuts down', async () => {
+  it('purges at startup, repeats periodically and stops on shutdown', async () => {
     jest.useFakeTimers();
     const { repository } = createDataAccessCommandFixture();
     repository.purgeExpired.mockResolvedValue(undefined);
     const cleanup = new PrivacyPackageCleanup(
       new PurgeExpiredDataAccessHandler(repository),
     );
-    cleanup.onApplicationBootstrap();
-    await jest.advanceTimersByTimeAsync(PRIVACY_CLEANUP_PERIOD_MS);
+    await cleanup.onApplicationBootstrap();
+    expect(repository.purgeExpired).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(PRIVACY_CLEANUP_PERIOD_MS - 1);
+    expect(repository.purgeExpired).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(repository.purgeExpired).toHaveBeenCalledTimes(2);
     cleanup.onApplicationShutdown();
     await jest.advanceTimersByTimeAsync(PRIVACY_CLEANUP_PERIOD_MS);
-    expect(repository.purgeExpired).toHaveBeenCalledTimes(1);
+    expect(repository.purgeExpired).toHaveBeenCalledTimes(2);
   });
 
-  it('records a generic error when a cleanup attempt fails', async () => {
+  it('logs a generic startup error and retries at the next interval', async () => {
     jest.useFakeTimers();
     const logError = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
     const { repository } = createDataAccessCommandFixture();
-    repository.purgeExpired.mockRejectedValue(
-      new Error('Sensitive database detail'),
-    );
+    repository.purgeExpired
+      .mockRejectedValueOnce(new Error('Sensitive database detail'))
+      .mockResolvedValue(undefined);
     const cleanup = new PrivacyPackageCleanup(
       new PurgeExpiredDataAccessHandler(repository),
     );
-    cleanup.onApplicationBootstrap();
+    await cleanup.onApplicationBootstrap();
+    expect(repository.purgeExpired).toHaveBeenCalledTimes(1);
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(logError).toHaveBeenCalledWith('Privacy retention cleanup failed.');
     await jest.advanceTimersByTimeAsync(PRIVACY_CLEANUP_PERIOD_MS);
     cleanup.onApplicationShutdown();
-    expect(logError).toHaveBeenCalledWith('Privacy retention cleanup failed.');
+    expect(repository.purgeExpired).toHaveBeenCalledTimes(2);
+    expect(logError).toHaveBeenCalledTimes(1);
   });
 });

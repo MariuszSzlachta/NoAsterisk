@@ -2,6 +2,7 @@ import type { privacyDataAccessRequests } from '@shared/infrastructure/database/
 import type { DataAccessRequest } from '@privacy/domain/aggregates/data-access-request';
 import { addCalendarMonths } from '@privacy/domain/dates/add-calendar-months';
 import { privacyLocalDate } from '@privacy/domain/dates/privacy-local-date';
+import { privacyLocalMidnight } from '@privacy/domain/dates/privacy-local-midnight';
 import { serializeJsonValue } from '@shared/infrastructure/serialize-json-value';
 
 export const mapAccessRequestWrite = (
@@ -19,8 +20,8 @@ export const mapAccessRequestWrite = (
   return {
     id: record.id,
     version: record.version,
-    purgeAt: new Date(
-      `${addCalendarMonths(privacyLocalDate(record.closedAt), 12)}T00:00:00.000+02:00`,
+    purgeAt: privacyLocalMidnight(
+      addCalendarMonths(privacyLocalDate(record.closedAt), 12),
     ),
     record: serializeJsonValue({
       id: record.id,

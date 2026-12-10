@@ -98,6 +98,12 @@ describe('Privacy data access over HTTP', () => {
     jest.restoreAllMocks();
   });
 
+  it('runs retention cleanup while starting the HTTP application', async () => {
+    await contextPromise;
+
+    expect(fixture.repository.purgeExpired).toHaveBeenCalledTimes(1);
+  });
+
   it('uses the real JWT guard, operator allowlist, UUID validation and schema validation', async () => {
     const { http, operatorToken, outsiderToken } = await contextPromise;
     await http.get(`${operatorRoute}/${randomUUID()}`).expect(401);
