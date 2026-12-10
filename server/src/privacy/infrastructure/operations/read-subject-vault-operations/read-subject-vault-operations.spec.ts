@@ -16,7 +16,7 @@ describe('readSubjectVaultOperations', () => {
     for (const [, parameters] of query.mock.calls) {
       expect(parameters).toContain(userId);
       expect(parameters).toContain(workspaceId);
-      expect(parameters).toContain(cutoff);
+      expect(parameters).toContain(cutoff.toISOString());
     }
   });
 });

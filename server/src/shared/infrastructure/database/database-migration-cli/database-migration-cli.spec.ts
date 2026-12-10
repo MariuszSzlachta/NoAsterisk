@@ -32,13 +32,15 @@ describe('runDatabaseMigrationCli', () => {
 
     await runDatabaseMigrationCli();
 
-    expect(Pool).toHaveBeenCalledWith({
-      host: 'db.internal',
-      port: 5434,
-      database: 'budget_migration',
-      user: 'migration_user',
-      password: 'synthetic-password',
-      ssl: { rejectUnauthorized: true },
+    expect(jest.mocked(drizzle).mock.calls[0]?.[0]).toMatchObject({
+      options: {
+        host: 'db.internal',
+        port: 5434,
+        database: 'budget_migration',
+        user: 'migration_user',
+        password: 'synthetic-password',
+        ssl: { rejectUnauthorized: true },
+      },
     });
     expect(migrate).toHaveBeenCalledWith(
       {},

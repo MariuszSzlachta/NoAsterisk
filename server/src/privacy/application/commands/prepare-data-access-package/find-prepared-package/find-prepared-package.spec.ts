@@ -38,7 +38,7 @@ describe('findPreparedPackage', () => {
       findGenerationReceipt: jest.fn(),
     };
     const protector: Pick<DataAccessPackageProtectorPort, 'fingerprint'> = {
-      fingerprint: jest.fn(),
+      fingerprint: jest.fn().mockReturnValue('fingerprint'),
     };
 
     await expect(

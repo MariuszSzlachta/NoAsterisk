@@ -1,6 +1,7 @@
 import { PostgresVaultEnrollmentRepository } from '@vault-protocol/infrastructure/repositories/postgres-vault-enrollment';
 import { buildTrustedEnrollmentProof } from '@vault-protocol/testing/buildTrustedEnrollmentProof';
 import { DomainError } from '@budget/domain';
+import { ConflictException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
@@ -132,6 +133,10 @@ describe('PostgresDualRootRotationRepository', () => {
         ...original.snapshot,
         ...replacement,
       });
+      const expectedError =
+        field === 'vaultId' || field === 'challenge'
+          ? new DomainError('Dual-root vault rotation is unavailable')
+          : new ConflictException('Vault rotation idempotency conflict');
       // Repository assertion isolates the immutable receipt check; native handler proof is verified in the other cases.
       await expect(
         repository.finalize(
@@ -139,7 +144,7 @@ describe('PostgresDualRootRotationRepository', () => {
           signVaultRotation(changed, f.signature),
           Date.now() + 30_000,
         ),
-      ).rejects.toThrow(DomainError);
+      ).rejects.toThrow(expectedError);
     },
   );
   it('should retain completed receipts after prepare cleanup and later authority changes', async () => {
@@ -371,7 +376,9 @@ describe('PostgresDualRootRotationRepository', () => {
           signVaultRotation(transcript, f.signature),
           Date.now() + 30_000,
         ),
-      ).rejects.toThrow('synthetic write failure');
+      ).rejects.toMatchObject({
+        cause: { message: 'synthetic write failure' },
+      });
       const rows = await database
         .select()
         .from(vaultRotationChallenges)

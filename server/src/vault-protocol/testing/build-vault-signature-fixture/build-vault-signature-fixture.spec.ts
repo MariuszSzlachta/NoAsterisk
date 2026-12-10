@@ -24,7 +24,7 @@ describe('buildVaultSignatureFixture', () => {
       ed25519.verify(
         Buffer.from(fixture.recoverySignature, 'hex'),
         fixture.message,
-        fixture.recoverySeed,
+        Buffer.from(fixture.recoveryPublicKey, 'hex'),
       ),
     ).toBe(true);
   });

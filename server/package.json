@@ -141,13 +141,13 @@
         "functions": 58,
         "lines": 75
       },
-      "./src/auth/application/commands/refresh.handler.ts": {
+      "./src/auth/application/commands/refresh.handler/refresh.handler.ts": {
         "statements": 90,
         "branches": 80,
         "functions": 100,
         "lines": 90
       },
-      "./src/auth/presentation/guards/jwt-auth.guard.ts": {
+      "./src/auth/presentation/guards/jwt-auth.guard/jwt-auth.guard.ts": {
         "statements": 90,
         "branches": 85,
         "functions": 100,

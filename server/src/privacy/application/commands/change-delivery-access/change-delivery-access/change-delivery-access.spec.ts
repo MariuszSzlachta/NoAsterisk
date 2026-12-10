@@ -8,7 +8,7 @@ describe('changeDeliveryAccess', () => {
     const { pending, repository, protector, getRequest } =
       createDataAccessCommandFixture();
     const revision = pending.record.version + 1;
-    const digest = 'package-digest';
+    const digest = 'a'.repeat(64);
     const reviewed = pending.review({
       revision,
       digest,

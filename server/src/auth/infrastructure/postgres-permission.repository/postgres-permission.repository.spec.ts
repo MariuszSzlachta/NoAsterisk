@@ -6,10 +6,10 @@ import * as schema from '@shared/infrastructure/database/schema';
 describe('PostgresPermissionRepository', () => {
   it('inserts the permission and updates only actions on ID conflict', async () => {
     const database = drizzle.mock({ schema });
-    const prepareQuerySpy = jest.spyOn(database._.session, 'prepareQuery');
     const originalPrepareQuery = database._.session.prepareQuery.bind(
       database._.session,
     );
+    const prepareQuerySpy = jest.spyOn(database._.session, 'prepareQuery');
     prepareQuerySpy.mockImplementation((...args) => {
       const preparedQuery = originalPrepareQuery(...args);
       jest

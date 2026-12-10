@@ -51,9 +51,9 @@ describe('PostgresDataAccessRequestRepository', () => {
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockRejectedValueOnce(new Error('audit failed'));
-    await expect(repository.create(request, audit)).rejects.toThrow(
-      'audit failed',
-    );
+    await expect(repository.create(request, audit)).rejects.toMatchObject({
+      cause: { message: 'audit failed' },
+    });
     expect(query.mock.lastCall?.[0].text).toBe('rollback');
   });
 

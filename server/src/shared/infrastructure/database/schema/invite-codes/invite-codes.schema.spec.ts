@@ -3,15 +3,12 @@ import { inviteCodes } from '@shared/infrastructure/database/schema/invite-codes
 
 describe('Invite code schema', () => {
   it('keeps invite codes unique and references their creator and redeemer', () => {
-    const { name, columns, foreignKeys, primaryKeys, uniqueConstraints } =
-      getTableConfig(inviteCodes);
+    const { name, columns, foreignKeys } = getTableConfig(inviteCodes);
 
     expect(name).toBe('invite_codes');
     expect(
-      primaryKeys.map(({ columns: keyColumns }) =>
-        keyColumns.map(({ name: columnName }) => columnName),
-      ),
-    ).toEqual([['id']]);
+      columns.filter((column) => column.primary).map((column) => column.name),
+    ).toEqual(['id']);
     expect(columns.map(({ name: columnName }) => columnName)).toEqual([
       'id',
       'code',
@@ -23,10 +20,8 @@ describe('Invite code schema', () => {
       'used_at',
     ]);
     expect(
-      uniqueConstraints.map(({ columns: uniqueColumns }) =>
-        uniqueColumns.map(({ name: columnName }) => columnName),
-      ),
-    ).toEqual([['code']]);
+      columns.filter((column) => column.isUnique).map((column) => column.name),
+    ).toEqual(['code']);
     expect(
       foreignKeys.map((key) =>
         key

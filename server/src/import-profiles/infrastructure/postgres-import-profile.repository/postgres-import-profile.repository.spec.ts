@@ -10,10 +10,10 @@ import * as schema from '@shared/infrastructure/database/schema';
 describe('PostgresImportProfileRepository', () => {
   it('inserts a profile and updates only its mutable fields on ID conflict', async () => {
     const database = drizzle.mock({ schema });
-    const prepareQuerySpy = jest.spyOn(database._.session, 'prepareQuery');
     const originalPrepareQuery = database._.session.prepareQuery.bind(
       database._.session,
     );
+    const prepareQuerySpy = jest.spyOn(database._.session, 'prepareQuery');
     prepareQuerySpy.mockImplementation((...args) => {
       const preparedQuery = originalPrepareQuery(...args);
       jest
@@ -28,7 +28,7 @@ describe('PostgresImportProfileRepository', () => {
       'Bank CSV',
       [new ColumnMapping('Date', 'date', true)],
       new ParserConfig(',', true, 'yyyy-MM-dd', 'utf-8'),
-      new AnonymizationConfig([], AnonymizationStrategy.Hash),
+      new AnonymizationConfig(['description'], AnonymizationStrategy.Hash),
       new Date('2026-01-01T00:00:00.000Z'),
       new Date('2026-01-02T00:00:00.000Z'),
     );

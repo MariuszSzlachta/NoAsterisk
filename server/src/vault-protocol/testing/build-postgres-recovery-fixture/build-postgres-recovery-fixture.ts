@@ -35,6 +35,13 @@ export const buildPostgresRecoveryFixture = async (
       id: scope.userId,
       email: `${scope.userId}@vault-security.test`,
       passwordHash: 'synthetic-no-account-password',
+      preferences: {
+        currency: 'PLN',
+        dateFormat: 'DD.MM.YYYY',
+        language: 'pl',
+        theme: 'dark',
+        homePage: 'dashboard',
+      },
       role: 'Member',
       workspaceId: scope.workspaceId,
       createdAt: now,

@@ -3,6 +3,7 @@ import { parseJsonValue } from '@shared/application/parse-json-value';
 import { buildTrustedEnrollmentProof } from '@vault-protocol/testing/buildTrustedEnrollmentProof';
 import { buildVaultSignatureFixture } from '@vault-protocol/testing/build-vault-signature-fixture';
 import { createHash, randomUUID, sign, webcrypto } from 'node:crypto';
+import { DEFAULT_PREFERENCES } from '@auth/domain/user-preferences.vo';
 import { afterAll, describe, expect, it } from '@jest/globals';
 import { and, eq, sql } from 'drizzle-orm';
 import type { SyncSnapshot } from '@vault-protocol/domain/ports/sync-snapshot';
@@ -61,7 +62,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
       role: 'Member',
       workspaceId,
       createdAt: now,
-      preferences: {},
+      preferences: { ...DEFAULT_PREFERENCES },
       tokenVersion: 0,
     });
     await database.insert(vaults).values({
@@ -427,7 +428,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
         role: 'Member',
         workspaceId: isolated.workspaceId,
         createdAt: now,
-        preferences: {},
+        preferences: { ...DEFAULT_PREFERENCES },
         tokenVersion: 0,
       });
       await database.insert(vaults).values({
@@ -503,7 +504,9 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
         await database.execute(sql`create trigger test_fail_vault_snapshot_delete before delete on vault_sync_snapshots
           for each row when (old.key_id = 'snapshot-retention-key') execute function test_fail_vault_snapshot_delete()`);
         try {
-          await expect(save(third)).rejects.toThrow('test delete failure');
+          await expect(save(third)).rejects.toMatchObject({
+            cause: { message: 'test delete failure' },
+          });
           await expect(readRows()).resolves.toEqual([
             expect.objectContaining(expectedRow),
           ]);
@@ -923,7 +926,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
       role: 'Member',
       workspaceId: raceWorkspaceId,
       createdAt: now,
-      preferences: {},
+      preferences: { ...DEFAULT_PREFERENCES },
       tokenVersion: 0,
     });
 

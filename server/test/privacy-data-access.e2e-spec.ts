@@ -341,6 +341,15 @@ describe('Privacy data access over HTTP', () => {
       .post(`${path}/delivery-access`)
       .set(operator)
       .send({
+        expectedVersion: delivered.record.version - 1,
+        change: { kind: 'Revoke' },
+      })
+      .expect(409);
+    expect(storage.save.mock.lastCall?.[0].request).toBe(delivered);
+    await http
+      .post(`${path}/delivery-access`)
+      .set(operator)
+      .send({
         expectedVersion: delivered.record.version,
         change: { kind: 'Revoke' },
       })

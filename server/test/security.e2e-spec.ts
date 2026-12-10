@@ -7,7 +7,7 @@ import { THROTTLE_AUTH } from '@shared/presentation/throttle.constants';
 import { clearedRefreshTokenCookiePattern } from '@shared/presentation/refresh-token-cookie/cleared-refresh-token-cookie';
 import { secureRefreshTokenCookiePattern } from '@shared/presentation/refresh-token-cookie/secure-refresh-token-cookie';
 
-jest.mock('@shared/infrastructure/database/persistence.provider', () => ({
+jest.mock('@shared/infrastructure/database/persistence-provider', () => ({
   createRepositoryProvider: (
     token: symbol,
     _postgresImplementation: Type,

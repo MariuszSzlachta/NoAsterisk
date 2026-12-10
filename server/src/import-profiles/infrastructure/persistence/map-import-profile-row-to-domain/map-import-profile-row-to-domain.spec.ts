@@ -22,8 +22,8 @@ describe('mapImportProfileRowToDomain', () => {
         encoding: 'utf-8',
       },
       anonymizationConfig: {
-        fieldsToAnonymize: [],
-        strategy: 'hash',
+        fieldsToAnonymize: ['description'],
+        strategy: 'Hash',
       },
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -40,7 +40,9 @@ describe('mapImportProfileRowToDomain', () => {
     });
     expect(profile?.columnMappings).toHaveLength(1);
     expect(profile?.parserConfig.delimiter).toBe(',');
-    expect(profile?.anonymizationConfig.fieldsToAnonymize).toEqual([]);
+    expect(profile?.anonymizationConfig.fieldsToAnonymize).toEqual([
+      'description',
+    ]);
   });
 
   it('preserves the persisted configuration error', () => {
@@ -57,8 +59,7 @@ describe('mapImportProfileRowToDomain', () => {
         encoding: 'utf-8',
       },
       anonymizationConfig: {
-        fieldsToAnonymize: [],
-        strategy: 'hash',
+        strategy: 'Hash',
       },
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-02T00:00:00.000Z'),

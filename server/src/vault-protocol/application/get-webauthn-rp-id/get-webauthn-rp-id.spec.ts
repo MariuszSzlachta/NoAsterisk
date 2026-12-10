@@ -18,14 +18,12 @@ describe('getWebauthnRpId', () => {
     jest.replaceProperty(
       process,
       'env',
-      Object.fromEntries(
-        Object.entries(process.env)
-          .filter(([key]) => key !== 'WEBAUTHN_RP_ID')
-          .map(([key, value]) => [
-            key,
-            key === 'CORS_ORIGIN' ? 'https://budget.example:8443' : value,
-          ]),
-      ),
+      Object.fromEntries([
+        ...Object.entries(process.env).filter(
+          ([key]) => key !== 'WEBAUTHN_RP_ID',
+        ),
+        ['CORS_ORIGIN', 'https://budget.example:8443'],
+      ]),
     );
 
     expect(getWebauthnRpId()).toBe('budget.example');

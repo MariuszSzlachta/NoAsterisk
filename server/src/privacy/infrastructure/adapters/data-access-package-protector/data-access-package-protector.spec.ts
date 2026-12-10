@@ -10,12 +10,14 @@ describe('DataAccessPackageProtector', () => {
     expect(sealed).not.toContain(contents);
     expect(protector.seal(contents, 'case:1')).not.toBe(sealed);
     expect(protector.open(sealed, 'case:1')).toBe(contents);
-    expect(() => protector.open(sealed, 'case:2')).toThrow(Error);
+    expect(() => protector.open(sealed, 'case:2')).toThrow(
+      'unable to authenticate',
+    );
     const corrupted = Buffer.from(sealed, 'base64url');
     corrupted.reverse();
     expect(() =>
       protector.open(corrupted.toString('base64url'), 'case:1'),
-    ).toThrow(Error);
+    ).toThrow('unable to authenticate');
   });
 
   it('requires a canonical 32-byte key', () => {

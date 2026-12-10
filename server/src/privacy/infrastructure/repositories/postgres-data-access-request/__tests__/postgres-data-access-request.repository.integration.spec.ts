@@ -118,9 +118,12 @@ describe('Privacy case storage against migrated PostgreSQL', () => {
         audit: { action: 'Verify', at, idempotencyKey: receiptKey },
         packageEffect: { kind: 'Replace', package: expiring },
       } satisfies Parameters<PostgresDataAccessRequestRepository['save']>[0];
-      await expect(repository.save(replacement)).rejects.toThrow(
-        'audit failed',
-      );
+      await expect(repository.save(replacement)).rejects.toMatchObject({
+        cause: {
+          code: '23505',
+          constraint: 'privacy_data_access_audit_idempotency_idx',
+        },
+      });
       const packagesAfterRollback = await connection.database
         .select({ requestId: privacyDataAccessPackages.requestId })
         .from(privacyDataAccessPackages)

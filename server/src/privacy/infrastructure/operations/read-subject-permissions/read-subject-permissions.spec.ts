@@ -17,6 +17,6 @@ describe('readSubjectPermissions', () => {
 
     expect(query).toHaveBeenCalledTimes(1);
     expect(query.mock.calls[0]?.[1]).toContain(subjectId);
-    expect(query.mock.calls[0]?.[1]).toContain(cutoff);
+    expect(query.mock.calls[0]?.[1]).toContain(cutoff.toISOString());
   });
 });

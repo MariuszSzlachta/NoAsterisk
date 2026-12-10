@@ -6,6 +6,10 @@ jest.mock('@simplewebauthn/server', () => ({
 }));
 
 describe('WebauthnVerifierAdapter', () => {
+  beforeEach(() => {
+    jest.mocked(verifyAuthenticationResponse).mockClear();
+  });
+
   it('delegates verification to the maintained library with strict RP/origin/UV policy', async () => {
     jest.mocked(verifyAuthenticationResponse).mockResolvedValue({
       verified: true,

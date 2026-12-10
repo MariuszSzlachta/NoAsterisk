@@ -39,9 +39,11 @@ describe('prepareDataAccessPackage', () => {
       packageRevision: 4,
       packageDigest: 'digest',
       fingerprint,
+      generationVersion: command.expectedVersion,
       at: '2026-03-01T10:00:00.000Z',
       action: 'PreparePackage',
     });
+    const findRequest = jest.spyOn(getRequest, 'execute');
     const readSubject = { execute: jest.fn() };
 
     await expect(
@@ -53,7 +55,7 @@ describe('prepareDataAccessPackage', () => {
         protector,
       }),
     ).resolves.toEqual({ revision: 4, digest: 'digest' });
-    expect(getRequest.execute).not.toHaveBeenCalled();
+    expect(findRequest).not.toHaveBeenCalled();
     expect(readSubject.execute).not.toHaveBeenCalled();
   });
 });

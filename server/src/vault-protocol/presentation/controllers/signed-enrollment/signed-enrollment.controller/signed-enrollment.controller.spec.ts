@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import type { NextFunction, Request, Response } from 'express';
@@ -53,7 +54,9 @@ describe('signed enrollment HTTP contract with real handlers', () => {
         { provide: SIGNED_ENROLLMENT_REPOSITORY, useValue: repository },
       ],
     }).compile();
-    const app = module.createNestApplication<INestApplication<Server>>();
+    const app = module.createNestApplication<INestApplication<Server>>(
+      new ExpressAdapter(),
+    );
     // A synthetic trusted context isolates the HTTP/handler contract; JWT and throttling are separate release gates.
     app.use(
       (incoming: Request, _response: Response, next: NextFunction): void => {

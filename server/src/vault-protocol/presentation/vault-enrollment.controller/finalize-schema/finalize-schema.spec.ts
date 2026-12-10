@@ -6,7 +6,7 @@ describe('finalizeSchema', () => {
       finalizeSchema.safeParse({
         challenge: 'challenge',
         deviceId: 'device-1',
-        vaultId: '00000000-0000-0000-0000-000000000001',
+        vaultId: '00000000-0000-4000-8000-000000000001',
         keyId: 'key-1',
         deviceEnvelope: '{}',
         signingPublicKey: '{}',
