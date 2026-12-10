@@ -9,6 +9,7 @@ Planning describes future work or historical execution intent. It is not authori
 - [MVP release closure](./active/mvp-closure-plan.md) — ordered index of independently executable release sessions.
 - [Release gates by stage](./active/release-gates-by-stage.md) — current owner decision defining what blocks owner-only deployment, invited beta and production; controls older release sequencing statements.
 - [Release lifecycle: private test, invited beta and production](./active/release-lifecycle-beta.md) — owner decision and staged legal/access gates for the initial beta.
+- [Versioned terms, privacy notices and change notifications](./active/legal-document-publication.md) — publication, signup evidence, service notices and a separate terms-decision flow.
 - [GDPR right-of-access response and data copy](./active/gdpr-data-access-copy.md) — operator-assisted access requests, source coverage and beta verification.
 - [Vault sync snapshot retention](./active/vault-sync-snapshot-retention.md) — one current encrypted snapshot, trusted-device QR recovery and pending rollout checks.
 

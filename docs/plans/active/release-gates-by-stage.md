@@ -97,6 +97,9 @@ Before creating or inviting any external tester:
   beta limitations, issue reporting and access revocation.
 - Keep registration invite-only; ensure support and account/local-data deletion
   paths are usable.
+- Verify [versioned terms, privacy notices and change notifications](./legal-document-publication.md)
+  on the invited-beta build, including exact-edition display, recorded terms
+  acceptance and delivery on synthetic accounts.
 - Verify the [GDPR right-of-access workflow](./gdpr-data-access-copy.md),
   including a synthetic data copy and checks of logs, mail and retained copies.
 - Complete the independent security/code review, browser/WebAuthn/PRF matrix for

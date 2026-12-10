@@ -1,5 +1,8 @@
 # Session 09: Implement Privacy, Terms and Registration Consent
 
+> The [active legal-document implementation plan](../legal-document-publication.md)
+> defines the current publication, signup evidence and change notification flow.
+
 ## Objective
 
 Add the user-facing legal surfaces and auditable registration consent required before invited beta access, using the actual local-first/E2EE data flow rather than stale classic-SaaS claims. The owner-only private beta is separately scoped in the [release lifecycle decision](../release-lifecycle-beta.md) and does not require this session to be closed first. This session does not by itself authorize general production publication.
@@ -17,9 +20,9 @@ Legal claims are high-risk and time-sensitive. During implementation, verify app
 1. Trace and document the actual data inventory: account data, preferences, invite/admin data, opaque encrypted sync blob and revision metadata, local financial data, functional cookies/tokens and operational logs.
 2. Add public `/privacy` and `/terms` routes accessible without authentication.
 3. For invited beta, write concise, accurate beta terms/instructions requiring synthetic or non-identifying data and prohibiting real personal, banking and financial data. Explain beta limitations, actual data handling, issue reporting and account/local-data deletion. Production privacy/terms finalization is Session 10.
-4. Add required consent controls to registration with links to both documents. Do not use pre-checked consent.
-5. Persist consent timestamp and document/version identifiers on the server. Validate consent server-side; disabling only the button is insufficient.
-6. Add a migration for consent fields without rewriting prior migrations.
+4. Link both exact editions before signup. Require explicit terms acceptance and present the privacy notice as information.
+5. Validate applicable editions and terms acceptance on the server. Record the accepted terms edition separately from the notice presented.
+6. Preserve legacy fields and add forward migrations for version-linked events.
 7. Make account-deletion copy distinguish server deletion from remaining browser-local data and provide a deliberate local-clear action.
 8. Add an essential-storage notice only if required by the verified token/storage implementation and legal review. Do not label a purely informational notice as consent.
 9. Add i18n coverage and keyboard/screen-reader accessible error and link behavior.
@@ -40,8 +43,8 @@ Legal claims are high-risk and time-sensitive. During implementation, verify app
 
 ## Gates
 
-- Registration without required consent is rejected by both UI and API.
-- Consent version and timestamp persist in both in-memory and PostgreSQL modes.
+- Registration without explicit terms acceptance is rejected by both UI and API.
+- The accepted terms and presented notice are recorded against exact published editions.
 - The required invited-beta information and acceptance work unauthenticated and on mobile.
 - Account deletion messaging and local-clear behavior are tested.
 - The final copy reflects the Session 09A deletion contract and does not promise
@@ -61,5 +64,5 @@ git diff --check
 
 - Data inventory and authoritative sources consulted.
 - Final controller/contact/provider values.
-- Consent versioning and migration.
+- Document versioning, registration evidence and migration.
 - Accessibility/visual evidence and exact gate results.
