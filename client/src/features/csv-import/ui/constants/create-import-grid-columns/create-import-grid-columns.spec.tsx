@@ -1,28 +1,49 @@
 import { render } from '@testing-library/react';
+import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { createImportGridColumns } from './create-import-grid-columns';
+import type { TransactionRow } from '#features/csv-import/model/types';
+import { createImportGridColumns } from '#features/csv-import/ui/constants/create-import-grid-columns/create-import-grid-columns';
 
-const t = (key: string): string => key;
+const i18n = createInstance();
+await i18n.init({
+  lng: 'en',
+  resources: { en: { translation: {} } },
+});
 
 describe('createImportGridColumns', () => {
-  const columns = createImportGridColumns(t);
+  const columns = createImportGridColumns(i18n.getFixedT('en'));
   const amountCol = columns.find((c) => c.field === 'amount');
 
+  if (amountCol === undefined) {
+    throw new Error('amount column was not created');
+  }
+
+  const comparator = amountCol.comparator;
+  if (comparator === undefined) {
+    throw new Error('amount column has no comparator');
+  }
+
+  const row: TransactionRow = {
+    id: 'transaction-1',
+    date: '2026-01-01',
+    title: 'Test transaction',
+    amount: 0,
+    currency: 'PLN',
+    status: 'ok',
+  };
+
   describe('amount cellRenderer', () => {
-    const renderAmount = (value: unknown): string => {
-      const renderer = amountCol?.cellRenderer;
+    const renderAmount = (value: string | number | undefined): string => {
+      const renderer = amountCol.cellRenderer;
       if (!renderer) {
         throw new Error('amount column has no cellRenderer');
       }
+
       const { container } = render(
-        renderer({
-          value,
-          data: { amount: value } satisfies never,
-          rowIndex: 0,
-        }) satisfies React.ReactElement,
+        <>{renderer({ value, data: row, rowIndex: 0 })}</>,
       );
-      return container.textContent ?? '';
+      return container.textContent;
     };
 
     it('renders dash for NaN', () => {
@@ -56,26 +77,22 @@ describe('createImportGridColumns', () => {
   });
 
   describe('amount comparator', () => {
-    const comparator = amountCol?.comparator;
-
     it('exists on amount column', () => {
       expect(comparator).toBeDefined();
     });
 
     it('sorts numbers correctly', () => {
-      expect(comparator(100, 50, {} satisfies never, {} satisfies never)).toBeGreaterThan(0);
-      expect(comparator(-100, 50, {} satisfies never, {} satisfies never)).toBeLessThan(0);
-      expect(comparator(50, 50, {} satisfies never, {} satisfies never)).toBe(0);
+      expect(comparator(100, 50, row, row)).toBeGreaterThan(0);
+      expect(comparator(-100, 50, row, row)).toBeLessThan(0);
+      expect(comparator(50, 50, row, row)).toBe(0);
     });
 
     it('sorts NaN values to the end (before any real number)', () => {
       // NaN is "less than" any real number → sorts last in descending
-      expect(comparator(NaN, 100, {} satisfies never, {} satisfies never)).toBeLessThan(0);
-      expect(comparator(100, NaN, {} satisfies never, {} satisfies never)).toBeGreaterThan(
-        0,
-      );
+      expect(comparator(NaN, 100, row, row)).toBeLessThan(0);
+      expect(comparator(100, NaN, row, row)).toBeGreaterThan(0);
       // Two NaN are equal
-      expect(comparator(NaN, NaN, {} satisfies never, {} satisfies never)).toBe(0);
+      expect(comparator(NaN, NaN, row, row)).toBe(0);
     });
   });
 });

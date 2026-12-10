@@ -1,19 +1,36 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  useInviteCodesTab,
-  type UseInviteCodesTabResult,
-} from './useInviteCodesTab';
+import type { UseInviteCodesTabResult } from '#features/admin/ui/hooks/useInviteCodesTab/use-invite-codes-tab-result';
+import { useInviteCodesTab } from '#features/admin/ui/hooks/useInviteCodesTab/useInviteCodesTab';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
 const mockGenerate = vi
-  .fn()
+  .fn<
+    () => Promise<{
+      readonly code: string;
+      readonly id: string;
+      readonly expiresAt: undefined;
+    }>
+  >()
   .mockResolvedValue({ code: 'GEN-ABC', id: 'c1', expiresAt: undefined });
-const mockDeleteCode = vi.fn().mockResolvedValue({ id: 'c1', deleted: true });
+const mockDeleteCode = vi
+  .fn<() => Promise<{ readonly id: string; readonly deleted: boolean }>>()
+  .mockResolvedValue({ id: 'c1', deleted: true });
 
-const MOCK_CODES = [
+interface MockInviteCode {
+  readonly id: string;
+  readonly code: string;
+  readonly status: 'Available' | 'Used' | 'Expired';
+  readonly createdAt: string;
+  readonly expiresAt: string | null;
+  readonly usedBy: string | null;
+  readonly usedAt: string | null;
+}
+
+const MOCK_CODES: readonly MockInviteCode[] = [
   {
     id: 'c1',
     code: 'ABC-123',
@@ -68,9 +85,13 @@ vi.mock('#features/admin/api/useDeleteInviteCodeMutation', () => ({
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-const getLoaded = (result: UseInviteCodesTabResult) => {
-  if (result.status !== 'loaded')
+const getLoaded = (
+  result: UseInviteCodesTabResult,
+): Extract<UseInviteCodesTabResult, { readonly status: 'loaded' }> => {
+  if (result.status !== 'loaded') {
     throw new Error(`Expected loaded, got ${result.status}`);
+  }
+
   return result;
 };
 
@@ -86,10 +107,10 @@ describe('useInviteCodesTab', () => {
     const data = getLoaded(result.current);
 
     expect(data.codes).toHaveLength(3);
-    expect(data.codes[0].expiresAt).toBeUndefined();
-    expect(data.codes[0].usedBy).toBeUndefined();
-    expect(data.codes[1].expiresAt).toBe('2026-09-01');
-    expect(data.codes[1].usedBy).toBe('user@test.pl');
+    expect(getArrayEntry(data.codes, 0).expiresAt).toBeUndefined();
+    expect(getArrayEntry(data.codes, 0).usedBy).toBeUndefined();
+    expect(getArrayEntry(data.codes, 1).expiresAt).toBe('2026-09-01');
+    expect(getArrayEntry(data.codes, 1).usedBy).toBe('user@test.pl');
   });
 
   it('returns loaded status when data is available', () => {
@@ -128,7 +149,7 @@ describe('useInviteCodesTab', () => {
     act(() => {
       getLoaded(result.current).handleExpiryChange({
         target: { value: '2026-12-31' },
-      } satisfies React.ChangeEvent<HTMLInputElement>);
+      });
     });
     act(() => {
       getLoaded(result.current).handleGenerate();
@@ -142,6 +163,7 @@ describe('useInviteCodesTab', () => {
 
     await act(async () => {
       getLoaded(result.current).handleGenerate();
+      await Promise.resolve();
     });
 
     expect(getLoaded(result.current).generatedCode).toBe('GEN-ABC');
@@ -153,7 +175,7 @@ describe('useInviteCodesTab', () => {
     act(() => {
       getLoaded(result.current).handleExpiryChange({
         target: { value: '2026-10-15' },
-      } satisfies React.ChangeEvent<HTMLInputElement>);
+      });
     });
 
     expect(getLoaded(result.current).expiryDate).toBe('2026-10-15');
@@ -170,13 +192,14 @@ describe('useInviteCodesTab', () => {
   });
 
   it('copies generatedCode to clipboard', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn<() => void>().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
     const { result } = renderHook(() => useInviteCodesTab());
 
     await act(async () => {
       getLoaded(result.current).handleGenerate();
+      await Promise.resolve();
     });
     act(() => {
       getLoaded(result.current).handleCopy();
@@ -187,7 +210,7 @@ describe('useInviteCodesTab', () => {
 
   it('reports clipboard permission failures without an unhandled rejection', async () => {
     const writeText = vi
-      .fn()
+      .fn<Clipboard['writeText']>()
       .mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
     Object.assign(navigator, { clipboard: { writeText } });
 
@@ -195,6 +218,7 @@ describe('useInviteCodesTab', () => {
 
     await act(async () => {
       getLoaded(result.current).handleGenerate();
+      await Promise.resolve();
     });
     act(() => {
       getLoaded(result.current).handleCopy();

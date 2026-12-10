@@ -53,15 +53,15 @@ describe('vault checkpoint QR', () => {
   it('rejects unknown versions and fields, invalid hashes and oversized UTF-8 input', () => {
     expect(() =>
       parseVaultCheckpointQr(JSON.stringify({ ...request, version: 2 })),
-    ).toThrow();
+    ).toThrow('Invalid input');
     expect(() =>
       parseVaultCheckpointQr(JSON.stringify({ ...request, extra: true })),
-    ).toThrow();
+    ).toThrow('Unrecognized key');
     expect(() =>
       parseVaultCheckpointQr(
         JSON.stringify({ ...response, envelopeHash: `${'B'.repeat(43)}=` }),
       ),
-    ).toThrow();
+    ).toThrow('Invalid string');
     expect(() =>
       parseVaultCheckpointQr('é'.repeat(VAULT_CHECKPOINT_MAX_BYTES)),
     ).toThrow('too large');

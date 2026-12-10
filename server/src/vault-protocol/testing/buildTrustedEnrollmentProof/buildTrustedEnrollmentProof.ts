@@ -1,4 +1,5 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { parseJsonValue } from '@shared/application/parse-json-value';
 import { canonicalFixtureJson } from '@vault-protocol/testing/canonicalFixtureJson';
 import type { VaultSignatureFixture } from '@vault-protocol/testing/build-vault-signature-fixture/types';
 interface ProofContext {
@@ -14,13 +15,24 @@ export const buildTrustedEnrollmentProof = (
   fixture: VaultSignatureFixture,
 ): string => {
   const ephemeral = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-  const signingPublicKey: unknown = JSON.parse(fixture.devicePublicKey);
+  const signingPublicKey = parseJsonValue(fixture.devicePublicKey);
+  if (signingPublicKey === undefined) {
+    throw new Error('Public device key fixture must contain valid JSON');
+  }
+
+  const oldEphemeralPublicKey = parseJsonValue(
+    JSON.stringify(ephemeral.publicKey.export({ format: 'jwk' })),
+  );
+  if (oldEphemeralPublicKey === undefined) {
+    throw new Error('Ephemeral public key fixture must contain valid JSON');
+  }
+
   const unsigned = {
     ...context,
     formatVersion: 1,
     kind: 'budgetflow/trusted-device-qr',
     requestId: 'synthetic-request',
-    oldEphemeralPublicKey: ephemeral.publicKey.export({ format: 'jwk' }),
+    oldEphemeralPublicKey,
     signingPublicKey,
     nonce: Buffer.alloc(12, 1).toString('base64'),
     ciphertext: Buffer.alloc(32, 2).toString('base64'),

@@ -1,6 +1,6 @@
+import { anonymizeTitle } from '#features/csv-import/model/anonymization/pipeline/anonymize-title';
 import type { AnonymizationEntry } from '#features/csv-import/model/anonymization/types/anonymization-entry';
 import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
-import { anonymizeTitle } from '#features/csv-import/model/anonymization/pipeline/anonymize-title';
 
 export const processRows = (
   titles: readonly string[],

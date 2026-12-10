@@ -1,0 +1,1 @@
+export const MAX_TRANSACTION_AMOUNT = 99_999_999.99;

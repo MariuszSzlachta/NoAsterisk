@@ -14,9 +14,9 @@ export type UseInviteCodesTabResult =
       readonly isDeletePending: boolean;
       readonly deleteError: string | undefined;
       readonly handleGenerate: () => void;
-      readonly handleExpiryChange: (
-        event: React.ChangeEvent<HTMLInputElement>,
-      ) => void;
+      readonly handleExpiryChange: (event: {
+        readonly target: { readonly value: string };
+      }) => void;
       readonly handleCopy: () => void;
       readonly handleDelete: (codeId: string) => void;
     };

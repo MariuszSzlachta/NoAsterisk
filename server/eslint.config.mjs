@@ -3,12 +3,18 @@ import eslint from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-
-const isStrict = process.env.ESLINT_STRICT === 'true';
+import {
+  policyRules,
+  policyPlugin,
+} from '../scripts/quality/lint/eslint-policy.mjs';
 
 export default tseslint.config(
   {
-    ignores: ['eslint.config.mjs', 'dist/**'],
+    ignores: ['eslint.config.mjs', 'dist/**', 'coverage/**'],
+    linterOptions: {
+      noInlineConfig: true,
+      reportUnusedDisableDirectives: 'error',
+    },
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -30,7 +36,10 @@ export default tseslint.config(
   // Production source rules
   {
     files: ['src/**/*.ts'],
+    plugins: { budget: policyPlugin },
     rules: {
+      ...policyRules,
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
       // --- Type safety: always error ---
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unsafe-assignment': 'error',
@@ -62,30 +71,25 @@ export default tseslint.config(
       // --- NestJS modules/controllers are decorated classes ---
       '@typescript-eslint/no-extraneous-class': 'off',
 
-      // --- Strict-only (error in CI/pre-commit, relaxed in dev) ---
-      'no-console': isStrict ? 'error' : 'off',
-      '@typescript-eslint/no-unused-vars': isStrict
-        ? ['error', { argsIgnorePattern: '^_' }]
-        : ['warn', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-floating-promises': isStrict ? 'error' : 'warn',
+      // Development, CI and pre-commit enforce the same policy.
+      'no-console': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_' },
+      ],
+      '@typescript-eslint/no-floating-promises': 'error',
 
       // --- Prettier ---
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
     },
   },
-  // Test files — relax rules that conflict with jest mocking patterns
+  // Jest method spies intentionally use unbound references. Safety rules still apply.
   {
     files: ['**/*.spec.ts', '**/*.e2e-spec.ts', '**/test/**/*.ts'],
+    plugins: { budget: policyPlugin },
     rules: {
       '@typescript-eslint/unbound-method': 'off',
-      '@typescript-eslint/no-unsafe-member-access': 'off',
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/no-unsafe-call': 'off',
-      '@typescript-eslint/no-unsafe-argument': 'off',
-      '@typescript-eslint/no-unsafe-return': 'off',
-      '@typescript-eslint/no-non-null-assertion': 'off',
-      '@typescript-eslint/no-floating-promises': 'off',
-      'no-param-reassign': 'off',
+      ...policyRules,
     },
   },
   // Database seed/migration entry points are intentional CLI processes.

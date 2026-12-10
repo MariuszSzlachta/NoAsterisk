@@ -15,7 +15,7 @@ describe('parseSignedTrustedResponse', () => {
           ...fixture.response,
           delegationSignature: `${'a'.repeat(127)}\n`,
         }),
-      ).toThrow();
+      ).toThrow('Invalid trusted-device response');
       for (const value of [
         fixture.response.transferResponse,
         { ...fixture.response, vmk: 'secret' },
@@ -30,7 +30,9 @@ describe('parseSignedTrustedResponse', () => {
           },
         },
       ]) {
-        expect(() => parseSignedTrustedResponse(value)).toThrow();
+        expect(() => parseSignedTrustedResponse(value)).toThrow(
+          'Invalid trusted-device response',
+        );
       }
     } finally {
       fixture.vmk.fill(0);

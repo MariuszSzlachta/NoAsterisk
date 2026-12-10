@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { isDuplicateClosure } from '#features/budgets/model/is-duplicate-closure';
 import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
 
-import { isDuplicateClosure } from '#features/budgets/model/is-duplicate-closure';
-
-const buildHistory = (overrides?: Partial<PeriodHistoryRecord>): PeriodHistoryRecord => ({
+const buildHistory = (
+  overrides?: Partial<PeriodHistoryRecord>,
+): PeriodHistoryRecord => ({
   id: 'ph-1',
   budgetId: 'budget-1',
   periodFrom: '2026-06-01',

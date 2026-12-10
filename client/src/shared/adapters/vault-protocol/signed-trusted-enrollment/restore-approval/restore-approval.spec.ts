@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing-key';
 import { restoreSignedTrustedApproval } from '#shared/adapters/vault-protocol/signed-trusted-enrollment/restore-approval';
 import { createSignedTrustedFixture } from '#shared/adapters/vault-protocol/signed-trusted-enrollment/testing/create-signed-trusted-fixture';
+import type { TrustedDeviceResponse } from '#shared/adapters/vault-protocol/trusted-device-enrollment';
 
 describe('restoreSignedTrustedApproval', () => {
   it('restores the VMK only through both real delegation and encrypted-transfer proofs', async () => {
@@ -42,7 +43,7 @@ describe('restoreSignedTrustedApproval', () => {
             fixture.privateKey,
             fixture.approvingPublicKey,
           ),
-        ).rejects.toThrow();
+        ).rejects.toThrow('Trusted-device delegation signature failed');
       }
     } finally {
       fixture.vmk.fill(0);
@@ -63,14 +64,27 @@ describe('restoreSignedTrustedApproval', () => {
           fixture.privateKey,
           otherPublicKey,
         ),
-      ).rejects.toThrow();
-      for (const transferResponse of [
-        { ...fixture.response.transferResponse, newDeviceId: 'other' },
+      ).rejects.toThrow('Trusted-device delegation signature failed');
+      const tamperingCases: ReadonlyArray<{
+        readonly transferResponse: TrustedDeviceResponse;
+        readonly message: string;
+      }> = [
         {
-          ...fixture.response.transferResponse,
-          ciphertext: `${fixture.response.transferResponse.ciphertext.slice(0, -2)}AA`,
+          transferResponse: {
+            ...fixture.response.transferResponse,
+            newDeviceId: 'other',
+          },
+          message: 'Trusted-device response context mismatch',
         },
-      ]) {
+        {
+          transferResponse: {
+            ...fixture.response.transferResponse,
+            ciphertext: `${fixture.response.transferResponse.ciphertext.slice(0, -2)}AA`,
+          },
+          message: 'Trusted-device response signature failed',
+        },
+      ];
+      for (const { transferResponse, message } of tamperingCases) {
         await expect(
           restoreSignedTrustedApproval(
             { ...fixture.response, transferResponse },
@@ -78,7 +92,7 @@ describe('restoreSignedTrustedApproval', () => {
             fixture.privateKey,
             fixture.approvingPublicKey,
           ),
-        ).rejects.toThrow();
+        ).rejects.toThrow(message);
       }
     } finally {
       fixture.vmk.fill(0);
@@ -101,7 +115,7 @@ describe('restoreSignedTrustedApproval', () => {
           fixture.privateKey,
           fixture.approvingPublicKey,
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Trusted-device response intent mismatch');
     } finally {
       fixture.vmk.fill(0);
     }

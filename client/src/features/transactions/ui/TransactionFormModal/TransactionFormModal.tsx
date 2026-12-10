@@ -2,13 +2,15 @@
 // Transactions Feature — TransactionFormModal Component
 // ═══════════════════════════════════════════════════════════════════
 
+import { useCallback, type ChangeEvent, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CATEGORY_SELECT_OPTIONS } from '#model/category';
+import type { RuleRecord } from '#model/rules/rule-record';
 import { X } from 'lucide-react';
 
 import { TRANSACTION_TYPE_OPTIONS } from '#features/transactions/ui/constants/transactionTypeOptions';
 import { useTransactionForm } from '#features/transactions/ui/hooks/useTransactionForm';
 import { useTransactionTypeActions } from '#features/transactions/ui/hooks/useTransactionTypeActions';
-import { CATEGORY_SELECT_OPTIONS } from '#model/category';
 import { useLayeredOverlayDismiss } from '#shared/hooks';
 import { Button } from '#shared/ui/Button';
 import { DatePicker } from '#shared/ui/DatePicker';
@@ -22,6 +24,7 @@ import { Select } from '#shared/ui/Select';
 interface TransactionFormModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
+  readonly rules: ReadonlyArray<RuleRecord>;
 }
 
 // ─── Component ───────────────────────────────────────────────────
@@ -29,6 +32,7 @@ interface TransactionFormModalProps {
 export const TransactionFormModal = ({
   isOpen,
   onClose,
+  rules,
 }: TransactionFormModalProps): React.JSX.Element | null => {
   const { t } = useTranslation();
   const {
@@ -37,9 +41,42 @@ export const TransactionFormModal = ({
     handleBackdropClick,
     handleClose,
   } = useLayeredOverlayDismiss(onClose);
-  const { formValues, errors, handleChange, handleSubmit } =
-    useTransactionForm(handleClose);
+  const { formValues, errors, handleChange, handleSubmit } = useTransactionForm(
+    handleClose,
+    rules,
+  );
   const { createTypeChangeHandler } = useTransactionTypeActions(handleChange);
+  const handleFormSubmit = useCallback(
+    (event: SyntheticEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      handleSubmit();
+    },
+    [handleSubmit],
+  );
+  const handleTitleChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      handleChange('title', event.target.value);
+    },
+    [handleChange],
+  );
+  const handleAmountChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      handleChange('amount', event.target.value);
+    },
+    [handleChange],
+  );
+  const handleDateChange = useCallback(
+    (value: string): void => {
+      handleChange('date', value);
+    },
+    [handleChange],
+  );
+  const handleCategoryChange = useCallback(
+    (value: string): void => {
+      handleChange('categoryId', value);
+    },
+    [handleChange],
+  );
 
   if (!isOpen) {
     return null;
@@ -83,17 +120,14 @@ export const TransactionFormModal = ({
 
         {/* Form */}
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit();
-          }}
+          onSubmit={handleFormSubmit}
           className="flex flex-col gap-4 [&_label]:text-sm"
         >
           {/* Title */}
           <Input
             label={t('transactions.form.titleLabel')}
             value={formValues.title}
-            onChange={(e) => handleChange('title', e.target.value)}
+            onChange={handleTitleChange}
             placeholder={t('transactions.form.titlePlaceholder')}
             error={errors.title}
           />
@@ -103,7 +137,7 @@ export const TransactionFormModal = ({
             label={t('transactions.form.amountLabel')}
             type="number"
             value={formValues.amount}
-            onChange={(e) => handleChange('amount', e.target.value)}
+            onChange={handleAmountChange}
             placeholder={t('transactions.form.amountPlaceholder')}
             error={errors.amount}
             step="0.01"
@@ -114,7 +148,7 @@ export const TransactionFormModal = ({
           <DatePicker
             label={t('transactions.form.dateLabel')}
             value={formValues.date}
-            onChange={(value) => handleChange('date', value)}
+            onChange={handleDateChange}
             error={errors.date}
             open={isDatePickerOpen}
             onOpenChange={setDatePickerOpen}
@@ -161,7 +195,7 @@ export const TransactionFormModal = ({
               id="transaction-category"
               options={CATEGORY_SELECT_OPTIONS}
               value={formValues.categoryId}
-              onChange={(value) => handleChange('categoryId', value)}
+              onChange={handleCategoryChange}
               placeholder={t('transactions.form.categoryPlaceholder')}
             />
           </div>

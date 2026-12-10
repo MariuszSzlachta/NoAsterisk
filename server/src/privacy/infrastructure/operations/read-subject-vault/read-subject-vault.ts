@@ -1,5 +1,5 @@
 import { and, asc, eq, lte } from 'drizzle-orm';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   vaultDevices,
   vaultKeysets,
@@ -71,5 +71,6 @@ export const readSubjectVault = async (
   if (snapshots.length + rotations.length + operations.length === 0) {
     return [];
   }
+
   return [{ snapshots, rotations, operations }];
 };

@@ -2,27 +2,56 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRulesStore } from '#features/admin-rules/store/useRulesStore';
-
 import { useApplyRules } from '#features/admin-rules/ui/hooks/useApplyRules';
 
 // ─── Mock Transactions Store ─────────────────────────────────────
 
 const mockTransactions = [
-  { id: 'tx-1', description: 'BIEDRONKA KRAKOWSKA', categoryId: undefined },
-  { id: 'tx-2', description: 'UBER TRIP WARSAW', categoryId: undefined },
-  { id: 'tx-3', description: 'NETFLIX SUBSCRIPTION', categoryId: undefined },
-  { id: 'tx-4', description: 'ALREADY CATEGORIZED', categoryId: 'cat-existing' },
+  {
+    id: 'tx-1',
+    date: '2026-01-01',
+    description: 'BIEDRONKA KRAKOWSKA',
+    amount: -1,
+    currency: 'PLN',
+    contentHash: 'a',
+    batchId: 'batch-1',
+    importedAt: '2026-01-01',
+  },
+  {
+    id: 'tx-2',
+    date: '2026-01-02',
+    description: 'UBER TRIP WARSAW',
+    amount: -1,
+    currency: 'PLN',
+    contentHash: 'b',
+    batchId: 'batch-1',
+    importedAt: '2026-01-02',
+  },
+  {
+    id: 'tx-3',
+    date: '2026-01-03',
+    description: 'NETFLIX SUBSCRIPTION',
+    amount: -1,
+    currency: 'PLN',
+    contentHash: 'c',
+    batchId: 'batch-1',
+    importedAt: '2026-01-03',
+  },
+  {
+    id: 'tx-4',
+    date: '2026-01-04',
+    description: 'ALREADY CATEGORIZED',
+    amount: -1,
+    currency: 'PLN',
+    contentHash: 'd',
+    batchId: 'batch-1',
+    importedAt: '2026-01-04',
+    categoryId: 'cat-existing',
+  },
 ];
 
-const mockBulkUpdateCategory = vi.fn();
-
-vi.mock('#model/transaction', () => ({
-  useTransactionsStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({
-      transactions: mockTransactions,
-      bulkUpdateCategory: mockBulkUpdateCategory,
-    }),
-}));
+const mockBulkUpdateCategory =
+  vi.fn<(ids: ReadonlyArray<string>, categoryId: string) => void>();
 
 // ─── Integration Tests ───────────────────────────────────────────
 
@@ -58,7 +87,9 @@ describe('useApplyRules — integration with real rules store', () => {
       });
     });
 
-    const { result } = renderHook(() => useApplyRules());
+    const { result } = renderHook(() =>
+      useApplyRules(mockTransactions, mockBulkUpdateCategory),
+    );
 
     // Act: apply rules
     act(() => {
@@ -67,8 +98,14 @@ describe('useApplyRules — integration with real rules store', () => {
 
     // Assert: bulkUpdateCategory called for each category group
     expect(mockBulkUpdateCategory).toHaveBeenCalledTimes(2);
-    expect(mockBulkUpdateCategory).toHaveBeenCalledWith(['tx-1'], 'cat-groceries');
-    expect(mockBulkUpdateCategory).toHaveBeenCalledWith(['tx-2'], 'cat-transport');
+    expect(mockBulkUpdateCategory).toHaveBeenCalledWith(
+      ['tx-1'],
+      'cat-groceries',
+    );
+    expect(mockBulkUpdateCategory).toHaveBeenCalledWith(
+      ['tx-2'],
+      'cat-transport',
+    );
 
     // Assert: result reflects categorized count
     expect(result.current.lastResult).toEqual({
@@ -93,7 +130,9 @@ describe('useApplyRules — integration with real rules store', () => {
       });
     });
 
-    const { result } = renderHook(() => useApplyRules());
+    const { result } = renderHook(() =>
+      useApplyRules(mockTransactions, mockBulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleApplyRules();
@@ -107,7 +146,9 @@ describe('useApplyRules — integration with real rules store', () => {
   });
 
   it('does nothing when no rules exist', () => {
-    const { result } = renderHook(() => useApplyRules());
+    const { result } = renderHook(() =>
+      useApplyRules(mockTransactions, mockBulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleApplyRules();
@@ -144,7 +185,9 @@ describe('useApplyRules — integration with real rules store', () => {
       });
     });
 
-    const { result } = renderHook(() => useApplyRules());
+    const { result } = renderHook(() =>
+      useApplyRules(mockTransactions, mockBulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleApplyRules();
@@ -182,14 +225,19 @@ describe('useApplyRules — integration with real rules store', () => {
       });
     });
 
-    const { result } = renderHook(() => useApplyRules());
+    const { result } = renderHook(() =>
+      useApplyRules(mockTransactions, mockBulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleApplyRules();
     });
 
     // Only cat-groceries (high priority) should win for tx-1
-    expect(mockBulkUpdateCategory).toHaveBeenCalledWith(['tx-1'], 'cat-groceries');
+    expect(mockBulkUpdateCategory).toHaveBeenCalledWith(
+      ['tx-1'],
+      'cat-groceries',
+    );
     expect(mockBulkUpdateCategory).not.toHaveBeenCalledWith(
       expect.anything(),
       'cat-other',

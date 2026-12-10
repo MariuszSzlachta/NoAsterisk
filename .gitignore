@@ -18,6 +18,7 @@ storybook-static/
 /ai/
 temp/
 graphify-out/
+.codex/
 
 # Generated test and browser outputs
 coverage/

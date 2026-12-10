@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateBarePl } from './validate-bare-pl';
+import { validateBarePl } from '#features/csv-import/model/anonymization/detectors/iban-detector/validate-bare-pl/validate-bare-pl';
 
 describe('validateBarePl', () => {
   describe('valid bare Polish accounts', () => {

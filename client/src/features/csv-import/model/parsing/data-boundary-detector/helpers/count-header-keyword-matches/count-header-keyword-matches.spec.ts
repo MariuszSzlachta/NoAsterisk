@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countHeaderKeywordMatches } from './count-header-keyword-matches';
+import { countHeaderKeywordMatches } from '#features/csv-import/model/parsing/data-boundary-detector/helpers/count-header-keyword-matches';
 
 describe('countHeaderKeywordMatches', () => {
   it('matches Vietnamese statement headers', () => {

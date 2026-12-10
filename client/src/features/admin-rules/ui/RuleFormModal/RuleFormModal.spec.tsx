@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RuleFormModal } from './RuleFormModal';
+import { RuleFormModal } from '#features/admin-rules/ui/RuleFormModal/RuleFormModal';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -16,9 +16,9 @@ vi.mock('#model/category', () => ({
   ],
 }));
 
-const mockHandleFieldChange = vi.fn();
-const mockHandleSubmit = vi.fn();
-const mockHandleCancel = vi.fn();
+const mockHandleFieldChange = vi.fn<() => void>();
+const mockHandleSubmit = vi.fn<() => void>();
+const mockHandleCancel = vi.fn<() => void>();
 
 vi.mock('#features/admin-rules/ui/hooks/useRuleForm', () => ({
   useRuleForm: () => ({
@@ -41,7 +41,7 @@ vi.mock('#features/admin-rules/ui/hooks/useRuleForm', () => ({
 describe('RuleFormModal', () => {
   const defaultProps = {
     isOpen: true,
-    onClose: vi.fn(),
+    onClose: vi.fn<() => void>(),
   };
 
   beforeEach(() => {

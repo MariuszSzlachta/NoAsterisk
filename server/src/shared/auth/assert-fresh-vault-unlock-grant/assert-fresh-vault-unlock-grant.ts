@@ -7,6 +7,10 @@ export const assertFreshVaultUnlockGrant = (
   now = Date.now(),
 ): void => {
   assertFreshInteractiveAuth(user, now);
-  if (user.vaultUnlockGrant === undefined || user.vaultUnlockGrant.length === 0)
+  if (
+    user.vaultUnlockGrant === undefined ||
+    user.vaultUnlockGrant.length === 0
+  ) {
     throw new StepUpRequiredException();
+  }
 };

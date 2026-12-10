@@ -40,8 +40,10 @@ export const useRotationRecoveryConfirmation =
     }, []);
 
     const confirmRecoveryCode = (code: string): Promise<boolean> => {
-      if (!encryptedPersistence.isUnlocked() || pending.current !== undefined)
+      if (!encryptedPersistence.isUnlocked() || pending.current !== undefined) {
         return Promise.resolve(false);
+      }
+
       setRecoveryCode(code);
       setConfirmation('');
       return new Promise<boolean>((resolve) => {
@@ -50,7 +52,10 @@ export const useRotationRecoveryConfirmation =
     };
 
     const handleConfirm = (): void => {
-      if (recoveryCode === undefined || confirmation !== recoveryCode) return;
+      if (recoveryCode === undefined || confirmation !== recoveryCode) {
+        return;
+      }
+
       const resolve = pending.current;
       pending.current = undefined;
       setRecoveryCode(undefined);
@@ -59,7 +64,10 @@ export const useRotationRecoveryConfirmation =
     };
 
     const handleDownload = (): void => {
-      if (recoveryCode === undefined) return;
+      if (recoveryCode === undefined) {
+        return;
+      }
+
       const url = URL.createObjectURL(
         new Blob([recoveryCode], {
           type: 'text/plain;charset=utf-8',
@@ -84,8 +92,9 @@ export const useRotationRecoveryConfirmation =
           ? t('settings.vault.rotationBackupMismatch')
           : undefined,
       confirmRecoveryCode,
-      handleConfirmationChange: (event): void =>
-        setConfirmation(event.target.value),
+      handleConfirmationChange: (event): void => {
+        setConfirmation(event.target.value);
+      },
       handleConfirm,
       handleCancel,
       handleDownload,

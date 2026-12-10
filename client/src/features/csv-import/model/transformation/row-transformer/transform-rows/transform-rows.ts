@@ -24,7 +24,7 @@ import type { TransactionRow } from '#features/csv-import/model/transformation/t
 export const transformRows = (
   rows: readonly CsvRow[],
   mapping: ColumnMapping,
-): TransactionRow[] => {
+): readonly TransactionRow[] => {
   const fieldToColumns = buildFieldToColumns(mapping);
 
   const dateCols = fieldToColumns.date;
@@ -42,6 +42,7 @@ export const transformRows = (
   if (dateCol === undefined) {
     throw new Error(ERROR_MESSAGE_REQUIRED_FIELDS);
   }
+
   const currencyCol = firstCol(fieldToColumns, 'currency');
   const balanceCol = firstCol(fieldToColumns, 'balance');
   const categoryCol = firstCol(fieldToColumns, 'category');
@@ -59,38 +60,40 @@ export const transformRows = (
   const amountLocale = detectAmountLocale(amountSamples);
 
   return rows.map((row) => {
-    const reasons: string[] = [];
-    let status: RowStatus = 'ok';
-
-    const amount = resolveAmount(row, amountCol, debitCol, creditCol, amountLocale);
-    if (amount === null) {
-      status = 'error';
-      reasons.push(ERROR_MESSAGE_INVALID_AMOUNT);
-    }
-
+    const amount = resolveAmount(
+      row,
+      amountCol,
+      debitCol,
+      creditCol,
+      amountLocale,
+    );
     const rawDate = row[dateCol] ?? '';
     const parsedDate = dateFormat
       ? parseDate(rawDate, dateFormat)
       : parseDateFlexible(rawDate);
 
-    if (!parsedDate && rawDate) {
-      if (status === 'ok') {
-        status = 'warning';
-      }
-      reasons.push(ERROR_MESSAGE_UNPARSEABLE_DATE);
-    }
-    if (parsedDate && !isDateInRange(parsedDate)) {
-      if (status === 'ok') {
-        status = 'warning';
-      }
-      reasons.push(ERROR_MESSAGE_DATE_OUT_OF_RANGE);
-    }
+    const hasUnparseableDate = !parsedDate && Boolean(rawDate);
+    const hasOutOfRangeDate = parsedDate !== null && !isDateInRange(parsedDate);
 
     const title = mergeColumns(row, titleCols);
-    if (!title) {
-      status = 'error';
-      reasons.push(ERROR_MESSAGE_EMPTY_TITLE);
-    }
+    const hasEmptyTitle = !title;
+    const status: RowStatus = (() => {
+      if (amount === null || hasEmptyTitle) {
+        return 'error';
+      }
+
+      if (hasUnparseableDate || hasOutOfRangeDate) {
+        return 'warning';
+      }
+
+      return 'ok';
+    })();
+    const reasons: readonly string[] = [
+      ...(amount === null ? [ERROR_MESSAGE_INVALID_AMOUNT] : []),
+      ...(hasUnparseableDate ? [ERROR_MESSAGE_UNPARSEABLE_DATE] : []),
+      ...(hasOutOfRangeDate ? [ERROR_MESSAGE_DATE_OUT_OF_RANGE] : []),
+      ...(hasEmptyTitle ? [ERROR_MESSAGE_EMPTY_TITLE] : []),
+    ];
 
     const source = sourceCols
       ? mergeColumns(row, sourceCols) || undefined
@@ -110,7 +113,9 @@ export const transformRows = (
       date: parsedDate ?? rawDate,
       title,
       amount: amount ?? NaN,
-      currency: currencyCol ? (row[currencyCol] ?? DEFAULT_CURRENCY) : DEFAULT_CURRENCY,
+      currency: currencyCol
+        ? (row[currencyCol] ?? DEFAULT_CURRENCY)
+        : DEFAULT_CURRENCY,
       balance: balanceCol
         ? (parseAmount(row[balanceCol] ?? '', amountLocale) ?? undefined)
         : undefined,
@@ -120,7 +125,8 @@ export const transformRows = (
       counterpart,
       reference,
       status,
-      statusReason: reasons.length > 0 ? reasons.join(STATUS_REASON_SEPARATOR) : undefined,
+      statusReason:
+        reasons.length > 0 ? reasons.join(STATUS_REASON_SEPARATOR) : undefined,
     };
   });
 };

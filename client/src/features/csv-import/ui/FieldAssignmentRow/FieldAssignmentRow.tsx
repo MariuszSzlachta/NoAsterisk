@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+import { useFieldAssignmentRow } from '#features/csv-import/ui/FieldAssignmentRow/useFieldAssignmentRow';
 import { Badge } from '#shared/ui/Badge';
 import { Select, type SelectOption } from '#shared/ui/Select';
-
-import { useFieldAssignmentRow } from '#features/csv-import/ui/FieldAssignmentRow/useFieldAssignmentRow';
 
 interface FieldAssignmentRowProps {
   readonly header: string;
@@ -32,12 +31,10 @@ export const FieldAssignmentRow = ({
   return (
     <div
       className={`flex items-center gap-4 rounded-lg border border-border px-4 py-4 ${
-        isMerged
-          ? 'border-l-2 border-l-primary bg-surface-2'
-          : isMapped
-            ? 'border-l-2 border-l-income bg-surface-2'
-            : 'bg-surface-2'
-      }`}
+        isMerged ? 'border-l-2 border-l-primary' : ''
+      } ${
+        !isMerged && isMapped ? 'border-l-2 border-l-income' : ''
+      } bg-surface-2`}
     >
       {/* Column name */}
       <div className="w-44 shrink-0">

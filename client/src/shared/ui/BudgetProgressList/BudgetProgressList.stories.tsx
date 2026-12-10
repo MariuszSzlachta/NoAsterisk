@@ -1,7 +1,62 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { BudgetProgressList } from '#shared/ui/BudgetProgressList';
+import type { BudgetProgressItem } from '#shared/ui/BudgetProgressList/types';
 import { Card, CardHeader } from '#shared/ui/Card';
+
+const MIXED_STATUS_ITEMS: readonly BudgetProgressItem[] = [
+  {
+    label: 'Zakupy spożywcze',
+    spent: 1820,
+    limit: 2000,
+    color: 'var(--cat-groceries)',
+  },
+  {
+    label: 'Transport',
+    spent: 1140,
+    limit: 1200,
+    color: 'var(--cat-transport)',
+  },
+  {
+    label: 'Jedzenie na mieście',
+    spent: 680,
+    limit: 600,
+    color: 'var(--cat-dining)',
+  },
+  {
+    label: 'Rozrywka',
+    spent: 600,
+    limit: 800,
+    color: 'var(--cat-entertainment)',
+  },
+  {
+    label: 'Subskrypcje',
+    spent: 540,
+    limit: 600,
+    color: 'var(--cat-subscriptions)',
+  },
+];
+
+const ALL_UNDER_BUDGET_ITEMS: readonly BudgetProgressItem[] = [
+  {
+    label: 'Zakupy spożywcze',
+    spent: 800,
+    limit: 2000,
+    color: 'var(--cat-groceries)',
+  },
+  {
+    label: 'Transport',
+    spent: 400,
+    limit: 1200,
+    color: 'var(--cat-transport)',
+  },
+  {
+    label: 'Rozrywka',
+    spent: 200,
+    limit: 800,
+    color: 'var(--cat-entertainment)',
+  },
+];
 
 const meta: Meta<typeof BudgetProgressList> = {
   title: 'shared/ui/BudgetProgressList',
@@ -27,40 +82,7 @@ export const Showcase: Story = {
               </span>
             }
           />
-          <BudgetProgressList
-            items={[
-              {
-                label: 'Zakupy spożywcze',
-                spent: 1820,
-                limit: 2000,
-                color: 'var(--cat-groceries)',
-              },
-              {
-                label: 'Transport',
-                spent: 1140,
-                limit: 1200,
-                color: 'var(--cat-transport)',
-              },
-              {
-                label: 'Jedzenie na mieście',
-                spent: 680,
-                limit: 600,
-                color: 'var(--cat-dining)',
-              },
-              {
-                label: 'Rozrywka',
-                spent: 600,
-                limit: 800,
-                color: 'var(--cat-entertainment)',
-              },
-              {
-                label: 'Subskrypcje',
-                spent: 540,
-                limit: 600,
-                color: 'var(--cat-subscriptions)',
-              },
-            ]}
-          />
+          <BudgetProgressList items={MIXED_STATUS_ITEMS} />
         </Card>
       </section>
 
@@ -70,28 +92,7 @@ export const Showcase: Story = {
         </h3>
         <Card className="w-[600px]">
           <CardHeader title="Budżety" subtitle="Wszystko w normie" />
-          <BudgetProgressList
-            items={[
-              {
-                label: 'Zakupy spożywcze',
-                spent: 800,
-                limit: 2000,
-                color: 'var(--cat-groceries)',
-              },
-              {
-                label: 'Transport',
-                spent: 400,
-                limit: 1200,
-                color: 'var(--cat-transport)',
-              },
-              {
-                label: 'Rozrywka',
-                spent: 200,
-                limit: 800,
-                color: 'var(--cat-entertainment)',
-              },
-            ]}
-          />
+          <BudgetProgressList items={ALL_UNDER_BUDGET_ITEMS} />
         </Card>
       </section>
     </div>

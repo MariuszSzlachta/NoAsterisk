@@ -2,17 +2,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { AnalyticsFilters } from '#features/analytics/model/types';
 import { useAnalyticsFiltersStore } from '#features/analytics/store/useAnalyticsFiltersStore';
+import { useAnalyticsFilters } from '#features/analytics/ui/hooks/useAnalyticsFilters/useAnalyticsFilters';
 
-import { useAnalyticsFilters } from './useAnalyticsFilters';
-
-const defaultFilters = {
-  metrics: ['expenses'] as const,
-  period: '6m' as const,
-  chartType: 'line' as const,
-  granularity: 'monthly' as const,
+const defaultFilters: AnalyticsFilters = {
+  metrics: ['expenses'],
+  period: '6m',
+  chartType: 'line',
+  granularity: 'monthly',
 };
-
 describe('useAnalyticsFilters', () => {
   beforeEach(() => {
     useAnalyticsFiltersStore.setState({
@@ -21,8 +20,12 @@ describe('useAnalyticsFilters', () => {
   });
 
   it('bootstraps metrics from the URL while retaining the other stored filters', async () => {
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <MemoryRouter initialEntries={['/?metric=income,savings']}>
+    const wrapper = ({
+      children,
+    }: {
+      readonly children: React.ReactNode;
+    }): React.JSX.Element => (
+      <MemoryRouter initialEntries={Array.of('/?metric=income,savings')}>
         {children}
       </MemoryRouter>
     );

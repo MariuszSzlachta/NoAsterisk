@@ -14,7 +14,9 @@ export const readRecoveryUpgradeBootstrap = async (
     bootstrap.vaultId !== context.vaultId ||
     bootstrap.keyId !== context.keyId ||
     bootstrap.deviceId !== context.deviceId
-  )
+  ) {
     throw new Error('Recovery upgrade unavailable');
+  }
+
   return bootstrap;
 };

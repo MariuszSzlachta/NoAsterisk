@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BudgetTransactionInput } from '#features/budgets/model/types/budget-transaction-input';
-
 import { mapToTransactionVM } from '#features/budgets/model/map-to-transaction-vm';
+import type { BudgetTransactionInput } from '#features/budgets/model/types/budget-transaction-input';
 
 describe('mapToTransactionVM', () => {
   it('maps all fields from input to VM', () => {

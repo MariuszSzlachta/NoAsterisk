@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router-dom';
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { DollarSign, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 
 import { KpiCard } from '#shared/ui/KpiCard/KpiCard';
@@ -8,11 +8,11 @@ const meta: Meta<typeof KpiCard> = {
   title: 'shared/ui/KpiCard',
   component: KpiCard,
   decorators: [
-    (Story) => (
+    ((Story): React.JSX.Element => (
       <MemoryRouter>
         <Story />
       </MemoryRouter>
-    ),
+    )) satisfies Decorator<typeof KpiCard>,
   ],
 };
 

@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AdminUserViewModel } from '#features/admin';
-
-import { UserRow } from './UserRow';
+import { UserRow } from '#features/admin/ui/UserRow/UserRow';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -11,8 +10,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const mockHandleBlock = vi.fn();
-const mockHandleDelete = vi.fn();
+const mockHandleBlock = vi.fn<() => void>();
+const mockHandleDelete = vi.fn<() => void>();
 
 vi.mock('#features/admin/ui/hooks/useUserRowActions', () => ({
   useUserRowActions: () => ({
@@ -23,7 +22,9 @@ vi.mock('#features/admin/ui/hooks/useUserRowActions', () => ({
 
 // ─── Test Builder ────────────────────────────────────────────────
 
-const buildUser = (overrides: Partial<AdminUserViewModel> = {}): AdminUserViewModel => ({
+const buildUser = (
+  overrides: Partial<AdminUserViewModel> = {},
+): AdminUserViewModel => ({
   id: 'u-1',
   email: 'test@budget.pl',
   role: 'Member',
@@ -36,7 +37,11 @@ const renderRow = (user: AdminUserViewModel): ReturnType<typeof render> =>
   render(
     <table>
       <tbody>
-        <UserRow user={user} onBlock={vi.fn()} onDelete={vi.fn()} />
+        <UserRow
+          user={user}
+          onBlock={vi.fn<() => void>()}
+          onDelete={vi.fn<() => void>()}
+        />
       </tbody>
     </table>,
   );
@@ -77,19 +82,25 @@ describe('UserRow', () => {
   it('renders block button with correct aria-label for member', () => {
     renderRow(buildUser({ role: 'Member' }));
 
-    expect(screen.getByRole('button', { name: 'admin.users.block' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'admin.users.block' }),
+    ).toBeInTheDocument();
   });
 
   it('renders unblock button for blocked user', () => {
     renderRow(buildUser({ role: 'Blocked' }));
 
-    expect(screen.getByRole('button', { name: 'admin.users.unblock' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'admin.users.unblock' }),
+    ).toBeInTheDocument();
   });
 
   it('renders delete button', () => {
     renderRow(buildUser());
 
-    expect(screen.getByRole('button', { name: 'admin.users.delete' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'admin.users.delete' }),
+    ).toBeInTheDocument();
   });
 
   it('calls handleBlock when block button clicked', () => {

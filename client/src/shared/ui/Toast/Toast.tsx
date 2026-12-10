@@ -2,35 +2,18 @@
 // Shared — Toast Component (renders all active toasts)
 // ═══════════════════════════════════════════════════════════════════
 
-import { CheckCircle, Info, X, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
 
 import { useToast } from '#shared/hooks/useToast';
-import type { ToastKind } from '#shared/hooks/useToast';
-
-// ─── Kind Config ─────────────────────────────────────────────────
-
-const KIND_CONFIG: Record<ToastKind, { icon: React.ReactNode; containerClass: string }> = {
-  success: {
-    icon: <CheckCircle size={16} className="text-income" />,
-    containerClass: 'border-income/30',
-  },
-  error: {
-    icon: <XCircle size={16} className="text-expense" />,
-    containerClass: 'border-expense/30',
-  },
-  info: {
-    icon: <Info size={16} className="text-primary" />,
-    containerClass: 'border-primary/30',
-  },
-};
+import { handleToastRemoveClick } from '#shared/ui/Toast/handle-toast-remove-click';
+import { KIND_CONFIG } from '#shared/ui/Toast/kind-config';
 
 // ─── Component ───────────────────────────────────────────────────
 
 export const ToastContainer = (): React.JSX.Element | null => {
   const { t } = useTranslation();
   const toasts = useToast((s) => s.toasts);
-  const removeToast = useToast((s) => s.removeToast);
 
   if (toasts.length === 0) {
     return null;
@@ -54,7 +37,8 @@ export const ToastContainer = (): React.JSX.Element | null => {
             <span className="text-sm text-foreground">{toast.message}</span>
             <button
               type="button"
-              onClick={() => removeToast(toast.id)}
+              data-toast-id={toast.id}
+              onClick={handleToastRemoveClick}
               className="ml-2 text-subtle transition-colors hover:text-foreground"
               aria-label={t('settings.confirmDialog.closeLabel')}
             >

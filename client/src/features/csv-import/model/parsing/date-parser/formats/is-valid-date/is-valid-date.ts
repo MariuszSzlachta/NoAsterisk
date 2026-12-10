@@ -8,9 +8,15 @@ export const isValidDate = (
   month: number,
   day: number,
 ): boolean => {
-  if (month < MIN_MONTH || month > MAX_MONTH || day < MIN_DAY || day > MAX_DAY) {
+  if (
+    month < MIN_MONTH ||
+    month > MAX_MONTH ||
+    day < MIN_DAY ||
+    day > MAX_DAY
+  ) {
     return false;
   }
+
   const d = new Date(year, month - 1, day);
   return (
     d.getFullYear() === year &&

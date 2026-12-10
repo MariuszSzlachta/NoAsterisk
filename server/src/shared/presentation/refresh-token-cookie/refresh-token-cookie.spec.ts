@@ -1,6 +1,6 @@
 import type { Response } from 'express';
 
-import { refreshTokenCookie } from './refresh-token-cookie';
+import { refreshTokenCookie } from '@shared/presentation/refresh-token-cookie/refresh-token-cookie';
 
 describe('refreshTokenCookie', () => {
   it('reads the refresh token without being sensitive to cookie order', () => {

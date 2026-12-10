@@ -1,8 +1,9 @@
 import type { AuthUser } from '#features/auth/model/types/auth-user';
-import { isRecord } from '#features/auth/model/parse-auth-response/is-record';
+import { isJsonObject } from '#shared/lib/is-json-object';
+import type { JsonValue } from '#shared/types/json-value';
 
-export const parseAuthUser = (data: unknown): AuthUser => {
-  if (!isRecord(data)) {
+export const parseAuthUser = (data: JsonValue | undefined): AuthUser => {
+  if (!isJsonObject(data)) {
     throw new Error('Invalid auth response: missing user');
   }
 
@@ -18,7 +19,10 @@ export const parseAuthUser = (data: unknown): AuthUser => {
     throw new Error('Invalid auth response: invalid user.role');
   }
 
-  if (typeof data['workspaceId'] !== 'string' || data['workspaceId'].length === 0) {
+  if (
+    typeof data['workspaceId'] !== 'string' ||
+    data['workspaceId'].length === 0
+  ) {
     throw new Error('Invalid auth response: missing user.workspaceId');
   }
 

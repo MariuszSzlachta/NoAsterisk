@@ -1,12 +1,18 @@
 {
-  "moduleFileExtensions": ["js", "json", "ts"],
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   },
-  "transformIgnorePatterns": ["/node_modules/(?!@noble/(?:curves|hashes)/)"],
+  "transformIgnorePatterns": [
+    "/node_modules/(?!@noble/(?:curves|hashes)/)"
+  ],
   "moduleNameMapper": {
     "^@budget/domain$": "<rootDir>/../../packages/domain/src/index.ts",
     "^#domain/shared/(.*)$": "<rootDir>/../../packages/domain/src/shared/$1",
@@ -26,6 +32,8 @@
     "^@dictionaries/(.*)$": "<rootDir>/../src/dictionaries/$1",
     "^@vault-protocol/(.*)$": "<rootDir>/../src/vault-protocol/$1",
     "^@server/app\\.module$": "<rootDir>/../src/app.module.ts",
-    "^@privacy/(.*)$": "<rootDir>/../src/privacy/$1"
+    "^@server/test/(.*)$": "<rootDir>/$1",
+    "^@privacy/(.*)$": "<rootDir>/../src/privacy/$1",
+    "^@server/(.*)$": "<rootDir>/../src/$1"
   }
 }

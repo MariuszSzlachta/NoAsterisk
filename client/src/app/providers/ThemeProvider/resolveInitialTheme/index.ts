@@ -1,0 +1,1 @@
+export { resolveInitialTheme } from './resolveInitialTheme';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasValidBirthDate } from './has-valid-birth-date';
+import { hasValidBirthDate } from '#features/csv-import/model/anonymization/detectors/pesel-detector/has-valid-birth-date/has-valid-birth-date';
 
 describe('hasValidBirthDate', () => {
   it('returns true for 1900s month (01-12)', () => {

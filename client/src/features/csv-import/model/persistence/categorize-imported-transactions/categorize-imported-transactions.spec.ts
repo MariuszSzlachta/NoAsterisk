@@ -1,7 +1,7 @@
+import type { RuleRecord } from '#model/rules/rule-record';
+import type { StoredTransaction } from '#model/transaction/types';
 import { describe, expect, it } from 'vitest';
 
-import type { RuleRecord } from '#model/rule';
-import type { StoredTransaction } from '#model/transaction/types';
 import { categorizeImportedTransactions } from '#features/csv-import/model/persistence/categorize-imported-transactions';
 
 const transaction: StoredTransaction = {
@@ -26,9 +26,9 @@ const rule: RuleRecord = {
 
 describe('categorizeImportedTransactions', () => {
   it('applies the highest-priority matching rule to uncategorized records', () => {
-    expect(categorizeImportedTransactions([transaction], [rule])[0]?.categoryId).toBe(
-      'cat-entertainment',
-    );
+    expect(
+      categorizeImportedTransactions([transaction], [rule])[0]?.categoryId,
+    ).toBe('cat-entertainment');
   });
 
   it('does not override an imported category', () => {

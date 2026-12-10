@@ -14,6 +14,7 @@ export const assertFreshInteractiveAuth = (
     (user.amr !== 'password' && user.amr !== 'webauthn') ||
     now - user.authTime > interactiveAuthMaxAgeMs ||
     now < user.authTime
-  )
+  ) {
     throw new StepUpRequiredException();
+  }
 };

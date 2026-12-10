@@ -1,15 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RequireVault } from './RequireVault';
+import { RequireVault } from '#app/routing/RequireVault/RequireVault';
 
-const mocks = vi.hoisted(() => ({ refetch: vi.fn(), profile: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  refetch: vi.fn<() => Promise<void>>(),
+  profile: vi.fn<typeof import('#features/user-settings').useProfileQuery>(),
+}));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('#features/user-settings', () => ({ useProfileQuery: mocks.profile }));
 vi.mock('#app/routing/useVaultAutomaticSync', () => ({
-  useVaultAutomaticSync: vi.fn(),
+  useVaultAutomaticSync:
+    vi.fn<
+      typeof import('#app/routing/useVaultAutomaticSync').useVaultAutomaticSync
+    >(),
 }));
 vi.mock('#shared/adapters/persistence', () => ({
   encryptedPersistence: {

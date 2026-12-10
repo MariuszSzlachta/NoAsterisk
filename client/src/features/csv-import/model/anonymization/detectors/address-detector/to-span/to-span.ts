@@ -1,5 +1,5 @@
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 import { ADDRESS_DETECTOR_ID } from '#features/csv-import/model/anonymization/detectors/address-detector/constants/address-detector-id';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 
 export const toAddressSpan = (
   match: RegExpMatchArray,

@@ -1,8 +1,7 @@
 import { DomainError } from '@budget/domain';
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import type { Pool } from 'pg';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   vaults,
   vaultDevices,
@@ -21,39 +20,32 @@ import { signSignedEnrollment } from '@vault-protocol/testing/sign-signed-enroll
 import { signEnrollmentConfirmation } from '@vault-protocol/testing/sign-enrollment-confirmation';
 
 describe('PostgreSQL complete signed enrollment', () => {
-  let pool: Pool | undefined;
-  let database: DrizzleDatabase;
-  let repository: PostgresSignedEnrollmentRepository;
-  const previousInfrastructureKey =
-    process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'];
-  beforeAll(async () => {
-    process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'] = Buffer.alloc(
-      32,
-      37,
-    ).toString('base64');
+  const contextPromise = (async () => {
+    jest.replaceProperty(
+      process.env,
+      'VAULT_INFRASTRUCTURE_KEY_BASE64',
+      Buffer.alloc(32, 37).toString('base64'),
+    );
     const connection = await createPostgresTestConnection();
-    pool = connection.pool;
-    database = connection.database;
-    repository = new PostgresSignedEnrollmentRepository(
+    const database: DrizzleDatabase = connection.database;
+    const repository = new PostgresSignedEnrollmentRepository(
       database,
       new EnrollmentProofVerifierAdapter(new VaultSignatureVerifierAdapter()),
       new VaultSignatureVerifierAdapter(),
     );
-  });
+    return { connection, database, repository };
+  })();
   afterEach(() => {
     jest.clearAllMocks();
     jest.restoreAllMocks();
   });
   afterAll(async () => {
-    await pool?.end();
-    if (previousInfrastructureKey === undefined)
-      delete process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'];
-    else
-      process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'] =
-        previousInfrastructureKey;
+    await (await contextPromise).connection.pool.end();
+    jest.restoreAllMocks();
   });
 
   it('should allow a fully authorized retry only after the old pending confirmation expires, never overwrite an active device', async () => {
+    const { database, repository } = await contextPromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const firstDevice = buildVaultSignatureFixture();
     const nextDevice = buildVaultSignatureFixture();
@@ -173,6 +165,7 @@ describe('PostgreSQL complete signed enrollment', () => {
   });
 
   it('should recheck approver revocation after real proof verification and roll back every enrollment write', async () => {
+    const { database } = await contextPromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const device = buildVaultSignatureFixture();
     const signatures = new VaultSignatureVerifierAdapter();
@@ -237,6 +230,7 @@ describe('PostgreSQL complete signed enrollment', () => {
   });
 
   it('should reject altered confirmation context/digest and revocation during real confirmation verification', async () => {
+    const { database } = await contextPromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const device = buildVaultSignatureFixture();
     const signatures = new VaultSignatureVerifierAdapter();
@@ -324,18 +318,23 @@ describe('PostgreSQL complete signed enrollment', () => {
   it.each(['initial', 'recovery', 'trusted'])(
     'should enroll %s with real proofs, then require owned signed confirmation',
     async (purpose) => {
+      const { database, repository } = await contextPromise;
       const fixture = await buildPostgresRecoveryFixture(database);
       const device = buildVaultSignatureFixture();
       try {
-        if (purpose === 'initial')
+        if (purpose === 'initial') {
           await database
             .delete(vaults)
             .where(eq(vaults.id, fixture.scope.vaultId));
-        if (purpose === 'recovery')
+        }
+
+        if (purpose === 'recovery') {
           await database
             .update(vaultKeysets)
             .set({ recoveryPublicKey: device.recoveryPublicKey })
             .where(eq(vaultKeysets.id, fixture.keysetId));
+        }
+
         const common = {
           accountId: fixture.scope.userId,
           workspaceId: fixture.scope.workspaceId,
@@ -405,15 +404,19 @@ describe('PostgreSQL complete signed enrollment', () => {
           .from(vaults)
           .where(eq(vaults.id, fixture.scope.vaultId));
         expect(financial[0]?.revision).toBe(purpose === 'initial' ? 0 : 7);
-        if (purpose !== 'initial')
-          expect(financial[0]?.encryptedBlob).toBe('opaque-financial-fixture');
+        expect(financial[0]?.encryptedBlob).toBe(
+          purpose === 'initial' ? '' : 'opaque-financial-fixture',
+        );
+
         const stored = await database
           .select()
           .from(signedEnrollmentChallenges)
           .where(eq(signedEnrollmentChallenges.challenge, finalized.challenge));
         const storedRow = stored[0];
-        if (storedRow === undefined)
+        if (storedRow === undefined) {
           throw new Error('Stored test enrollment missing');
+        }
+
         expect(mapRowToSignedEnrollment(storedRow).snapshot.state.kind).toBe(
           'active',
         );
@@ -425,6 +428,7 @@ describe('PostgreSQL complete signed enrollment', () => {
   );
 
   it('should reject substituted envelopes and account/key context without consuming the valid challenge', async () => {
+    const { database, repository } = await contextPromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const device = buildVaultSignatureFixture();
     try {
@@ -478,6 +482,7 @@ describe('PostgreSQL complete signed enrollment', () => {
   });
 
   it('should reject stale recovery authority, revoked approver and expired interactive authorization', async () => {
+    const { database, repository } = await contextPromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const device = buildVaultSignatureFixture();
     try {
@@ -528,6 +533,7 @@ describe('PostgreSQL complete signed enrollment', () => {
   });
 
   it('should allow only one concurrent finalize and roll back duplicate enrollment writes', async () => {
+    const { database, repository } = await contextPromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const device = buildVaultSignatureFixture();
     try {

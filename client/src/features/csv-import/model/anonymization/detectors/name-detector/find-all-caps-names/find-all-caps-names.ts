@@ -1,15 +1,15 @@
-import { createAllCapsWordPattern } from '#features/csv-import/model/anonymization/detectors/name-detector/create-all-caps-word-pattern';
 import { CAPS_SEPARATOR_PATTERN } from '#features/csv-import/model/anonymization/detectors/name-detector/constants/caps-separator-pattern';
-import type { MatchCandidate } from '#features/csv-import/model/anonymization/detectors/name-detector/match-candidate';
+import { createAllCapsWordPattern } from '#features/csv-import/model/anonymization/detectors/name-detector/create-all-caps-word';
 import type { CapsWord } from '#features/csv-import/model/anonymization/detectors/name-detector/find-all-caps-names/caps-word';
+import type { MatchCandidate } from '#features/csv-import/model/anonymization/detectors/name-detector/match-candidate';
 
-export const findAllCapsNames = (text: string): MatchCandidate[] => {
+export const findAllCapsNames = (text: string): readonly MatchCandidate[] => {
   const words: readonly CapsWord[] = Array.from(
     text.matchAll(createAllCapsWordPattern()),
     (m) => ({ word: m[0], start: m.index }),
   );
 
-  return words.reduce<MatchCandidate[]>((acc, a, i) => {
+  return words.reduce<readonly MatchCandidate[]>((acc, a, i) => {
     const b = words[i + 1];
     if (b === undefined) {
       return acc;
@@ -26,7 +26,7 @@ export const findAllCapsNames = (text: string): MatchCandidate[] => {
     };
 
     const c = words[i + 2];
-    const threeWordCandidates: MatchCandidate[] =
+    const threeWordCandidates: readonly MatchCandidate[] =
       c !== undefined &&
       CAPS_SEPARATOR_PATTERN.test(text.slice(b.start + b.word.length, c.start))
         ? [

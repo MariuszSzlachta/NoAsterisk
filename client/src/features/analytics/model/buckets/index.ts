@@ -1,2 +1,3 @@
-export { getBuckets, MONTH_KEYS } from './buckets';
-export type { Bucket } from './buckets';
+export { getBuckets } from './get-buckets';
+export { MONTH_KEYS } from './month-keys';
+export type { Bucket } from './types';

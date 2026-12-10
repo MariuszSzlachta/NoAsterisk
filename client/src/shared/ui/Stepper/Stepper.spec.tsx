@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { Stepper } from './Stepper';
+import { Stepper } from '#shared/ui/Stepper/Stepper';
 
 const STEPS = [
   { label: 'Upload' },

@@ -22,11 +22,13 @@ describe('createSignedTrustedRequest', () => {
   };
   beforeEach(() => {
     vi.resetAllMocks();
-    boundary.prepare.mockImplementation(async (input) => {
-      if (input.purpose !== 'trusted')
-        throw new Error('Expected trusted preparation');
+    boundary.prepare.mockImplementation((input) => {
+      if (input.purpose !== 'trusted') {
+        return Promise.reject(new Error('Expected trusted preparation'));
+      }
+
       const createdAt = Date.now();
-      return {
+      return Promise.resolve({
         serverShare: btoa(String.fromCharCode(...new Uint8Array(32))),
         intent: {
           ...input,
@@ -38,7 +40,7 @@ describe('createSignedTrustedRequest', () => {
           deviceEnvelope: '{}',
           delegationDigest: '0'.repeat(64),
         },
-      };
+      });
     });
   });
 
@@ -66,8 +68,10 @@ describe('createSignedTrustedRequest', () => {
 
   it('rejects a server preparation assigned to another account before publishing any request', async () => {
     const prepare = boundary.prepare.getMockImplementation();
-    if (prepare === undefined)
+    if (prepare === undefined) {
       throw new Error('Expected native boundary fixture');
+    }
+
     boundary.prepare.mockImplementation(async (input) => {
       const response = await prepare(input);
       return {

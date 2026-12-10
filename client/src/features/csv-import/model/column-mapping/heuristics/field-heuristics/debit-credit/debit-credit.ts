@@ -3,9 +3,21 @@ import { HEURISTIC_SOURCE_BUILTIN } from '#features/csv-import/model/column-mapp
 
 export const DEBIT_CREDIT_HEURISTICS: readonly HeaderHeuristic[] = [
   { normalized: 'kwota wn', field: 'debit', source: HEURISTIC_SOURCE_BUILTIN },
-  { normalized: 'kwota winien', field: 'debit', source: HEURISTIC_SOURCE_BUILTIN },
-  { normalized: 'obciążenia', field: 'debit', source: HEURISTIC_SOURCE_BUILTIN },
-  { normalized: 'obciazenia', field: 'debit', source: HEURISTIC_SOURCE_BUILTIN },
+  {
+    normalized: 'kwota winien',
+    field: 'debit',
+    source: HEURISTIC_SOURCE_BUILTIN,
+  },
+  {
+    normalized: 'obciążenia',
+    field: 'debit',
+    source: HEURISTIC_SOURCE_BUILTIN,
+  },
+  {
+    normalized: 'obciazenia',
+    field: 'debit',
+    source: HEURISTIC_SOURCE_BUILTIN,
+  },
   { normalized: 'wydatki', field: 'debit', source: HEURISTIC_SOURCE_BUILTIN },
   { normalized: 'debit', field: 'debit', source: HEURISTIC_SOURCE_BUILTIN },
   { normalized: 'kwota ma', field: 'credit', source: HEURISTIC_SOURCE_BUILTIN },

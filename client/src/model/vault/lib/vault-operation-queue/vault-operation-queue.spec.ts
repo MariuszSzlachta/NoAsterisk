@@ -1,30 +1,29 @@
-import { describe, expect, it } from 'vitest';
-
-import { vaultOperationQueue } from './vault-operation-queue';
+import { vaultOperationQueue } from '#model/vault/lib/vault-operation-queue/vault-operation-queue';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('vaultOperationQueue', () => {
   it('serializes vault operations and remains usable after rejection', async () => {
-    const events: string[] = [];
-    let releaseFirst: (() => void) | undefined;
+    const recordEvent = vi.fn<(event: string) => void>();
+    const releaseFirst = vi.fn<() => void>();
     const firstGate = new Promise<void>((resolve) => {
-      releaseFirst = resolve;
+      releaseFirst.mockImplementation(resolve);
     });
     const first = vaultOperationQueue(async () => {
-      events.push('first');
+      recordEvent('first');
       await firstGate;
     });
-    const second = vaultOperationQueue(async () => {
-      events.push('second');
-      throw new Error('expected failure');
+    const second = vaultOperationQueue(() => {
+      recordEvent('second');
+      return Promise.reject(new Error('expected failure'));
     });
 
     await Promise.resolve();
-    expect(events).toEqual(['first']);
-    releaseFirst?.();
+    expect(recordEvent.mock.calls.map(([event]) => event)).toEqual(['first']);
+    releaseFirst();
     await first;
     await expect(second).rejects.toThrow('expected failure');
-    await expect(vaultOperationQueue(async () => 'recovered')).resolves.toBe(
-      'recovered',
-    );
+    await expect(
+      vaultOperationQueue(() => Promise.resolve('recovered')),
+    ).resolves.toBe('recovered');
   });
 });

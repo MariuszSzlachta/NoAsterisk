@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
-import { hashTransaction } from '#features/csv-import/model/transformation/duplicate-detector/hash-transaction';
-import { detectDuplicatesInBatch } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch';
 import { detectDuplicatesAgainstExisting } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-against-existing';
+import { detectDuplicatesInBatch } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch';
+import { hashTransaction } from '#features/csv-import/model/transformation/duplicate-detector/hash-transaction';
+import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
+
+const getRow = <Row>(rows: readonly Row[], index: number): Row => {
+  const row = rows[index];
+  if (row === undefined) {
+    throw new Error(`Expected row at index ${String(index)}`);
+  }
+
+  return row;
+};
 
 const makeRow = (overrides: Partial<TransactionRow> = {}): TransactionRow => ({
   id: '0',
@@ -39,17 +48,17 @@ describe('detectDuplicatesInBatch', () => {
     const rows = [makeRow({ id: '0' })];
     const result = detectDuplicatesInBatch(rows);
 
-    expect(result[0].status).toBe('ok');
-    expect(result[0].duplicateHash).toBeDefined();
+    expect(getRow(result, 0).status).toBe('ok');
+    expect(getRow(result, 0).duplicateHash).toBeDefined();
   });
 
   it('marks second occurrence as warning (near-duplicate)', () => {
     const rows = [makeRow({ id: '0' }), makeRow({ id: '1' })];
     const result = detectDuplicatesInBatch(rows);
 
-    expect(result[0].status).toBe('ok');
-    expect(result[1].status).toBe('warning');
-    expect(result[1].statusReason).toContain('Near-duplicate');
+    expect(getRow(result, 0).status).toBe('ok');
+    expect(getRow(result, 1).status).toBe('warning');
+    expect(getRow(result, 1).statusReason).toContain('Near-duplicate');
   });
 
   it('marks third+ occurrence as duplicate', () => {
@@ -60,10 +69,10 @@ describe('detectDuplicatesInBatch', () => {
     ];
     const result = detectDuplicatesInBatch(rows);
 
-    expect(result[0].status).toBe('ok');
-    expect(result[1].status).toBe('warning');
-    expect(result[2].status).toBe('duplicate');
-    expect(result[2].statusReason).toContain('3+ identical');
+    expect(getRow(result, 0).status).toBe('ok');
+    expect(getRow(result, 1).status).toBe('warning');
+    expect(getRow(result, 2).status).toBe('duplicate');
+    expect(getRow(result, 2).statusReason).toContain('3+ identical');
   });
 
   it('does not flag unique rows', () => {
@@ -83,8 +92,8 @@ describe('detectDuplicatesInBatch', () => {
     ];
     const result = detectDuplicatesInBatch(rows);
 
-    expect(result[0].status).toBe('error');
-    expect(result[1].status).toBe('ok');
+    expect(getRow(result, 0).status).toBe('error');
+    expect(getRow(result, 1).status).toBe('ok');
   });
 
   it('handles mixed unique and duplicate rows', () => {
@@ -96,10 +105,10 @@ describe('detectDuplicatesInBatch', () => {
     ];
     const result = detectDuplicatesInBatch(rows);
 
-    expect(result[0].status).toBe('ok');
-    expect(result[1].status).toBe('ok');
-    expect(result[2].status).toBe('warning');
-    expect(result[3].status).toBe('warning');
+    expect(getRow(result, 0).status).toBe('ok');
+    expect(getRow(result, 1).status).toBe('ok');
+    expect(getRow(result, 2).status).toBe('warning');
+    expect(getRow(result, 3).status).toBe('warning');
   });
 });
 
@@ -110,8 +119,8 @@ describe('detectDuplicatesAgainstExisting', () => {
 
     const result = detectDuplicatesAgainstExisting(rows, existing);
 
-    expect(result[0].status).toBe('duplicate');
-    expect(result[0].statusReason).toBe('Already imported');
+    expect(getRow(result, 0).status).toBe('duplicate');
+    expect(getRow(result, 0).statusReason).toBe('Already imported');
   });
 
   it('does not flag rows not in existing set', () => {
@@ -120,7 +129,7 @@ describe('detectDuplicatesAgainstExisting', () => {
 
     const result = detectDuplicatesAgainstExisting(rows, existing);
 
-    expect(result[0].status).toBe('ok');
+    expect(getRow(result, 0).status).toBe('ok');
   });
 
   it('does not override existing error status', () => {
@@ -129,7 +138,7 @@ describe('detectDuplicatesAgainstExisting', () => {
 
     const result = detectDuplicatesAgainstExisting(rows, existing);
 
-    expect(result[0].status).toBe('error');
+    expect(getRow(result, 0).status).toBe('error');
   });
 
   it('does not override existing duplicate status', () => {
@@ -143,8 +152,8 @@ describe('detectDuplicatesAgainstExisting', () => {
 
     const result = detectDuplicatesAgainstExisting(rows, existing);
 
-    expect(result[0].status).toBe('duplicate');
-    expect(result[0].statusReason).toBe(
+    expect(getRow(result, 0).status).toBe('duplicate');
+    expect(getRow(result, 0).statusReason).toBe(
       'Duplicate in file (3+ identical rows)',
     );
   });
@@ -161,7 +170,7 @@ describe('detectDuplicatesAgainstExisting', () => {
 
     const result = detectDuplicatesAgainstExisting(rows, existing);
 
-    expect(result[0].status).toBe('duplicate');
-    expect(result[0].statusReason).toBe('Already imported');
+    expect(getRow(result, 0).status).toBe('duplicate');
+    expect(getRow(result, 0).statusReason).toBe('Already imported');
   });
 });

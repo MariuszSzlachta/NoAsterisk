@@ -5,8 +5,8 @@ import {
   filterTransactions,
   paginateTransactions,
   sortTransactions,
-} from './filter-engine';
-import type { TransactionViewModel } from './types';
+} from '#features/transactions/model/filter-engine';
+import type { TransactionViewModel } from '#features/transactions/model/types';
 
 // ─── Test Data Builder ───────────────────────────────────────────
 
@@ -33,12 +33,59 @@ const buildTransaction = (
 });
 
 const SAMPLE_ROWS: ReadonlyArray<TransactionViewModel> = [
-  buildTransaction({ id: 'tx-1', date: '2026-06-01', merchant: 'Biedronka', amount: -50, type: 'expense', categoryId: 'cat-groceries' }),
-  buildTransaction({ id: 'tx-2', date: '2026-06-10', merchant: 'Lidl', amount: -120, type: 'expense', categoryId: 'cat-groceries', description: 'artykuły domowe' }),
-  buildTransaction({ id: 'tx-3', date: '2026-06-15', merchant: 'Pracodawca', amount: 8500, type: 'income', categoryId: 'cat-salary', description: 'Wynagrodzenie czerwiec' }),
-  buildTransaction({ id: 'tx-4', date: '2026-06-20', merchant: 'Netflix', amount: -49.99, type: 'expense', categoryId: undefined, description: 'Subskrypcja' }),
-  buildTransaction({ id: 'tx-5', date: '2026-07-01', merchant: 'Żabka', amount: -12.5, type: 'expense', categoryId: 'cat-groceries' }),
+  buildTransaction({
+    id: 'tx-1',
+    date: '2026-06-01',
+    merchant: 'Biedronka',
+    amount: -50,
+    type: 'expense',
+    categoryId: 'cat-groceries',
+  }),
+  buildTransaction({
+    id: 'tx-2',
+    date: '2026-06-10',
+    merchant: 'Lidl',
+    amount: -120,
+    type: 'expense',
+    categoryId: 'cat-groceries',
+    description: 'artykuły domowe',
+  }),
+  buildTransaction({
+    id: 'tx-3',
+    date: '2026-06-15',
+    merchant: 'Pracodawca',
+    amount: 8500,
+    type: 'income',
+    categoryId: 'cat-salary',
+    description: 'Wynagrodzenie czerwiec',
+  }),
+  buildTransaction({
+    id: 'tx-4',
+    date: '2026-06-20',
+    merchant: 'Netflix',
+    amount: -49.99,
+    type: 'expense',
+    categoryId: undefined,
+    description: 'Subskrypcja',
+  }),
+  buildTransaction({
+    id: 'tx-5',
+    date: '2026-07-01',
+    merchant: 'Żabka',
+    amount: -12.5,
+    type: 'expense',
+    categoryId: 'cat-groceries',
+  }),
 ];
+
+const atIndex = <Value>(values: readonly Value[], index: number): Value => {
+  const value = values[index];
+  if (value === undefined) {
+    throw new Error(`Expected item at index ${String(index)}`);
+  }
+
+  return value;
+};
 
 // ─── filterTransactions ──────────────────────────────────────────
 
@@ -51,7 +98,7 @@ describe('filterTransactions', () => {
   it('filters by type income', () => {
     const result = filterTransactions(SAMPLE_ROWS, { type: 'income' });
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('tx-3');
+    expect(atIndex(result, 0).id).toBe('tx-3');
   });
 
   it('filters by type expense', () => {
@@ -60,7 +107,9 @@ describe('filterTransactions', () => {
   });
 
   it('filters by categoryId', () => {
-    const result = filterTransactions(SAMPLE_ROWS, { categoryId: 'cat-groceries' });
+    const result = filterTransactions(SAMPLE_ROWS, {
+      categoryId: 'cat-groceries',
+    });
     expect(result).toHaveLength(3);
   });
 
@@ -87,13 +136,13 @@ describe('filterTransactions', () => {
   it('filters by search (case-insensitive, matches merchant)', () => {
     const result = filterTransactions(SAMPLE_ROWS, { search: 'biedronka' });
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('tx-1');
+    expect(atIndex(result, 0).id).toBe('tx-1');
   });
 
   it('filters by search (matches description)', () => {
     const result = filterTransactions(SAMPLE_ROWS, { search: 'artykuły' });
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('tx-2');
+    expect(atIndex(result, 0).id).toBe('tx-2');
   });
 
   it('combines multiple filters (type + date range)', () => {
@@ -121,37 +170,55 @@ describe('filterTransactions', () => {
 
 describe('sortTransactions', () => {
   it('sorts by date ascending', () => {
-    const result = sortTransactions(SAMPLE_ROWS, { field: 'date', direction: 'asc' });
-    expect(result[0].id).toBe('tx-1');
-    expect(result[4].id).toBe('tx-5');
+    const result = sortTransactions(SAMPLE_ROWS, {
+      field: 'date',
+      direction: 'asc',
+    });
+    expect(atIndex(result, 0).id).toBe('tx-1');
+    expect(atIndex(result, 4).id).toBe('tx-5');
   });
 
   it('sorts by date descending', () => {
-    const result = sortTransactions(SAMPLE_ROWS, { field: 'date', direction: 'desc' });
-    expect(result[0].id).toBe('tx-5');
-    expect(result[4].id).toBe('tx-1');
+    const result = sortTransactions(SAMPLE_ROWS, {
+      field: 'date',
+      direction: 'desc',
+    });
+    expect(atIndex(result, 0).id).toBe('tx-5');
+    expect(atIndex(result, 4).id).toBe('tx-1');
   });
 
   it('sorts by amount ascending', () => {
-    const result = sortTransactions(SAMPLE_ROWS, { field: 'amount', direction: 'asc' });
-    expect(result[0].id).toBe('tx-2'); // -120
-    expect(result[4].id).toBe('tx-3'); // 8500
+    const result = sortTransactions(SAMPLE_ROWS, {
+      field: 'amount',
+      direction: 'asc',
+    });
+    expect(atIndex(result, 0).id).toBe('tx-2'); // -120
+    expect(atIndex(result, 4).id).toBe('tx-3'); // 8500
   });
 
   it('sorts by amount descending', () => {
-    const result = sortTransactions(SAMPLE_ROWS, { field: 'amount', direction: 'desc' });
-    expect(result[0].id).toBe('tx-3'); // 8500
-    expect(result[4].id).toBe('tx-2'); // -120
+    const result = sortTransactions(SAMPLE_ROWS, {
+      field: 'amount',
+      direction: 'desc',
+    });
+    expect(atIndex(result, 0).id).toBe('tx-3'); // 8500
+    expect(atIndex(result, 4).id).toBe('tx-2'); // -120
   });
 
   it('sorts by merchant ascending (locale-aware)', () => {
-    const result = sortTransactions(SAMPLE_ROWS, { field: 'merchant', direction: 'asc' });
-    expect(result[0].merchant).toBe('Biedronka');
+    const result = sortTransactions(SAMPLE_ROWS, {
+      field: 'merchant',
+      direction: 'asc',
+    });
+    expect(atIndex(result, 0).merchant).toBe('Biedronka');
   });
 
   it('sorts by merchant descending', () => {
-    const result = sortTransactions(SAMPLE_ROWS, { field: 'merchant', direction: 'desc' });
-    expect(result[0].merchant).toBe('Żabka');
+    const result = sortTransactions(SAMPLE_ROWS, {
+      field: 'merchant',
+      direction: 'desc',
+    });
+    expect(atIndex(result, 0).merchant).toBe('Żabka');
   });
 
   it('does not mutate original array', () => {
@@ -167,8 +234,8 @@ describe('paginateTransactions', () => {
   it('returns first page with correct metadata', () => {
     const result = paginateTransactions(SAMPLE_ROWS, 1, 2, 10);
     expect(result.items).toHaveLength(2);
-    expect(result.items[0].id).toBe('tx-1');
-    expect(result.items[1].id).toBe('tx-2');
+    expect(atIndex(result.items, 0).id).toBe('tx-1');
+    expect(atIndex(result.items, 1).id).toBe('tx-2');
     expect(result.page).toBe(1);
     expect(result.pageSize).toBe(2);
     expect(result.totalFiltered).toBe(5);
@@ -179,7 +246,7 @@ describe('paginateTransactions', () => {
   it('returns last page with remaining items', () => {
     const result = paginateTransactions(SAMPLE_ROWS, 3, 2, 10);
     expect(result.items).toHaveLength(1);
-    expect(result.items[0].id).toBe('tx-5');
+    expect(atIndex(result.items, 0).id).toBe('tx-5');
     expect(result.page).toBe(3);
   });
 

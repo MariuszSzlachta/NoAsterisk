@@ -8,7 +8,16 @@ describe('PostgresDataAccessRequestRepository', () => {
   const at = '2026-03-01T10:00:00.000Z';
   const audit = { at, action: 'Update' };
 
-  const setup = () => {
+  const setup: () => {
+    readonly repository: PostgresDataAccessRequestRepository;
+    readonly query: ReturnType<typeof createPostgresQueryFixture>['query'];
+    readonly request: DataAccessRequest;
+    readonly id: string;
+    readonly save: (
+      packageEffect: PackageEffect,
+      next?: DataAccessRequest,
+    ) => ReturnType<PostgresDataAccessRequestRepository['save']>;
+  } = () => {
     const { database, query } = createPostgresQueryFixture();
     const repository = new PostgresDataAccessRequestRepository(database);
     const request = openRequestFixture();
@@ -17,7 +26,7 @@ describe('PostgresDataAccessRequestRepository', () => {
     const save = (
       packageEffect: PackageEffect,
       next: DataAccessRequest = transition,
-    ) =>
+    ): ReturnType<PostgresDataAccessRequestRepository['save']> =>
       repository.save({
         request: next,
         expectedVersion: version,
@@ -42,7 +51,9 @@ describe('PostgresDataAccessRequestRepository', () => {
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockRejectedValueOnce(new Error('audit failed'));
-    await expect(repository.create(request, audit)).rejects.toThrow();
+    await expect(repository.create(request, audit)).rejects.toThrow(
+      'audit failed',
+    );
     expect(query.mock.lastCall?.[0].text).toBe('rollback');
   });
 

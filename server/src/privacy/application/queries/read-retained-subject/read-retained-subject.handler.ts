@@ -10,6 +10,7 @@ import {
 import type { SubjectDataSection } from '@privacy/domain/ports/subject-data-repository/types';
 import { retainedSubjectDataSchema } from '@privacy/application/ports/retained-subject-data';
 import { RETAINED_COLLECTION_PURPOSE } from '@privacy/application/constants/retained-collection-purpose';
+import { parseJsonValue } from '@shared/application/parse-json-value';
 
 @Injectable()
 export class ReadRetainedSubjectHandler {
@@ -25,7 +26,8 @@ export class ReadRetainedSubjectHandler {
     if (retained === undefined) {
       return [];
     }
-    const decoded: unknown = JSON.parse(
+
+    const decoded = parseJsonValue(
       this.protector.open(
         retained,
         JSON.stringify([RETAINED_COLLECTION_PURPOSE, id]),

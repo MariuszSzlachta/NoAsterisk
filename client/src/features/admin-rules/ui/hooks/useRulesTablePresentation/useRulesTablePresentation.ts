@@ -28,7 +28,10 @@ export const useRulesTablePresentation = (
     setPendingDelete(undefined);
   };
   const confirmDelete = (): void => {
-    if (pendingDelete === undefined) return;
+    if (pendingDelete === undefined) {
+      return;
+    }
+
     handleDelete(pendingDelete.id);
     setPendingDelete(undefined);
   };

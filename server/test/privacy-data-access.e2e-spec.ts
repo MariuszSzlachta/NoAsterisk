@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { User } from '@auth/domain/user.entity';
@@ -9,13 +9,14 @@ import {
   USER_REPOSITORY,
   type UserRepository,
 } from '@auth/domain/ports/user.repository';
-import { TOKEN_PORT, type TokenPort } from '@auth/domain/ports/token.port';
+import { TOKEN_PORT, type TokenPort } from '@auth/domain/ports/token';
 import { InMemoryUserRepository } from '@auth/infrastructure/in-memory-user.repository';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
 import { DATA_ACCESS_REQUEST_REPOSITORY } from '@privacy/domain/ports/data-access-request-repository';
 import { PrivacyGenerationDatabase } from '@privacy/infrastructure/repositories/privacy-generation-database';
 import { createPostgresQueryFixture } from '@privacy/testing/postgres-query-fixture';
 import { createDataAccessCommandFixture } from '@privacy/testing/data-access-command-fixture';
+import { openRequestFixture } from '@privacy/domain/test-support/open-request-fixture';
 
 describe('Privacy data access over HTTP', () => {
   const operatorId = randomUUID();
@@ -33,20 +34,11 @@ describe('Privacy data access over HTTP', () => {
     PRIVACY_OPERATOR_IDS: operatorId,
     PRIVACY_PACKAGE_KEY: Buffer.alloc(32, 7).toString('base64url'),
   };
-  let environment: NodeJS.ProcessEnv;
-  let app: INestApplication<App> | undefined;
-  let http: ReturnType<typeof request>;
-  let databaseQuery: ReturnType<typeof createPostgresQueryFixture>['query'];
-  let operatorToken: string;
-  let outsiderToken: string;
-
-  beforeAll(async () => {
-    environment = process.env;
-    process.env = config;
+  const contextPromise = (async () => {
+    jest.replaceProperty(process, 'env', config);
     const { AppModule } = await import('@server/app.module');
     const { database, query } = createPostgresQueryFixture();
     query.mockResolvedValue({ rows: [{ acquired: true }] });
-    databaseQuery = query;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DRIZZLE)
       .useValue(database)
@@ -77,30 +69,37 @@ describe('Privacy data access over HTTP', () => {
       new Date(),
     );
     await Promise.all([accounts.save(operator), accounts.save(outsider)]);
-    operatorToken = tokens.sign({
+    const operatorToken = tokens.sign({
       sub: operator.id,
       role: operator.role,
       workspaceId,
       tokenVersion: 0,
     });
-    outsiderToken = tokens.sign({
+    const outsiderToken = tokens.sign({
       sub: outsider.id,
       role: outsider.role,
       workspaceId,
       tokenVersion: 0,
     });
-    app = moduleRef.createNestApplication();
+    const app: INestApplication<App> = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
-    http = request(app.getHttpServer());
-  }, 25000);
+    return {
+      app,
+      http: request(app.getHttpServer()),
+      databaseQuery: query,
+      operatorToken,
+      outsiderToken,
+    };
+  })();
 
   afterAll(async () => {
-    await app?.close();
-    process.env = environment;
+    await (await contextPromise).app.close();
+    jest.restoreAllMocks();
   });
 
   it('uses the real JWT guard, operator allowlist, UUID validation and schema validation', async () => {
+    const { http, operatorToken, outsiderToken } = await contextPromise;
     await http.get(`${operatorRoute}/${randomUUID()}`).expect(401);
     await http
       .get(`${operatorRoute}/${randomUUID()}`)
@@ -118,6 +117,7 @@ describe('Privacy data access over HTTP', () => {
   });
 
   it('opens, reviews and delivers only the approved package without a recipient account', async () => {
+    const { http, databaseQuery, operatorToken } = await contextPromise;
     const operator = { Authorization: `Bearer ${operatorToken}` };
     const storage = fixture.repository;
     const receivedAt = '2026-03-01T10:00:00.000Z';
@@ -138,6 +138,7 @@ describe('Privacy data access over HTTP', () => {
     if (opened === undefined) {
       throw new Error('Expected to open the request');
     }
+
     const { id } = opened.record;
     const path = `${operatorRoute}/${id}`;
     storage.find.mockResolvedValue(opened);
@@ -149,7 +150,10 @@ describe('Privacy data access over HTTP', () => {
         expect(body).toMatchObject({ state: 'Received', receivedAt });
         expect(body).not.toHaveProperty('requesterRef');
       });
-    const advance = async (version: number, update: object) => {
+    const advance = async (
+      version: number,
+      update: object,
+    ): Promise<ReturnType<typeof openRequestFixture>['record']> => {
       await http
         .post(`${path}/updates`)
         .set(operator)
@@ -159,6 +163,7 @@ describe('Privacy data access over HTTP', () => {
       if (next === undefined) {
         throw new Error('Expected to persist the transition');
       }
+
       storage.find.mockResolvedValue(next);
       return next.record;
     };
@@ -242,10 +247,12 @@ describe('Privacy data access over HTTP', () => {
     if (prepared === undefined || draftEffect?.kind !== 'Replace') {
       throw new Error('Expected to prepare the package');
     }
+
     const draft = prepared.request.record.draft;
     if (draft === undefined) {
       throw new Error('Expected review revision');
     }
+
     storage.findGenerationReceipt.mockResolvedValue(prepared.audit);
     await http
       .get(`${path}/package-generation/${String(assessed.version)}`)
@@ -299,6 +306,7 @@ describe('Privacy data access over HTTP', () => {
     if (grantWrite === undefined || grantEffect?.kind !== 'Grant') {
       throw new Error('Expected an active grant');
     }
+
     storage.find.mockResolvedValue(grantWrite.request);
     storage.findPackage.mockResolvedValue({
       ...draftEffect.package,
@@ -320,6 +328,7 @@ describe('Privacy data access over HTTP', () => {
     if (delivered === undefined) {
       throw new Error('Expected to record delivery');
     }
+
     expect(delivered.record.state).toBe('Delivered');
     storage.find.mockResolvedValue(delivered);
     await http
@@ -334,6 +343,7 @@ describe('Privacy data access over HTTP', () => {
     if (revoked === undefined) {
       throw new Error('Expected to revoke access');
     }
+
     expect(revoked.packageEffect).toEqual({ kind: 'Revoke' });
     storage.find.mockResolvedValue(revoked.request);
     storage.findPackage.mockResolvedValue(draftEffect.package);

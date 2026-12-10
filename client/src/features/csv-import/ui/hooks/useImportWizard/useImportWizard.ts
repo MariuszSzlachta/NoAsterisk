@@ -19,6 +19,7 @@ interface ImportWizardResult {
   readonly rowCount: number;
   readonly parseError: string | undefined;
   readonly handleFileSelect: (file: File) => Promise<void>;
+  readonly handleFileSelectFromDropzone: (file: File) => void;
   readonly handleMappingConfirm: () => Promise<void>;
   readonly handleNextStep: () => void;
   readonly handlePrevStep: () => void;
@@ -51,6 +52,7 @@ export const useImportWizard = (): ImportWizardResult => {
     if (isProcessing) {
       return;
     }
+
     setIsProcessing(true);
     setFile(file);
 
@@ -60,8 +62,7 @@ export const useImportWizard = (): ImportWizardResult => {
 
       const mapping = autoDetectMapping(parsed.headers);
       setDetectedMapping(mapping);
-
-    } catch (err: unknown) {
+    } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to parse file';
       setParseError(message);
@@ -70,10 +71,15 @@ export const useImportWizard = (): ImportWizardResult => {
     }
   };
 
+  const handleFileSelectFromDropzone = (file: File): void => {
+    void handleFileSelect(file);
+  };
+
   const handleMappingConfirm = async (): Promise<void> => {
     if (isProcessing || !parsedData) {
       return;
     }
+
     setIsProcessing(true);
 
     try {
@@ -90,6 +96,7 @@ export const useImportWizard = (): ImportWizardResult => {
         if (entry && entry.status === 'anonymized') {
           return { ...row, title: entry.anonymizedTitle };
         }
+
         return row;
       });
 
@@ -97,8 +104,7 @@ export const useImportWizard = (): ImportWizardResult => {
 
       setRows(withDuplicates);
       nextStep();
-
-    } catch (err: unknown) {
+    } catch (err) {
       const message = err instanceof Error ? err.message : 'Processing failed';
       setParseError(message);
     } finally {
@@ -130,6 +136,7 @@ export const useImportWizard = (): ImportWizardResult => {
     rowCount: rows.length,
     parseError,
     handleFileSelect,
+    handleFileSelectFromDropzone,
     handleMappingConfirm,
     handleNextStep,
     handlePrevStep,

@@ -8,8 +8,7 @@ import {
 import { mapStoredToViewModel } from '#features/transactions/model/transformers';
 import type { TransactionPage } from '#features/transactions/model/types';
 import { useTransactionsStore } from '#features/transactions/store/useTransactionsStore';
-
-import { useTransactionFilters } from '../useTransactionFilters';
+import { useTransactionFilters } from '#features/transactions/ui/hooks/useTransactionFilters';
 
 // ─── Types ───────────────────────────────────────────────────────
 

@@ -8,6 +8,6 @@ export const signedTrustedRequestSchema = z
     kind: z.literal(signedTrustedQrFormat.kind),
     formatVersion: z.literal(signedTrustedQrFormat.version),
     intent: enrollmentTranscriptSchema,
-    transferRequest: z.unknown(),
+    transferRequest: z.record(z.string(), z.json()),
   })
   .strict();

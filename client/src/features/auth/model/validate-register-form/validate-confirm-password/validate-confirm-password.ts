@@ -1,4 +1,7 @@
-export const validateConfirmPassword = (password: string, confirmPassword: string): string | undefined => {
+export const validateConfirmPassword = (
+  password: string,
+  confirmPassword: string,
+): string | undefined => {
   if (!confirmPassword) {
     return 'auth.validation.confirmPasswordRequired';
   }

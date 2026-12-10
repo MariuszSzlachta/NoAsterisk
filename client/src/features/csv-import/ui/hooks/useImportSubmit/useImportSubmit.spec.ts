@@ -1,19 +1,26 @@
 import { act, renderHook } from '@testing-library/react';
+import type { StoredTransaction } from '#model/transaction/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'zustand/vanilla';
 
+import type {
+  prepareImportedTransactions,
+  saveImportedBatch,
+} from '#features/csv-import/api/persistence';
 import type { AnonymizationEntry } from '#features/csv-import/model/anonymization/types/anonymization-entry';
+import type { categorizeImportedTransactions } from '#features/csv-import/model/persistence';
 import type { PreparedImportedTransactions } from '#features/csv-import/model/persistence/types';
 import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
 import { useImportSubmit } from '#features/csv-import/ui/hooks/useImportSubmit/useImportSubmit';
-import type { StoredTransaction } from '#model/transaction/types';
-import { useTransactionsStore } from '#model/transaction/useTransactionsStore';
 import { apiClient } from '#shared/api';
 
-const prepareImportedTransactionsMock = vi.fn();
-const categorizeImportedTransactionsMock = vi.fn();
-const saveImportedBatchMock = vi.fn();
+const prepareImportedTransactionsMock =
+  vi.fn<typeof prepareImportedTransactions>();
+const categorizeImportedTransactionsMock =
+  vi.fn<typeof categorizeImportedTransactions>();
+const saveImportedBatchMock = vi.fn<typeof saveImportedBatch>();
 
 vi.mock('#features/csv-import/model/persistence', () => ({
   INITIAL_IMPORT_PROGRESS: {
@@ -30,11 +37,9 @@ vi.mock('#features/csv-import/model/persistence', () => ({
     completed: 'completed',
     failed: 'failed',
   },
-  prepareImportedTransactions: (...args: unknown[]) =>
-    prepareImportedTransactionsMock(...args),
-  categorizeImportedTransactions: (...args: unknown[]) =>
-    categorizeImportedTransactionsMock(...args),
-  saveImportedBatch: (...args: unknown[]) => saveImportedBatchMock(...args),
+  categorizeImportedTransactions: (
+    ...args: Parameters<typeof categorizeImportedTransactions>
+  ) => categorizeImportedTransactionsMock(...args),
   selectAcceptedImportRows: (
     rows: ReadonlyArray<TransactionRow>,
     entries: ReadonlyArray<AnonymizationEntry>,
@@ -47,6 +52,14 @@ vi.mock('#features/csv-import/model/persistence', () => ({
         ? [{ row, rowIndex, description: entry.anonymizedTitle }]
         : [];
     }),
+}));
+
+vi.mock('#features/csv-import/api/persistence', () => ({
+  prepareImportedTransactions: (
+    ...args: Parameters<typeof prepareImportedTransactions>
+  ) => prepareImportedTransactionsMock(...args),
+  saveImportedBatch: (...args: Parameters<typeof saveImportedBatch>) =>
+    saveImportedBatchMock(...args),
 }));
 
 const buildRow = (overrides: Partial<TransactionRow> = {}): TransactionRow => ({
@@ -93,7 +106,21 @@ const buildPrepared = (
   rejectedRows: [],
 });
 
+interface TransactionTestState {
+  readonly transactions: ReadonlyArray<StoredTransaction>;
+}
+
+const useTransactionsStore = createStore<TransactionTestState>()(() => ({
+  transactions: [],
+}));
+
 describe('useImportSubmit', () => {
+  const addTransactions = (records: ReadonlyArray<StoredTransaction>): void => {
+    useTransactionsStore.setState((state) => ({
+      transactions: [...state.transactions, ...records],
+    }));
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     useImportWizardStore.getState().reset();
@@ -138,14 +165,14 @@ describe('useImportSubmit', () => {
       ],
     });
 
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     expect(result.current.importableCount).toBe(1);
     expect(result.current.canSubmit).toBe(true);
   });
 
   it('starts idle and disables submit without accepted rows', () => {
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     expect(result.current.progress.status).toBe('idle');
     expect(result.current.canSubmit).toBe(false);
@@ -156,7 +183,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();
@@ -169,13 +196,9 @@ describe('useImportSubmit', () => {
     ]);
     expect(useImportWizardStore.getState().rows).toEqual([]);
     expect(useImportWizardStore.getState().anonymizationEntries).toEqual([]);
-    expect(saveImportedBatchMock).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        batchId: expect.any(String),
-        rejectedCount: 0,
-      }),
-    );
+    const savedBatch = saveImportedBatchMock.mock.calls[0]?.[1];
+    expect(savedBatch?.rejectedCount).toBe(0);
+    expect(typeof savedBatch?.batchId).toBe('string');
   });
 
   it('reports duplicates and rejected rows in the completion summary', async () => {
@@ -200,7 +223,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();
@@ -220,7 +243,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();
@@ -240,7 +263,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();
@@ -255,7 +278,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();
@@ -264,6 +287,28 @@ describe('useImportSubmit', () => {
 
     expect(saveImportedBatchMock).toHaveBeenCalledTimes(1);
     expect(useTransactionsStore.getState().transactions).toHaveLength(1);
+  });
+
+  it('does not start a second submission while the first is pending', async () => {
+    useImportWizardStore.setState({
+      rows: [buildRow()],
+      anonymizationEntries: [buildEntry(0)],
+    });
+    prepareImportedTransactionsMock.mockImplementationOnce(async () => {
+      await Promise.resolve();
+      return buildPrepared([buildRecord()]);
+    });
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
+
+    await act(async () => {
+      await Promise.all([
+        result.current.handleSubmit(),
+        result.current.handleSubmit(),
+      ]);
+    });
+
+    expect(prepareImportedTransactionsMock).toHaveBeenCalledTimes(1);
+    expect(saveImportedBatchMock).toHaveBeenCalledTimes(1);
   });
 
   it('allows retry after a failed local write', async () => {
@@ -285,7 +330,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();
@@ -305,7 +350,7 @@ describe('useImportSubmit', () => {
       rows: [buildRow()],
       anonymizationEntries: [buildEntry(0)],
     });
-    const { result } = renderHook(() => useImportSubmit());
+    const { result } = renderHook(() => useImportSubmit([], addTransactions));
 
     await act(async () => {
       await result.current.handleSubmit();

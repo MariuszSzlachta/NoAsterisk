@@ -43,6 +43,7 @@ export const assertRecoveryRegistrationSnapshot = (
       (!Number.isSafeInteger(snapshot.consumedAt) ||
         snapshot.consumedAt < snapshot.createdAt ||
         snapshot.consumedAt >= snapshot.expiresAt))
-  )
+  ) {
     throw new DomainError('Invalid recovery authority registration');
+  }
 };

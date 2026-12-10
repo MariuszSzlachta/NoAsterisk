@@ -9,13 +9,14 @@ import type {
 import { isArrayBuffer } from '#shared/lib/is-array-buffer';
 import { isRecord } from '#shared/lib/is-record';
 
-export const isEncryptedRecordEnvelope = (
-  value: unknown,
+export const isEncryptedRecordEnvelope = <TValue>(
+  value: TValue,
   expectedCollection: PersistenceCollection,
-): value is EncryptedRecordEnvelope => {
+): value is TValue & EncryptedRecordEnvelope => {
   if (!isRecord(value)) {
     return false;
   }
+
   return (
     value.cryptoVersion === CRYPTO_VERSION &&
     value.collection === expectedCollection &&

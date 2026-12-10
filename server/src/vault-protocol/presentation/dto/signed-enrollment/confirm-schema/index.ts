@@ -1,1 +1,1 @@
-export { confirmSignedEnrollmentSchema } from './confirm.schema';
+export { confirmSignedEnrollmentSchema } from './confirm-schema';

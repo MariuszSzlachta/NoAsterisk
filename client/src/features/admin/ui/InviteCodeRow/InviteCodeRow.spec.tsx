@@ -2,8 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { InviteCodeViewModel } from '#features/admin';
-
-import { InviteCodeRow } from './InviteCodeRow';
+import { InviteCodeRow } from '#features/admin/ui/InviteCodeRow/InviteCodeRow';
 
 // ─── Mock i18n ───────────────────────────────────────────────────
 
@@ -13,7 +12,9 @@ vi.mock('react-i18next', () => ({
 
 // ─── Test Builders ───────────────────────────────────────────────
 
-const buildCode = (overrides: Partial<InviteCodeViewModel> = {}): InviteCodeViewModel => ({
+const buildCode = (
+  overrides: Partial<InviteCodeViewModel> = {},
+): InviteCodeViewModel => ({
   id: 'code-1',
   code: 'ABC-123',
   status: 'Available',
@@ -26,7 +27,10 @@ const buildCode = (overrides: Partial<InviteCodeViewModel> = {}): InviteCodeView
 
 // ─── Helper ──────────────────────────────────────────────────────
 
-const renderRow = (code: InviteCodeViewModel, onDelete = vi.fn()): ReturnType<typeof render> =>
+const renderRow = (
+  code: InviteCodeViewModel,
+  onDelete = vi.fn<() => void>(),
+): ReturnType<typeof render> =>
   render(
     <table>
       <tbody>
@@ -65,23 +69,29 @@ describe('InviteCodeRow', () => {
   it('shows delete button for Available status', () => {
     renderRow(buildCode({ status: 'Available' }));
 
-    expect(screen.getByRole('button', { name: 'admin.codes.delete' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'admin.codes.delete' }),
+    ).toBeInTheDocument();
   });
 
   it('hides delete button for Used status', () => {
     renderRow(buildCode({ status: 'Used' }));
 
-    expect(screen.queryByRole('button', { name: 'admin.codes.delete' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'admin.codes.delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it('hides delete button for Expired status', () => {
     renderRow(buildCode({ status: 'Expired' }));
 
-    expect(screen.queryByRole('button', { name: 'admin.codes.delete' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'admin.codes.delete' }),
+    ).not.toBeInTheDocument();
   });
 
   it('calls onDelete with code id when delete button clicked', () => {
-    const onDelete = vi.fn();
+    const onDelete = vi.fn<() => void>();
     renderRow(buildCode({ id: 'code-42', status: 'Available' }), onDelete);
 
     fireEvent.click(screen.getByRole('button', { name: 'admin.codes.delete' }));

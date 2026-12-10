@@ -11,11 +11,15 @@ export const getInflowHistory = (
 ): readonly SavingsInflowEntry[] =>
   history
     .filter(
-      (record): record is PeriodHistoryRecord & { readonly rollover: RolloverRecord } =>
+      (
+        record,
+      ): record is PeriodHistoryRecord & {
+        readonly rollover: RolloverRecord;
+      } =>
         record.rollover?.targetType === 'savings_budget' &&
         record.rollover.targetBudgetId === savingsBudgetId,
     )
-    .sort((a, b) => b.closedAt.localeCompare(a.closedAt))
+    .toSorted((a, b) => b.closedAt.localeCompare(a.closedAt))
     .map((record) => {
       const sourceBudget = allBudgets.find((b) => b.id === record.budgetId);
       return {

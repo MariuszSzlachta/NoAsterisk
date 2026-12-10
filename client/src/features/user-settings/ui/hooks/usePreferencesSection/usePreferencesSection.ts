@@ -23,7 +23,13 @@ export const usePreferencesSection = (): UsePreferencesSectionResult => {
 
   const { mutateAsync } = useUpdatePreferencesMutation();
 
-  const storeValues: PreferencesValues = { currency, dateFormat, language, theme, homePage };
+  const storeValues: PreferencesValues = {
+    currency,
+    dateFormat,
+    language,
+    theme,
+    homePage,
+  };
 
   const [draft, setDraft] = useState<PreferencesValues>(storeValues);
 
@@ -34,7 +40,10 @@ export const usePreferencesSection = (): UsePreferencesSectionResult => {
     draft.theme !== theme ||
     draft.homePage !== homePage;
 
-  const handleDraftChange = (field: keyof PreferencesValues, value: string): void => {
+  const handleDraftChange = (
+    field: keyof PreferencesValues,
+    value: string,
+  ): void => {
     setDraft((prev) => ({ ...prev, [field]: value }));
   };
 

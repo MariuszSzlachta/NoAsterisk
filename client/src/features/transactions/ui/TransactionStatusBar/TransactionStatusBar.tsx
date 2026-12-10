@@ -1,5 +1,5 @@
-import { formatCurrency } from '../constants/format-currency';
-import { useTransactionStats } from '../hooks/useTransactionStats';
+import { formatCurrency } from '#features/transactions/ui/constants/format-currency';
+import { useTransactionStats } from '#features/transactions/ui/hooks/useTransactionStats';
 
 // ─── Component ───────────────────────────────────────────────────
 

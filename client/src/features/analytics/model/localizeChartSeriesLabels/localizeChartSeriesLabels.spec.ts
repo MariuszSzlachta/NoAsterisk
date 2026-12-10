@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localizeChartSeriesLabels } from './localizeChartSeriesLabels';
+import { localizeChartSeriesLabels } from '#features/analytics/model/localizeChartSeriesLabels/localizeChartSeriesLabels';
 
 describe('localizeChartSeriesLabels', () => {
   it('localizes month keys and preserves the year suffix', () => {

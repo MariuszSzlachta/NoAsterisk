@@ -28,6 +28,7 @@ export class PreviewDataAccessPackageHandler {
     if (stored?.revision !== revision || !isCurrentRevision) {
       throw new PrivacyWorkflowError('NotFound');
     }
+
     return this.protector.open(
       stored.encryptedPackage,
       packageEncryptionContext(id, revision),

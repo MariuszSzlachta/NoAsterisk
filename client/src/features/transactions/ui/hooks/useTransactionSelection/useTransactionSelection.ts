@@ -8,7 +8,7 @@ interface UseTransactionSelectionResult {
   readonly selectedIds: ReadonlyArray<string>;
   readonly selectionCount: number;
   readonly hasSelection: boolean;
-  readonly handleSelectionChange: (ids: string[]) => void;
+  readonly handleSelectionChange: (ids: readonly string[]) => void;
   readonly handleBulkCategoryChange: (categoryId: string) => void;
   readonly clearSelection: () => void;
 }
@@ -19,7 +19,7 @@ export const useTransactionSelection = (): UseTransactionSelectionResult => {
   const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);
   const bulkUpdateCategory = useTransactionsStore((s) => s.bulkUpdateCategory);
 
-  const handleSelectionChange = (ids: string[]): void => {
+  const handleSelectionChange = (ids: readonly string[]): void => {
     setSelectedIds(ids);
   };
 

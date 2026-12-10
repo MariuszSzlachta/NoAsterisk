@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateLuhn } from './validate-luhn';
+import { validateLuhn } from '#features/csv-import/model/anonymization/detectors/card-detector/validate-luhn/validate-luhn';
 
 describe('validateLuhn', () => {
   describe('valid card numbers', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateNationalId } from './validate-national-id';
+import { validateNationalId } from '#features/csv-import/model/anonymization/detectors/national-id-detector/validate-national-id/validate-national-id';
 
 describe('validateNationalId', () => {
   it('returns true for valid checksum (ABS 847291)', () => {

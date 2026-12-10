@@ -1,4 +1,4 @@
-export const ENCRYPTED_DATABASE_NAME = 'budgetflow-encrypted-financial-data';
+import { ENCRYPTED_DATABASE_NAME } from '#shared/adapters/persistence/dexie/database-name/encrypted-database-name';
 
 export const getAccountDatabaseName = (
   userId: string,

@@ -1,0 +1,469 @@
+{
+  "version": 1,
+  "sources": {
+    "ai/rules/backend-architecture.md": {
+      "sha256": "d51f43709a218ca307113b7d952123f884a168a1d87ad5a5566f94836a256eb8",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "oxlint:domain",
+        "eslint:domain"
+      ],
+      "requiresEvidence": "Review aggregate invariants, validated rehydration, effect-free queries, explicit projections, DI ownership and architecture-exception validity."
+    },
+    "ai/rules/backend-code.md": {
+      "sha256": "a0f9bb0003135063ac89be2574f003ef445f903f8dd0dbaf24cc05002e3c1c56",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "strict:server",
+        "typecheck:server",
+        "oxlint:domain",
+        "colocation:server",
+        "eslint:domain",
+        "config:compiler",
+        "config:eslint",
+        "format:source",
+        "strict:tooling"
+      ],
+      "requiresEvidence": "Review declarative handlers, named limits, business naming, entity behavior and single responsibility; lint checks syntax, exports, layout and dependencies."
+    },
+    "ai/rules/backend-security.md": {
+      "sha256": "d27e75f6e4e1d805b7fbfbf39d8a7376fefa753d79695d40931da726af790104",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "strict:server"
+      ],
+      "requiresEvidence": "Run security HTTP and PostgreSQL tests for tenant scope, sanitized failures, parameterized SQL, mutable authority and vault lock order. Static dependency checks do not prove authorization or privacy."
+    },
+    "ai/rules/backend-testing.md": {
+      "sha256": "20e95f7ba1f680c1f8e04b5e780f13f9fc60b479ea805f1943fe7354de8415c8",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "colocation:server"
+      ],
+      "requiresEvidence": "Measure 100% of changed logic across each applicable suite; inspect meaningful assertions and isolation. Focused, disabled and malformed expectations are linted, coverage is not inferred."
+    },
+    "ai/rules/backend-workflow.md": {
+      "sha256": "4b10eaaeb51b93bd920a850d73421615d4c353b45eacba649b9e3a9e5d4fba51",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "typecheck:server"
+      ],
+      "requiresEvidence": "Run quality:backend and applicable unit coverage, PostgreSQL and HTTP E2E; record review rounds, warnings and evidence."
+    },
+    "ai/rules/frontend-architecture.md": {
+      "sha256": "2fbb2c0ea18938195c17e20d724765d6fe64c02d8e0c532636c4ad3ed244fccb",
+      "checks": [
+        "oxlint:client"
+      ],
+      "requiresEvidence": "Review shared-code ownership and page orchestration; import directions are checked statically."
+    },
+    "ai/rules/frontend-code.md": {
+      "sha256": "dcbf887fe99e524e936c32cdf8174583983527af57e4f916866db98063c3f3d3",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "strict:client",
+        "colocation:client",
+        "typecheck:client",
+        "config:compiler",
+        "config:eslint",
+        "format:source",
+        "typecheck:client-tests",
+        "strict:tooling"
+      ],
+      "requiresEvidence": "Review meaningful naming, literal ownership, reasons for extraction and unit responsibilities. Colocation detects executable syntax; presence of a spec does not prove complete behavior coverage."
+    },
+    "ai/rules/frontend-data-privacy.md": {
+      "sha256": "da371c9560b506f00eec50a072a752a462c437e7e58db8873220e57bb252f275",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "strict:client"
+      ],
+      "requiresEvidence": "Trace raw CSV, personal data and outbound payload fields; exercise privacy and API boundary tests. No static rule proves absence of sensitive data flows."
+    },
+    "ai/rules/frontend-workflow.md": {
+      "sha256": "77cd74817a76ce540c18dfe24b57daa09c830ffc7d27f14a262600b2bcd20c26",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "typecheck:client",
+        "colocation:client"
+      ],
+      "requiresEvidence": "Run applicable behavioral suites and quality:frontend; record review verdict and visual evidence for UI changes."
+    },
+    "ai/skills/budget-backend-authorization/SKILL.md": {
+      "sha256": "b6e177ac90781862f39da2b1f20a5823d6eb20046f8d7dfd5dbb347512ae419d",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test verified actor/action/scope, authorize-before-access ordering, tenant predicates and allowed response fields through actual persistence and HTTP boundaries."
+    },
+    "ai/skills/budget-backend-command/SKILL.md": {
+      "sha256": "15349b9245936799b7a50a3f8e93537c3107c7572b286ec538479000661dd425",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Review transport-independent command, symbol-injected ports and authorize/domain/persist/project ordering; test failures and retries."
+    },
+    "ai/skills/budget-backend-coverage/SKILL.md": {
+      "sha256": "467c8ab60cf328faedbb8c5f5c3334e4ceab690309007918cec0155e0ed6614e",
+      "checks": [
+        "eslint:server"
+      ],
+      "requiresEvidence": "Measure statements, branches, functions and lines per changed unit and each applicable suite; missing instrumentation remains missing evidence."
+    },
+    "ai/skills/budget-backend-domain-invariant/SKILL.md": {
+      "sha256": "ab4b8bc5796552feacb023cac62edfb1c7e17ba07b001b83d5a873a11e8dcbe8",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "oxlint:domain",
+        "eslint:domain"
+      ],
+      "requiresEvidence": "Test valid/invalid/boundary construction, rehydration and transitions; prove rejection preserves original state."
+    },
+    "ai/skills/budget-backend-entity/SKILL.md": {
+      "sha256": "d423a89ae4be6c03b0b3a2dfecc494965566558f03b7a556c73ca1f2606acf7e",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "oxlint:domain",
+        "colocation:server",
+        "eslint:domain"
+      ],
+      "requiresEvidence": "Review class identity ownership and validated construction; test immutable field preservation, scope, associations and concurrency metadata."
+    },
+    "ai/skills/budget-backend-external-adapter/SKILL.md": {
+      "sha256": "545259c2eb41a40206a1254fa81f6b4931e9473f64e2af3d4dc75239e8b9e746",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test allowlisted external requests, boundary validation, typed mapping and sanitized service failures; review SDK confinement."
+    },
+    "ai/skills/budget-backend-http-controller/SKILL.md": {
+      "sha256": "da7964c2b783b7554d56b6f5efed744fb6308e93430425cdc06e688dd51e4532",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test actual route/status, actor guards, validation pipes, selected input mapping and handler delegation; review narrow injection types."
+    },
+    "ai/skills/budget-backend-http-dto/SKILL.md": {
+      "sha256": "f09e6197c9f1257115b743042d522f510ba05d0674f825022cf39bcdfa1b01b5",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Review wire field ownership, required/optional/null semantics and schema-derived type compatibility."
+    },
+    "ai/skills/budget-backend-http-e2e/SKILL.md": {
+      "sha256": "e7e35d331b427fa0af0d10704c0f265cb2f3743bf6edd27930dfc3858bc6739d",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Run real Nest HTTP flow with synthetic actors; verify malformed input, denied access, serialized output and meaningful effects."
+    },
+    "ai/skills/budget-backend-http-error/SKILL.md": {
+      "sha256": "e4b72810c4bdc38a345ddd0fbb392e1cced06b9bf30d0cc7533003050b8faf3c",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Exercise safe status/error mapping over HTTP; verify sensitive request and internal details are absent."
+    },
+    "ai/skills/budget-backend-http-response/SKILL.md": {
+      "sha256": "0b170ae13274816ba2ae2d1c4e34620d3776611f0cfcd215baa55acf768bafb4",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test explicit authorized field projection, public literals, date/null serialization and metadata."
+    },
+    "ai/skills/budget-backend-http-schema/SKILL.md": {
+      "sha256": "2741160d70b4790e15b26f5d415419c06742a2987f04fbb41fb4ac8a9ec1962a",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "colocation:server"
+      ],
+      "requiresEvidence": "Test accepted and malformed inputs, unknown fields, coercion/default compatibility, encoded and decoded byte limits; review separate schema ownership."
+    },
+    "ai/skills/budget-backend-in-memory-repository/SKILL.md": {
+      "sha256": "1a9d9d3c383b2e5185411d747cb92fe2e4b88bfe46b5d53cafc6c6d82df43528",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test matching port semantics for scope, ordering, duplicates, absence and immutable storage; review adapter selection and dependency bundle."
+    },
+    "ai/skills/budget-backend-migration/SKILL.md": {
+      "sha256": "222b86bdb17bc1f22327a450e465cbef01753ef5f67a0875b36ae31ee0eff2fb",
+      "checks": [
+        "oxlint:server"
+      ],
+      "requiresEvidence": "Run migrations against representative old/new records in isolated PostgreSQL; review compatibility and recovery. SQL migration correctness is outside TypeScript lint."
+    },
+    "ai/skills/budget-backend-module-wiring/SKILL.md": {
+      "sha256": "52576d9ffff46b5c07c5034e2ab7cdb5a05af685bc50d4c580e8ad46109b183f",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "typecheck:server"
+      ],
+      "requiresEvidence": "Build and resolve actual Nest modules; verify provider registration exactly once, exports and runtime token selection."
+    },
+    "ai/skills/budget-backend-owned-data-deletion/SKILL.md": {
+      "sha256": "e71631260f7c12e64c65fb325b0155d4195d705ddc8bb879845d72558325293d",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Inventory owned/shared data; exercise sole/last/multiple-member cases, preservation, authorization and rollback after later failures in PostgreSQL."
+    },
+    "ai/skills/budget-backend-partial-update/SKILL.md": {
+      "sha256": "199754f58ae72ee2f3382ad8dbc178bf26abc0417fcc7d1562de9214567b959a",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test omission/replacement/clearing, empty patch policy, untouched fields and public/persisted results."
+    },
+    "ai/skills/budget-backend-persistence-mapper/SKILL.md": {
+      "sha256": "6a55bbae686b0c7a27f0c248397348aeaee15b713c6726f2b2bfda6bce07f82d",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test explicit writable fields, scope, nullability, identity, concurrency metadata and database-owned defaults."
+    },
+    "ai/skills/budget-backend-port/SKILL.md": {
+      "sha256": "89e9453c6d91f8f7553655d081aa769e93c00f2c454f48151a66dc388dbe822f",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Review narrow domain result, explicit scope, global-operation rationale, atomic/failure guarantees and separate symbol token."
+    },
+    "ai/skills/budget-backend-postgres-repository/SKILL.md": {
+      "sha256": "17b45055f7e545674407186ecd800521803d9734900e8ed0a33d06be274d2312",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Run isolated PostgreSQL tests proving scoped predicates, parameterization, mapping, preconditions and result semantics."
+    },
+    "ai/skills/budget-backend-postgres-test/SKILL.md": {
+      "sha256": "29cca270e0f3406bc59fe3b877594cd3502477664917af426ee2940cb383ef8d",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Run real migrations and isolated database scenarios; deterministically coordinate contention and prove rollback after an earlier write."
+    },
+    "ai/skills/budget-backend-quality-gate/SKILL.md": {
+      "sha256": "a494342f1cef769529c0463b31c62d535f498576fc14e6145ce1bef9f2ac41b9",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "typecheck:server"
+      ],
+      "requiresEvidence": "Run complete backend workflow; inspect actual test discovery, warnings and per-suite coverage independently."
+    },
+    "ai/skills/budget-backend-query/SKILL.md": {
+      "sha256": "3f8ab627c7b28e5ac91de079baf3203e9548e8c43fa206d624953bb7f9dc1227",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Review scoped reads, pagination, missing results and named projections; test stable ordering and absence of writes/HTTP decisions."
+    },
+    "ai/skills/budget-backend-result-mapper/SKILL.md": {
+      "sha256": "9949bbb87e8ee64ceddb4f05e0dd799055e83ff1400e20dfd7ae58d8136f0a67",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test explicit authorized result fields, all variants, exhaustive wire mappings and deterministic projections."
+    },
+    "ai/skills/budget-backend-review/SKILL.md": {
+      "sha256": "a35ba31e10110e8f4bc5f71c38e4afb8ec99dd51d2b4432fe37541597641e3f7",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "typecheck:server"
+      ],
+      "requiresEvidence": "Review full diff, supported entry points and actual evidence; all unresolved findings and verification gaps block approval."
+    },
+    "ai/skills/budget-backend-route-retirement/SKILL.md": {
+      "sha256": "4f59b16d369b61def8dc96cda13c241d435416111650e0b2d5239cb0eebaf483",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test real HTTP retirement response and guard/pipe precedence, spy on non-invocation of old handler and verify replacement reachability."
+    },
+    "ai/skills/budget-backend-row-mapper/SKILL.md": {
+      "sha256": "3c1ac97ec421ff5f6f79e97d7807e69a69ce34b5214586a1138987985fc38e10",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test nullable columns, timestamps, field preservation and invalid persisted state through validated rehydration."
+    },
+    "ai/skills/budget-backend-session-invalidation/SKILL.md": {
+      "sha256": "4a143de77ea0b2c81bc02371f2115e09cbae9e4991a8e9c375bb89d1a0365cac",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test persisted invalidation and rejection of previously issued credentials through real HTTP; verify cookie clearing after success."
+    },
+    "ai/skills/budget-backend-structure/SKILL.md": {
+      "sha256": "192700029a76d4d6e3581abcce629eed8f120460c4402550312f86cdf0bf2f63",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "typecheck:server"
+      ],
+      "requiresEvidence": "Trace callers and public exports after moves; build/runtime-test aliases and actual supported module entry points."
+    },
+    "ai/skills/budget-backend-structure/references/categories-patterns.md": {
+      "sha256": "e827f96b7635e89324efca99bf4c661fe995d20c2265f2a11e8c01855b6f6b40",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "typecheck:server"
+      ],
+      "requiresEvidence": "Historical scaffold only: review active data boundary, scope predicates, module reachability and real mapper/HTTP tests before adapting it."
+    },
+    "ai/skills/budget-backend-test-fixture/SKILL.md": {
+      "sha256": "1557d760e229a6cc52aa9945fa10f3175c41874f2e71d3f60510010c88616d3a",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "strict:server"
+      ],
+      "requiresEvidence": "Review deterministic synthetic defaults, typed overrides/port doubles and real valid domain construction."
+    },
+    "ai/skills/budget-backend-transaction/SKILL.md": {
+      "sha256": "02f7436cc78d31554f1c066807f2d8a4079c95f9b5e50f3ac6a6cf8f609f75a2",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test rollback, retries, stale mutable authority and lock contention in real PostgreSQL, including workspace-before-vault order."
+    },
+    "ai/skills/budget-backend-unit-test/SKILL.md": {
+      "sha256": "a0ce77f8fefd80bcb011df94f70789625a699388c3805574559c547a4dabd88b",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "colocation:server"
+      ],
+      "requiresEvidence": "Drive public behavior with real domain objects and typed port doubles; measure complete branches and meaningful assertions."
+    },
+    "ai/skills/budget-backend-value-object/SKILL.md": {
+      "sha256": "e419e4f707e7761abceab1a18dd1d9a62da0187aa971ba77665e49a1849177a2",
+      "checks": [
+        "oxlint:server",
+        "eslint:server",
+        "oxlint:domain",
+        "eslint:domain"
+      ],
+      "requiresEvidence": "Test every construction path and domain normalization/equality; review readonly fields and canonical representation."
+    },
+    "ai/skills/budget-backend-versioned-write/SKILL.md": {
+      "sha256": "5957a6b90643bb2862468185eccc63dc188ce9f5f301e9787feacd577e1636e1",
+      "checks": [
+        "oxlint:server",
+        "eslint:server"
+      ],
+      "requiresEvidence": "Test initial/stale/concurrent writes, duplicate retry precedence before/after revision advance and adapter parity against the active protocol."
+    },
+    "ai/skills/budget-frontend-api/SKILL.md": {
+      "sha256": "b89b0d29c36478e3ffe9b7e9dfd94b5e065c5e977d0bb5bbdf5b25573ce6f6bb",
+      "checks": [
+        "oxlint:client",
+        "eslint:client"
+      ],
+      "requiresEvidence": "Review API_CONTRACT paths/query-key roots, readonly params, shared HTTP client, ViewModel mapping, invalidation and 409 rollback; test observable cache behavior."
+    },
+    "ai/skills/budget-frontend-design/SKILL.md": {
+      "sha256": "fa49714a459400597b2aaa6f50d271f77a3e41facaf53b01cc441b91855b08d7",
+      "checks": [
+        "oxlint:client"
+      ],
+      "requiresEvidence": "Check shared primitive reuse, variant stories, catalog entries, theme tokens, computed inline styles and reviewed AG Grid requirements in rendered UI."
+    },
+    "ai/skills/budget-frontend-model/SKILL.md": {
+      "sha256": "5361399bdb6a895a5e50954a30cd5998d2feb03a37a28e4a4e7310c435e0553e",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "colocation:client"
+      ],
+      "requiresEvidence": "Test deterministic transformations and typed validation failures; review DTO-to-ViewModel contracts and readonly snapshots. Purity lint catches common I/O and framework dependencies only."
+    },
+    "ai/skills/budget-frontend-react/SKILL.md": {
+      "sha256": "d89abc2642f9a704e02a04398c33a56060f136498057b5d74ffea2497a00dabf",
+      "checks": [
+        "oxlint:client",
+        "eslint:client"
+      ],
+      "requiresEvidence": "Review render-only bodies, concern-specific hook outputs, QueryRenderer, subcomponents and external-system effects; provide measurements justifying memoization."
+    },
+    "ai/skills/budget-frontend-review/SKILL.md": {
+      "sha256": "6723c64c4661ecc6e64867d236c7b2d2a476cd4e1100bc44b23a7fce8786cca7",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "typecheck:client"
+      ],
+      "requiresEvidence": "Review diff, behavior, complete quality gate and required test/visual evidence; unresolved findings prevent approval."
+    },
+    "ai/skills/budget-frontend-state/SKILL.md": {
+      "sha256": "2509765fbd326661a85ff694bb3e1a16aaa058351428366a1f8d9c853a1cd2b8",
+      "checks": [
+        "oxlint:client",
+        "eslint:client"
+      ],
+      "requiresEvidence": "Review Zustand create hook naming, selectors, plain ViewModels, data/ui/actions ownership and Immer updates; test state transitions and reset isolation."
+    },
+    "ai/skills/budget-frontend-structure/SKILL.md": {
+      "sha256": "93a278f1423552f34a807a1bd6e201040a4de6f674085bf5d5099fb826763ca9",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "colocation:client"
+      ],
+      "requiresEvidence": "Trace all consumers after moves; review public feature API, nested component ownership and genuinely shared concepts."
+    },
+    "ai/skills/budget-frontend-testing/SKILL.md": {
+      "sha256": "01ad3a237b5287d2415bd43c7d5e23c0655d2b7c746d7ba45a36f798ed8b90aa",
+      "checks": [
+        "oxlint:client",
+        "eslint:client",
+        "colocation:client",
+        "typecheck:client-tests"
+      ],
+      "requiresEvidence": "Measure changed logic coverage; inspect observable role/text interactions, real pure models, reset stores and synthetic fixtures. Lint does not grade assertion quality."
+    },
+    "ai/skills/budget-frontend-visual-check/SKILL.md": {
+      "sha256": "28eadc2d7b10c47e4db7cc55b0502a8b6dfcc38625b50ffcdfebdc8d2ae15a21",
+      "checks": [
+        "typecheck:client"
+      ],
+      "requiresEvidence": "Browser screenshots and measurements across relevant states, themes and viewports are mandatory when applicable; no lint substitutes for visual verification."
+    }
+  }
+}

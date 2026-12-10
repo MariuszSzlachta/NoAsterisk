@@ -1,9 +1,8 @@
-import { LINE_SPLIT_PATTERN } from '#features/csv-import/model/parsing/shared/patterns/line-split.pattern';
-
 import { CANDIDATES } from '#features/csv-import/model/parsing/separator-detector/constants/candidates';
 import { DEFAULT_SEPARATOR } from '#features/csv-import/model/parsing/separator-detector/constants/default-separator';
 import { MAX_SAMPLE_LINES } from '#features/csv-import/model/parsing/separator-detector/constants/max-sample-lines';
 import { scoreSeparator } from '#features/csv-import/model/parsing/separator-detector/helpers/score-separator';
+import { LINE_SPLIT_PATTERN } from '#features/csv-import/model/parsing/shared/patterns/line-split.pattern';
 
 export const detectSeparator = (text: string): string => {
   const lines = text

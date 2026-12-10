@@ -30,7 +30,7 @@ export const BatchEditPanel = (): React.JSX.Element | null => {
           </h4>
           <p className="mt-1 text-xs text-muted-foreground">
             {t('import.batchEdit.description', {
-              field: t(`import.batchEdit.fields.${field}`),
+              field: t(`import.batchEdit.fields.${String(field)}`),
             })}
           </p>
 

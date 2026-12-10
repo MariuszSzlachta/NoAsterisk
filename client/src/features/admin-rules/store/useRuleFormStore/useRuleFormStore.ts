@@ -11,7 +11,13 @@ interface RuleFormState {
 export const useRuleFormStore = create<RuleFormState>((set) => ({
   showForm: false,
   editingRuleId: undefined,
-  openAddForm: () => set({ showForm: true, editingRuleId: undefined }),
-  openEditForm: (id) => set({ showForm: true, editingRuleId: id }),
-  closeForm: () => set({ showForm: false, editingRuleId: undefined }),
+  openAddForm: () => {
+    set({ showForm: true, editingRuleId: undefined });
+  },
+  openEditForm: (id) => {
+    set({ showForm: true, editingRuleId: id });
+  },
+  closeForm: () => {
+    set({ showForm: false, editingRuleId: undefined });
+  },
 }));

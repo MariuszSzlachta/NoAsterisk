@@ -1,1 +1,2 @@
-export { dictionaryProvider, isDictionaryStubFallback } from './dictionaryProvider';
+export { dictionaryProvider } from './dictionaryProvider';
+export { isDictionaryStubFallback } from './is-dictionary-stub-fallback';

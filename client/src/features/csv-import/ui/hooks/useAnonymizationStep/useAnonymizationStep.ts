@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
-import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-
-import type { AnonymizationStepResult } from '#features/csv-import/ui/hooks/useAnonymizationStep/anonymization-step-result';
-import type { AnonymizationStats } from '#features/csv-import/ui/hooks/useAnonymizationStep/anonymization-stats';
-import type { StatusFilter } from '#features/csv-import/ui/hooks/useAnonymizationStep/status-filter';
 import type { AnonymizationEntry } from '#features/csv-import/model/anonymization/types/anonymization-entry/anonymization-entry';
 import type { TransactionRow } from '#features/csv-import/model/types';
-
+import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
+import type { AnonymizationStats } from '#features/csv-import/ui/hooks/useAnonymizationStep/anonymization-stats';
+import type { AnonymizationStepResult } from '#features/csv-import/ui/hooks/useAnonymizationStep/anonymization-step-result';
+import type { StatusFilter } from '#features/csv-import/ui/hooks/useAnonymizationStep/status-filter';
 
 export const useAnonymizationStep = (): AnonymizationStepResult => {
   const { entries, rows, setAnonymizationEntries, setRows } =
@@ -28,7 +26,6 @@ export const useAnonymizationStep = (): AnonymizationStepResult => {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
 
-
   const stats = entries.reduce<AnonymizationStats>(
     (acc, e) => ({
       totalScanned: acc.totalScanned,
@@ -46,25 +43,21 @@ export const useAnonymizationStep = (): AnonymizationStepResult => {
     },
   );
 
-
   const filteredEntries =
     activeFilter === 'all'
       ? entries
       : entries.filter((e) => e.status === activeFilter);
-
 
   const selectedEntry =
     selectedRowIndex !== undefined
       ? entries.find((e) => e.rowIndex === selectedRowIndex)
       : undefined;
 
-
   const resetPopoverState = (): void => {
     setSelectedRowIndex(undefined);
     setIsEditing(false);
     setEditValue('');
   };
-
 
   const isValidFilter = (value: string): value is StatusFilter =>
     value === 'all' ||
@@ -103,10 +96,11 @@ export const useAnonymizationStep = (): AnonymizationStepResult => {
       return;
     }
 
-    const updatedEntries: AnonymizationEntry[] = entries.map((e) => {
+    const updatedEntries: readonly AnonymizationEntry[] = entries.map((e) => {
       if (e.rowIndex !== rowIndex) {
         return e;
       }
+
       return {
         ...e,
         anonymizedTitle: e.originalTitle,
@@ -116,10 +110,11 @@ export const useAnonymizationStep = (): AnonymizationStepResult => {
       };
     });
 
-    const updatedRows: TransactionRow[] = rows.map((row, idx) => {
+    const updatedRows: readonly TransactionRow[] = rows.map((row, idx) => {
       if (idx !== rowIndex) {
         return row;
       }
+
       return { ...row, title: entry.originalTitle };
     });
 
@@ -129,21 +124,25 @@ export const useAnonymizationStep = (): AnonymizationStepResult => {
   };
 
   const handleEdit = (rowIndex: number, newTitle: string): void => {
-    const updatedEntries: AnonymizationEntry[] = entries.map((entry) => {
-      if (entry.rowIndex !== rowIndex) {
-        return entry;
-      }
-      return {
-        ...entry,
-        anonymizedTitle: newTitle,
-        accepted: true,
-      };
-    });
+    const updatedEntries: readonly AnonymizationEntry[] = entries.map(
+      (entry) => {
+        if (entry.rowIndex !== rowIndex) {
+          return entry;
+        }
 
-    const updatedRows: TransactionRow[] = rows.map((row, idx) => {
+        return {
+          ...entry,
+          anonymizedTitle: newTitle,
+          accepted: true,
+        };
+      },
+    );
+
+    const updatedRows: readonly TransactionRow[] = rows.map((row, idx) => {
       if (idx !== rowIndex) {
         return row;
       }
+
       return { ...row, title: newTitle };
     });
 

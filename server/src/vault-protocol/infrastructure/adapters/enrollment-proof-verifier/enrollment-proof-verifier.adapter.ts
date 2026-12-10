@@ -1,5 +1,6 @@
 import { createHash, createPublicKey } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { parseJsonValue } from '@shared/application/parse-json-value';
 import { VAULT_SIGNATURE_VERIFIER } from '@vault-protocol/domain/ports/vault-signature-verifier';
 import type {
   EnrollmentAuthorizationProof,
@@ -22,7 +23,10 @@ export class EnrollmentProofVerifierAdapter implements EnrollmentProofVerifierPo
   ): Promise<boolean> {
     try {
       const snapshot = transcript.snapshot;
-      if (snapshot.purpose !== proof.purpose) return false;
+      if (snapshot.purpose !== proof.purpose) {
+        return false;
+      }
+
       const finalizeBytes = transcript.toFinalizeSigningBytes();
       if (
         !(await this.signatures.verifyDevice(
@@ -30,30 +34,38 @@ export class EnrollmentProofVerifierAdapter implements EnrollmentProofVerifierPo
           finalizeBytes,
           proof.deviceSignature,
         ))
-      )
+      ) {
         return false;
+      }
 
-      if (snapshot.purpose !== 'trusted' && proof.purpose !== 'trusted')
+      if (snapshot.purpose !== 'trusted' && proof.purpose !== 'trusted') {
         return await this.signatures.verifyRecovery(
           snapshot.recoveryPublicKey,
           finalizeBytes,
           proof.recoverySignature,
         );
-      if (snapshot.purpose !== 'trusted' || proof.purpose !== 'trusted')
-        return false;
+      }
 
-      const rawEphemeralKey: unknown = JSON.parse(
-        snapshot.newEphemeralPublicKey,
+      if (snapshot.purpose !== 'trusted' || proof.purpose !== 'trusted') {
+        return false;
+      }
+
+      const ephemeralKey = publicEphemeralKeySchema.safeParse(
+        parseJsonValue(snapshot.newEphemeralPublicKey),
       );
-      const ephemeralKey = publicEphemeralKeySchema.safeParse(rawEphemeralKey);
-      if (!ephemeralKey.success) return false;
+      if (!ephemeralKey.success) {
+        return false;
+      }
+
       createPublicKey({ key: ephemeralKey.data, format: 'jwk' });
       const delegationBytes = transcript.toDelegationSigningBytes();
       if (
         createHash('sha256').update(delegationBytes).digest('hex') !==
         snapshot.delegationDigest
-      )
+      ) {
         return false;
+      }
+
       return await this.signatures.verifyDevice(
         proof.approverSigningPublicKey,
         delegationBytes,

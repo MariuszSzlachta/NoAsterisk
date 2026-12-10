@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  buildApplyResult,
+  countUncategorized,
+  groupByCategoryId,
+} from '#features/admin-rules/model/apply-rules';
 import type { AutoCategorizeResult } from '#features/admin-rules/model/types';
-
-import { buildApplyResult, countUncategorized, groupByCategoryId } from '#features/admin-rules/model/apply-rules';
 
 // ─── countUncategorized ──────────────────────────────────────────
 
@@ -18,10 +21,7 @@ describe('countUncategorized', () => {
   });
 
   it('returns 0 when all have categories', () => {
-    const transactions = [
-      { categoryId: 'cat-1' },
-      { categoryId: 'cat-2' },
-    ];
+    const transactions = [{ categoryId: 'cat-1' }, { categoryId: 'cat-2' }];
 
     expect(countUncategorized(transactions)).toBe(0);
   });
@@ -45,7 +45,7 @@ describe('countUncategorized', () => {
 
 describe('groupByCategoryId', () => {
   it('groups transaction IDs by categoryId', () => {
-    const results: AutoCategorizeResult[] = [
+    const results: readonly AutoCategorizeResult[] = [
       { transactionId: 'tx-1', categoryId: 'cat-groceries' },
       { transactionId: 'tx-2', categoryId: 'cat-transport' },
       { transactionId: 'tx-3', categoryId: 'cat-groceries' },
@@ -64,7 +64,7 @@ describe('groupByCategoryId', () => {
   });
 
   it('handles single result', () => {
-    const results: AutoCategorizeResult[] = [
+    const results: readonly AutoCategorizeResult[] = [
       { transactionId: 'tx-1', categoryId: 'cat-1' },
     ];
 
@@ -75,7 +75,7 @@ describe('groupByCategoryId', () => {
   });
 
   it('returns a ReadonlyMap (immutable output)', () => {
-    const results: AutoCategorizeResult[] = [
+    const results: readonly AutoCategorizeResult[] = [
       { transactionId: 'tx-1', categoryId: 'cat-1' },
     ];
 

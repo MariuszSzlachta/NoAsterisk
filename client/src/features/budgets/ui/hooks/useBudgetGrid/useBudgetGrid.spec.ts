@@ -1,16 +1,10 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { usePeriodHistoryStore } from '#features/budgets/store/usePeriodHistoryStore';
-
-vi.mock('#features/transactions', () => ({
-  useTransactionsStore: vi.fn((selector: (s: { transactions: unknown[] }) => unknown) =>
-    selector({ transactions: [] }),
-  ),
-}));
-
-import { useBudgetGrid } from './useBudgetGrid';
+import { useBudgetGrid } from '#features/budgets/ui/hooks/useBudgetGrid/useBudgetGrid';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 describe('useBudgetGrid', () => {
   beforeEach(() => {
@@ -103,7 +97,7 @@ describe('useBudgetGrid', () => {
       limitCurrency: 'PLN',
       period: { type: 'monthly' },
     });
-    const archivedId = useBudgetsStore.getState().budgets[1].id;
+    const archivedId = getArrayEntry(useBudgetsStore.getState().budgets, 1).id;
     useBudgetsStore.getState().archiveBudget(archivedId);
 
     const { result } = renderHook(() => useBudgetGrid('all', 'monthly'));
@@ -150,7 +144,9 @@ describe('useBudgetGrid', () => {
       period: { type: 'monthly' },
     });
 
-    const { result } = renderHook(() => useBudgetGrid('needsAttention', 'monthly'));
+    const { result } = renderHook(() =>
+      useBudgetGrid('needsAttention', 'monthly'),
+    );
 
     // newPeriod doesn't need attention
     expect(result.current.budgets).toHaveLength(0);

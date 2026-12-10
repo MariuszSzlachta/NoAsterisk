@@ -10,10 +10,15 @@ const Module = require('module');
 const path = require('path');
 
 const originalResolveFilename = Module._resolveFilename;
-Module._resolveFilename = function (request, parent, ...args) {
-  if (request === '@budget/domain') {
-    const distRoot = path.join(__dirname, 'dist');
-    return path.join(distRoot, 'packages', 'domain', 'src', 'index.js');
-  }
-  return originalResolveFilename.call(this, request, parent, ...args);
+const domainResolution = {
+  resolve(request, parent, ...args) {
+    if (request === '@budget/domain') {
+      const distRoot = path.join(__dirname, 'dist');
+      return path.join(distRoot, 'packages', 'domain', 'src', 'index.js');
+    }
+
+    return originalResolveFilename.call(this, request, parent, ...args);
+  },
 };
+
+Module._resolveFilename = domainResolution.resolve;

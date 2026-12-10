@@ -1,1 +1,1 @@
-export { enrollmentTranscriptSchema } from './enrollment-transcript.schema';
+export { enrollmentTranscriptSchema } from './enrollment-transcript-schema';

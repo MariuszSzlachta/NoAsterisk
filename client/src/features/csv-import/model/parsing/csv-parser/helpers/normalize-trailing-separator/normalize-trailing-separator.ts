@@ -1,9 +1,8 @@
-import type { TrailingNormalized } from '#features/csv-import/model/parsing/types/trailing-normalized';
-
 import { countTrailingEmpties } from '#features/csv-import/model/parsing/csv-parser/helpers/count-trailing-empties';
 import { countTrailingEmptiesInRow } from '#features/csv-import/model/parsing/csv-parser/helpers/count-trailing-empties-in-row';
 import { MAX_TRAILING_SAMPLE_SIZE } from '#features/csv-import/model/parsing/csv-parser/helpers/normalize-trailing-separator/constants/max-trailing-sample-size';
 import { TRAILING_CONSISTENCY_THRESHOLD } from '#features/csv-import/model/parsing/csv-parser/helpers/normalize-trailing-separator/constants/trailing-consistency-threshold';
+import type { TrailingNormalized } from '#features/csv-import/model/parsing/types/trailing-normalized';
 
 export const normalizeTrailingSeparator = (
   headers: readonly string[],

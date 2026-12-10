@@ -1,28 +1,14 @@
 import { canonicalFixtureJson } from '@vault-protocol/testing/canonicalFixtureJson';
+import { parseJsonValue } from '@shared/application/parse-json-value';
 import { buildTrustedEnrollmentProof } from '@vault-protocol/testing/buildTrustedEnrollmentProof';
 import { buildVaultSignatureFixture } from '@vault-protocol/testing/build-vault-signature-fixture';
 import { createHash, randomUUID, sign, webcrypto } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { afterAll, describe, expect, it } from '@jest/globals';
 import { and, eq, sql } from 'drizzle-orm';
-import type { SyncSnapshot } from '@vault-protocol/domain/ports/sync-snapshot.repository';
-import type { Pool } from 'pg';
+import type { SyncSnapshot } from '@vault-protocol/domain/ports/sync-snapshot';
 
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
-import * as schema from '@shared/infrastructure/database/schema';
-import { PostgresServerShareRepository } from './postgres-server-share.repository';
-import { ServerShareEncryptionAdapter } from './server-share-encryption.adapter';
-import { PostgresVaultDeviceRepository } from './postgres-vault-device.repository';
-import { PostgresVaultRotationRepository } from './postgres-vault-rotation.repository';
-import { PostgresVaultSecurityRepository } from './postgres-vault-security.repository';
-import { PostgresVaultBootstrapRepository } from './postgres-vault-bootstrap.repository';
-import { PostgresVaultEnrollmentRepository } from './postgres-vault-enrollment.repository';
-import { PostgresAccountDeletionRepository } from '@user-settings/infrastructure/postgres-account-deletion.repository';
-import { PostgresSyncSnapshotRepository } from './postgres-sync-snapshot.repository';
-import { PostgresWebauthnChallengeStore } from './postgres-webauthn-challenge.store';
-import { PostgresWebauthnCredentialRepository } from './postgres-webauthn-credential.repository';
-import { createPostgresTestConnection } from '@shared/testing/postgres-test-connection/create-postgres-test-connection';
-
-const {
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
+import {
   users,
   workspaces,
   vaults,
@@ -35,29 +21,32 @@ const {
   vaultRotations,
   webauthnCredentials,
   webauthnChallenges,
-} = schema;
+} from '@shared/infrastructure/database/schema';
+import { PostgresServerShareRepository } from '@vault-protocol/infrastructure/postgres-server-share.repository';
+import { ServerShareEncryptionAdapter } from '@vault-protocol/infrastructure/server-share-encryption.adapter';
+import { PostgresVaultDeviceRepository } from '@vault-protocol/infrastructure/repositories/postgres-vault-device';
+import { PostgresVaultRotationRepository } from '@vault-protocol/infrastructure/postgres-vault-rotation.repository';
+import { PostgresVaultSecurityRepository } from '@vault-protocol/infrastructure/postgres-vault-security';
+import { PostgresVaultBootstrapRepository } from '@vault-protocol/infrastructure/postgres-vault-bootstrap.repository';
+import { PostgresVaultEnrollmentRepository } from '@vault-protocol/infrastructure/repositories/postgres-vault-enrollment';
+import { PostgresAccountDeletionRepository } from '@user-settings/infrastructure/postgres-account-deletion';
+import { PostgresSyncSnapshotRepository } from '@vault-protocol/infrastructure/postgres-sync-snapshot.repository';
+import { PostgresWebauthnChallengeStore } from '@vault-protocol/infrastructure/postgres-webauthn-challenge.store';
+import { PostgresWebauthnCredentialRepository } from '@vault-protocol/infrastructure/repositories/postgres-webauthn-credential';
+import { createPostgresTestConnection } from '@shared/testing/postgres-test-connection/create-postgres-test-connection';
 
 describe('Vault Protocol v2 PostgreSQL integration', () => {
-  let pool: Pool | undefined;
-  let database: DrizzleDatabase;
-  let userId: string;
-  let workspaceId: string;
-  let vaultId: string;
-  let keysetId: string;
-  let deviceRowId: string;
-  let serverShare: Uint8Array;
-
-  beforeAll(async () => {
+  const contextPromise = (async () => {
     const connection = await createPostgresTestConnection();
-    pool = connection.pool;
-    database = connection.database;
+    const pool = connection.pool;
+    const database: DrizzleDatabase = connection.database;
 
-    userId = randomUUID();
-    workspaceId = randomUUID();
-    vaultId = randomUUID();
-    keysetId = randomUUID();
-    deviceRowId = randomUUID();
-    serverShare = new Uint8Array(32).fill(0x5a);
+    const userId = randomUUID();
+    const workspaceId = randomUUID();
+    const vaultId = randomUUID();
+    const keysetId = randomUUID();
+    const deviceRowId = randomUUID();
+    const serverShare = new Uint8Array(32).fill(0x5a);
     const now = new Date();
 
     await database.insert(workspaces).values({
@@ -181,16 +170,30 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
       expiresAt: new Date(now.getTime() + 60_000),
       createdAt: now,
     });
-  });
+    return {
+      pool,
+      database,
+      userId,
+      workspaceId,
+      vaultId,
+      keysetId,
+      deviceRowId,
+      serverShare,
+    };
+  })();
 
   afterAll(async () => {
+    const { pool, database, userId, workspaceId, vaultId } =
+      await contextPromise;
     await database.delete(vaults).where(eq(vaults.id, vaultId));
     await database.delete(users).where(eq(users.id, userId));
     await database.delete(workspaces).where(eq(workspaces.id, workspaceId));
-    await pool?.end();
+    await pool.end();
   });
 
   it('roundtrips only infrastructure-encrypted ServerShare and enforces device scope', async () => {
+    const { database, deviceRowId, serverShare, userId, workspaceId } =
+      await contextPromise;
     const raw = await database
       .select({
         ciphertext: vaultServerShares.ciphertext,
@@ -222,6 +225,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('maps PostgreSQL WebAuthn credentials and enforces active/revoked state', async () => {
+    const { database, userId } = await contextPromise;
     const repository = new PostgresWebauthnCredentialRepository(database);
     const credentialId = `credential-repository-${userId}`;
     await repository.create({
@@ -259,6 +263,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('creates and consumes one-time PostgreSQL WebAuthn challenges', async () => {
+    const { database, userId, vaultId } = await contextPromise;
     const repository = new PostgresWebauthnChallengeStore(database);
     const created = await repository.create({
       userId,
@@ -293,6 +298,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('reads the latest opaque snapshot and rejects an unverifiable device write', async () => {
+    const { database, userId, vaultId, workspaceId } = await contextPromise;
     const repository = new PostgresSyncSnapshotRepository(database);
     await expect(
       repository.findLatest(userId, workspaceId, vaultId),
@@ -328,6 +334,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('retains the accepted snapshot across conflicts, rollbacks and historical cleanup', async () => {
+    const { database, userId, vaultId, workspaceId } = await contextPromise;
     const isolated = {
       accountId: randomUUID(),
       workspaceId: randomUUID(),
@@ -390,7 +397,9 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
         createdAt: now.toISOString(),
       };
     };
-    const readRows = () =>
+    const readRows = (): Promise<
+      ReadonlyArray<typeof vaultSyncSnapshots.$inferSelect>
+    > =>
       database
         .select()
         .from(vaultSyncSnapshots)
@@ -454,7 +463,10 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
       const first = buildSnapshot(1, '', 'contains synthetic transaction');
       await expect(save(first)).resolves.toBe('saved');
       const [legacyRow] = await readRows();
-      if (legacyRow === undefined) throw new Error('First snapshot missing');
+      if (legacyRow === undefined) {
+        throw new Error('First snapshot missing');
+      }
+
       const left = buildSnapshot(2, first.envelopeHash, 'transaction removed');
       const right = buildSnapshot(
         2,
@@ -462,7 +474,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
         'transaction removed by other writer',
       );
       const results = await Promise.all([save(left), save(right)]);
-      expect([...results].sort()).toEqual(['conflict', 'saved']);
+      expect([...results].toSorted()).toEqual(['conflict', 'saved']);
       const winner = results[0] === 'saved' ? left : right;
       const expectedRow = {
         revision: 2,
@@ -491,7 +503,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
         await database.execute(sql`create trigger test_fail_vault_snapshot_delete before delete on vault_sync_snapshots
           for each row when (old.key_id = 'snapshot-retention-key') execute function test_fail_vault_snapshot_delete()`);
         try {
-          await expect(save(third)).rejects.toThrow();
+          await expect(save(third)).rejects.toThrow('test delete failure');
           await expect(readRows()).resolves.toEqual([
             expect.objectContaining(expectedRow),
           ]);
@@ -547,6 +559,8 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('stores a standard PRF envelope without removing the split envelope', async () => {
+    const { database, deviceRowId, keysetId, userId, vaultId, workspaceId } =
+      await contextPromise;
     await new PostgresVaultSecurityRepository(database).enablePasskeyUnlock({
       userId,
       workspaceId,
@@ -614,6 +628,8 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('restores the split envelope when high-security is disabled and rejects a foreign device', async () => {
+    const { database, deviceRowId, userId, vaultId, workspaceId } =
+      await contextPromise;
     const repository = new PostgresVaultSecurityRepository(database);
     const request = {
       userId,
@@ -669,25 +685,33 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('accepts trusted-device enrollment only with an active device signature', async () => {
+    const { database, deviceRowId, userId, vaultId, workspaceId } =
+      await contextPromise;
     const targetDeviceId = 'device-trusted-qr-integration';
     const signing = await webcrypto.subtle.generateKey(
       { name: 'ECDSA', namedCurve: 'P-256' },
       true,
       ['sign', 'verify'],
     );
-    const signingPublicKey = await webcrypto.subtle.exportKey(
-      'jwk',
-      signing.publicKey,
+    const signingPublicKey = parseJsonValue(
+      JSON.stringify(
+        await webcrypto.subtle.exportKey('jwk', signing.publicKey),
+      ),
     );
     const oldEphemeral = await webcrypto.subtle.generateKey(
       { name: 'ECDH', namedCurve: 'P-256' },
       true,
       ['deriveBits'],
     );
-    const oldEphemeralPublicKey = await webcrypto.subtle.exportKey(
-      'jwk',
-      oldEphemeral.publicKey,
+    const oldEphemeralPublicKey = parseJsonValue(
+      JSON.stringify(
+        await webcrypto.subtle.exportKey('jwk', oldEphemeral.publicKey),
+      ),
     );
+    if (signingPublicKey === undefined || oldEphemeralPublicKey === undefined) {
+      throw new Error('Public key fixtures must contain valid JSON');
+    }
+
     const unsigned = {
       accountId: userId,
       workspaceId,
@@ -773,6 +797,8 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('keeps an approved device pending until local key confirmation', async () => {
+    const { database, deviceRowId, userId, vaultId, workspaceId } =
+      await contextPromise;
     const targetDeviceId = 'device-pending-integration';
     const repository = new PostgresVaultEnrollmentRepository(database);
     const prepared = await repository.prepare(
@@ -865,6 +891,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('rejects recovery enrollment without a vault id when the workspace already has a vault', async () => {
+    const { database, userId, workspaceId } = await contextPromise;
     await expect(
       new PostgresVaultEnrollmentRepository(database).prepare(
         userId,
@@ -875,6 +902,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('allows only one concurrent first-vault enrollment in an empty workspace', async () => {
+    const { database } = await contextPromise;
     const raceWorkspaceId = randomUUID();
     const raceUserId = randomUUID();
     const firstDeviceId = 'device-race-first';
@@ -952,6 +980,7 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('lists devices within the workspace and revokes only the selected device', async () => {
+    const { database, userId, vaultId, workspaceId } = await contextPromise;
     const repository = new PostgresVaultDeviceRepository(database);
     await expect(repository.list(userId, workspaceId)).resolves.toEqual([
       expect.objectContaining({
@@ -974,6 +1003,8 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('commits VMK rotation as one server transaction and clears opaque snapshots', async () => {
+    const { database, deviceRowId, keysetId, userId, vaultId, workspaceId } =
+      await contextPromise;
     const now = new Date();
     await database
       .update(vaultKeysets)
@@ -1115,6 +1146,8 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('revocation prevents issuance while preserving the latest authorized snapshot', async () => {
+    const { database, deviceRowId, userId, vaultId, workspaceId } =
+      await contextPromise;
     await database.insert(vaultSyncSnapshots).values({
       id: randomUUID(),
       vaultId,
@@ -1168,6 +1201,8 @@ describe('Vault Protocol v2 PostgreSQL integration', () => {
   });
 
   it('cascades the complete v2 graph when the account is deleted', async () => {
+    const { database, deviceRowId, keysetId, userId, vaultId, workspaceId } =
+      await contextPromise;
     await new PostgresAccountDeletionRepository(database).deleteUserOwnedData(
       userId,
       workspaceId,

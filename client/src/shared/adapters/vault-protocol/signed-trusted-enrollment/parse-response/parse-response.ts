@@ -3,11 +3,13 @@ import type { SignedTrustedResponse } from '#shared/adapters/vault-protocol/sign
 import { trustedDeviceEnrollment } from '#shared/adapters/vault-protocol/trusted-device-enrollment';
 
 export const parseSignedTrustedResponse = (
-  value: unknown,
+  value: object,
 ): SignedTrustedResponse => {
   const parsed = signedTrustedResponseSchema.safeParse(value);
-  if (!parsed.success || parsed.data.intent.purpose !== 'trusted')
+  if (!parsed.success || parsed.data.intent.purpose !== 'trusted') {
     throw new Error('Invalid trusted-device response');
+  }
+
   return {
     kind: parsed.data.kind,
     formatVersion: parsed.data.formatVersion,

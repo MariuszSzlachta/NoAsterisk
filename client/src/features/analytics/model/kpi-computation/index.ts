@@ -1,1 +1,2 @@
-export { computeKpi, METRIC_LABELS, METRIC_LABEL_KEYS } from './kpi-computation';
+export { computeKpi } from './kpi-computation';
+export { METRIC_LABEL_KEYS } from './metric-label-keys';

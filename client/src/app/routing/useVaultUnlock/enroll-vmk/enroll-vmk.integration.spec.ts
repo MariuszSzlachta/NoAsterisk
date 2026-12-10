@@ -2,7 +2,10 @@ import 'fake-indexeddb/auto';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { hydrateFinancialStores } from '#app/providers/hydrate-financial-stores';
+import { completeEnrollmentRestore } from '#app/routing/useVaultUnlock/complete-enrollment-restore';
 import { enrollVmk } from '#app/routing/useVaultUnlock/enroll-vmk';
+import { prepareEnrollmentRestore } from '#app/routing/useVaultUnlock/prepare-enrollment-restore';
 import { encryptedPersistence } from '#shared/adapters/persistence';
 import {
   BudgetDatabase,
@@ -19,7 +22,7 @@ const boundary = vi.hoisted(() => ({
   finalize: vi.fn<typeof vaultEnrollment.finalize>(),
   confirm: vi.fn<typeof vaultEnrollment.confirm>(),
   unlock: vi.fn<typeof encryptedPersistence.unlockWithVaultKeys>(),
-  lock: vi.fn(),
+  lock: vi.fn<typeof encryptedPersistence.lock>(),
 }));
 vi.mock('#shared/api/vault-protocol/vault-enrollment', () => ({
   vaultEnrollment: boundary,
@@ -31,13 +34,19 @@ vi.mock('#shared/adapters/persistence', () => ({
   },
 }));
 vi.mock('#app/providers/hydrate-financial-stores', () => ({
-  hydrateFinancialStores: vi.fn(async () => undefined),
+  hydrateFinancialStores: vi.fn<typeof hydrateFinancialStores>(() =>
+    Promise.resolve(),
+  ),
 }));
 vi.mock('#app/routing/useVaultUnlock/prepare-enrollment-restore', () => ({
-  prepareEnrollmentRestore: vi.fn(async () => async () => undefined),
+  prepareEnrollmentRestore: vi.fn<typeof prepareEnrollmentRestore>(() =>
+    Promise.resolve(() => Promise.resolve()),
+  ),
 }));
 vi.mock('#app/routing/useVaultUnlock/complete-enrollment-restore', () => ({
-  completeEnrollmentRestore: vi.fn(async () => undefined),
+  completeEnrollmentRestore: vi.fn<typeof completeEnrollmentRestore>(() =>
+    Promise.resolve(),
+  ),
 }));
 
 describe('signed enrollment with native encrypted IndexedDB initialization', () => {
@@ -45,9 +54,24 @@ describe('signed enrollment with native encrypted IndexedDB initialization', () 
     vi.clearAllMocks();
     vi.restoreAllMocks();
   });
-  it.each([false, true])(
+  it.each([
+    {
+      rejected: false,
+      expectedStatuses: ['unlocking', 'unlocked'],
+      expectedUnlocked: true,
+      assertOutcome: (operation: Promise<void>) =>
+        expect(operation).resolves.toBeUndefined(),
+    },
+    {
+      rejected: true,
+      expectedStatuses: ['unlocking'],
+      expectedUnlocked: false,
+      assertOutcome: (operation: Promise<void>) =>
+        expect(operation).rejects.toThrow('Server confirmation rejected'),
+    },
+  ])(
     'publishes unlocked only after confirmation and uses the approved replacement key; rejected=%s',
-    async (rejected) => {
+    async ({ rejected, expectedStatuses, expectedUnlocked, assertOutcome }) => {
       const context = {
         accountId: `test-${crypto.randomUUID()}`,
         workspaceId: crypto.randomUUID(),
@@ -69,8 +93,7 @@ describe('signed enrollment with native encrypted IndexedDB initialization', () 
       const vmk = vaultProtocol.generateVmk();
       const recoverySeed = new Uint8Array(32).fill(9);
       const previousSigningKey = await deviceSigningKey.generate();
-      const statuses: string[] = [];
-      let unsubscribe: (() => void) | undefined;
+      const recordStatus = vi.fn<(status: string) => void>();
       try {
         // Models locally persisted material left by a previous pending enrollment, not an active server binding.
         await persistence.unlockWithVaultKeys(
@@ -91,88 +114,100 @@ describe('signed enrollment with native encrypted IndexedDB initialization', () 
         await database.open();
         const records = await database.records.toArray();
         persistence.lock();
-        unsubscribe = persistence.subscribe(() =>
-          statuses.push(persistence.getSnapshot().status),
-        );
-        boundary.unlock.mockImplementation(persistence.unlockWithVaultKeys);
-        boundary.lock.mockImplementation(persistence.lock);
-        boundary.finalize.mockResolvedValue(undefined);
-        boundary.prepare.mockImplementation(async (input) => {
-          if (input.purpose === 'trusted')
-            throw new Error('Unexpected trusted fixture');
-          const createdAt = Date.now();
-          return {
-            serverShare: btoa(
-              String.fromCharCode(...new Uint8Array(32).fill(3)),
-            ),
-            intent: {
-              ...input,
-              accountId: context.accountId,
-              workspaceId: context.workspaceId,
-              challenge: 'A'.repeat(43),
-              createdAt,
-              expiresAt: createdAt + 60_000,
-              deviceEnvelope: '{}',
-            },
-          };
+        const unsubscribe = persistence.subscribe(() => {
+          recordStatus(persistence.getSnapshot().status);
         });
-        boundary.confirm.mockImplementation(async () => {
-          expect(persistence.getSnapshot().status).toBe('unlocking');
-          const metadata = await database.metadata.get('vault');
-          if (metadata === undefined)
-            throw new Error('Initialized metadata missing');
-          expect(
-            JSON.stringify(
-              await deviceSigningKey.exportPublicJwk(
-                metadata.signingKeyPair.publicKey,
+        try {
+          boundary.unlock.mockImplementation(persistence.unlockWithVaultKeys);
+          boundary.lock.mockImplementation(persistence.lock);
+          boundary.finalize.mockResolvedValue(undefined);
+          boundary.prepare.mockImplementation((input) => {
+            if (input.purpose === 'trusted') {
+              return Promise.reject(new Error('Unexpected trusted fixture'));
+            }
+
+            const createdAt = Date.now();
+            return Promise.resolve({
+              serverShare: btoa(
+                String.fromCharCode(...new Uint8Array(32).fill(3)),
               ),
-            ),
-          ).toBe(boundary.prepare.mock.calls[0]?.[0].signingPublicKey);
-          expect(
-            JSON.stringify(
-              await deviceSigningKey.exportPublicJwk(
-                metadata.signingKeyPair.publicKey,
+              intent: {
+                ...input,
+                accountId: context.accountId,
+                workspaceId: context.workspaceId,
+                challenge: 'A'.repeat(43),
+                createdAt,
+                expiresAt: createdAt + 60_000,
+                deviceEnvelope: '{}',
+              },
+            });
+          });
+          boundary.confirm.mockImplementation(async () => {
+            expect(persistence.getSnapshot().status).toBe('unlocking');
+            const metadata = await database.metadata.get('vault');
+            if (metadata === undefined) {
+              throw new Error('Initialized metadata missing');
+            }
+
+            expect(
+              JSON.stringify(
+                await deviceSigningKey.exportPublicJwk(
+                  metadata.signingKeyPair.publicKey,
+                ),
               ),
-            ),
-          ).not.toBe(
-            JSON.stringify(
-              await deviceSigningKey.exportPublicJwk(
-                previousSigningKey.publicKey,
+            ).toBe(boundary.prepare.mock.calls[0]?.[0].signingPublicKey);
+            expect(
+              JSON.stringify(
+                await deviceSigningKey.exportPublicJwk(
+                  metadata.signingKeyPair.publicKey,
+                ),
               ),
-            ),
+            ).not.toBe(
+              JSON.stringify(
+                await deviceSigningKey.exportPublicJwk(
+                  previousSigningKey.publicKey,
+                ),
+              ),
+            );
+            expect(await database.records.toArray()).toEqual(records);
+            if (rejected) {
+              throw new Error('Server confirmation rejected');
+            }
+          });
+          const operation = enrollVmk(
+            context.accountId,
+            context.workspaceId,
+            { status: 'enrollment-required', ...context },
+            vmk,
+            () => {},
+            { purpose: 'recovery', recoverySeed },
           );
-          expect(await database.records.toArray()).toEqual(records);
-          if (rejected) throw new Error('Server confirmation rejected');
-        });
-        const operation = enrollVmk(
-          context.accountId,
-          context.workspaceId,
-          { status: 'enrollment-required', ...context },
-          vmk,
-          () => {},
-          { purpose: 'recovery', recoverySeed },
-        );
-        if (rejected) {
-          await expect(operation).rejects.toThrow(
-            'Server confirmation rejected',
-          );
-          expect(statuses).not.toContain('unlocked');
-          expect(persistence.isUnlocked()).toBe(false);
-        } else {
-          await operation;
-          expect(statuses).toEqual(['unlocking', 'unlocked']);
-          expect(persistence.isUnlocked()).toBe(true);
-          expect(
-            JSON.stringify(
-              await deviceSigningKey.exportPublicJwk(
-                persistence.requireVaultSyncMaterial().verifyKey,
-              ),
-            ),
-          ).toBe(boundary.prepare.mock.calls[0]?.[0].signingPublicKey);
+          await assertOutcome(operation);
+          const isUnlocked = persistence.isUnlocked();
+          const approvedSigningPublicKey = isUnlocked
+            ? JSON.stringify(
+                await deviceSigningKey.exportPublicJwk(
+                  persistence.requireVaultSyncMaterial().verifyKey,
+                ),
+              )
+            : null;
+          expect({
+            statuses: recordStatus.mock.calls.map(([status]) => status),
+            isUnlocked,
+            approvedSigningPublicKey,
+          }).toEqual({
+            statuses: expectedStatuses,
+            isUnlocked: expectedUnlocked,
+            approvedSigningPublicKey: expectedUnlocked
+              ? boundary.prepare.mock.calls[0]?.[0].signingPublicKey
+              : null,
+          });
+
+          expect(boundary.confirm).toHaveBeenCalledOnce();
+        } finally {
+          unsubscribe();
         }
-        expect(boundary.confirm).toHaveBeenCalledOnce();
       } finally {
-        unsubscribe?.();
         persistence.lock();
         vmk.fill(0);
         recoverySeed.fill(0);

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { ConfirmDeleteModal } from '#shared/ui/ConfirmDeleteModal/ConfirmDeleteModal';
 
 // ─── Mock i18n ───────────────────────────────────────────────────
 
@@ -15,8 +15,8 @@ describe('ConfirmDeleteModal', () => {
   const defaultProps = {
     title: 'Delete user?',
     description: 'This action cannot be undone.',
-    onConfirm: vi.fn(),
-    onCancel: vi.fn(),
+    onConfirm: vi.fn<() => void>(),
+    onCancel: vi.fn<() => void>(),
   };
 
   it('renders title and description', () => {
@@ -29,7 +29,7 @@ describe('ConfirmDeleteModal', () => {
   });
 
   it('calls onConfirm when confirm button clicked', () => {
-    const onConfirm = vi.fn();
+    const onConfirm = vi.fn<() => void>();
     render(<ConfirmDeleteModal {...defaultProps} onConfirm={onConfirm} />);
 
     fireEvent.click(screen.getByText('admin.modal.delete'));
@@ -38,7 +38,7 @@ describe('ConfirmDeleteModal', () => {
   });
 
   it('calls onCancel when cancel button clicked', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(<ConfirmDeleteModal {...defaultProps} onCancel={onCancel} />);
 
     fireEvent.click(screen.getByText('admin.modal.cancel'));
@@ -60,7 +60,7 @@ describe('ConfirmDeleteModal', () => {
   });
 
   it('calls onCancel when Escape key pressed on dialog', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(<ConfirmDeleteModal {...defaultProps} onCancel={onCancel} />);
 
     const dialog = screen.getByRole('dialog', { hidden: true });
@@ -70,7 +70,7 @@ describe('ConfirmDeleteModal', () => {
   });
 
   it('does not call onCancel for non-Escape keys', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(<ConfirmDeleteModal {...defaultProps} onCancel={onCancel} />);
 
     const dialog = screen.getByRole('dialog', { hidden: true });
@@ -80,20 +80,24 @@ describe('ConfirmDeleteModal', () => {
   });
 
   it('calls onCancel when backdrop clicked', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(<ConfirmDeleteModal {...defaultProps} onCancel={onCancel} />);
 
     // Backdrop is the aria-hidden outer div
     const backdrop = screen.getByRole('dialog', {
       hidden: true,
     }).parentElement;
+    if (backdrop === null) {
+      throw new Error('Expected dialog backdrop');
+    }
+
     fireEvent.click(backdrop);
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('does not call onCancel when modal content clicked', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
     render(<ConfirmDeleteModal {...defaultProps} onCancel={onCancel} />);
 
     fireEvent.click(screen.getByText('Delete user?'));

@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { Download, Lock, RefreshCw, RotateCcw, Upload } from 'lucide-react';
 
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
 import { useVaultSection } from '#features/user-settings/ui/hooks/useVaultSection';
 import { RecoveryBackupUpgrade } from '#features/user-settings/ui/RecoveryBackupUpgrade';
 import { RotationRecoveryDialog } from '#features/user-settings/ui/RotationRecoveryDialog';
@@ -15,7 +16,11 @@ import { StatCard } from '#features/user-settings/ui/VaultSection/StatCard';
 import { Button } from '#shared/ui/Button';
 import { Card } from '#shared/ui/Card';
 
-export const VaultSection = (): React.JSX.Element => {
+export const VaultSection = ({
+  collections,
+}: {
+  readonly collections: VaultCollectionBridge;
+}): React.JSX.Element => {
   const { t } = useTranslation();
   const {
     vaultInfo,
@@ -26,6 +31,7 @@ export const VaultSection = (): React.JSX.Element => {
     isHighSecurity,
     isPasskeyUnlock,
     importError,
+    fileInputKey,
     fileInputRef,
     handleSync,
     handleRestore,
@@ -37,7 +43,7 @@ export const VaultSection = (): React.JSX.Element => {
     handleEnablePasskeyUnlock,
     handleRotateVmk,
     rotationRecoveryConfirmation,
-  } = useVaultSection();
+  } = useVaultSection(collections);
   const checkpointRequired = vaultInfo.status === 'recovery-required';
 
   return (
@@ -150,6 +156,7 @@ export const VaultSection = (): React.JSX.Element => {
         </div>
 
         <input
+          key={fileInputKey}
           ref={fileInputRef}
           type="file"
           accept=".json"
@@ -204,13 +211,15 @@ export const VaultSection = (): React.JSX.Element => {
           />
           <StatCard
             label={t('settings.vault.stats.size')}
-            value={`~${dataStats.sizeKb} KB`}
+            value={`~${String(dataStats.sizeKb)} KB`}
           />
         </div>
       </Card>
       <VaultCheckpointRecovery
+        collections={collections}
         required={checkpointRequired}
         disabled={isSyncing || isRotating || isChangingSecurity}
+        onExportLocalChanges={handleExport}
         onRestored={handleCheckpointRestored}
       />
     </>

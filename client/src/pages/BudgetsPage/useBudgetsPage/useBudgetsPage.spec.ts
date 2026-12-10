@@ -1,9 +1,26 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useBudgetsPageStore } from '#features/budgets';
+import { useBudgetsPage } from '#pages/BudgetsPage/useBudgetsPage/useBudgetsPage';
+import {
+  useBudgetsPageStore,
+  useBudgetsStore,
+  usePeriodHistoryStore,
+} from '#features/budgets';
+import { useTransactionsStore } from '#features/transactions';
 
-import { useBudgetsPage } from './useBudgetsPage';
+type BudgetsState = Pick<
+  ReturnType<typeof useBudgetsStore.getState>,
+  'budgets'
+>;
+type PeriodHistoryState = Pick<
+  ReturnType<typeof usePeriodHistoryStore.getState>,
+  'history'
+>;
+type TransactionsState = Pick<
+  ReturnType<typeof useTransactionsStore.getState>,
+  'transactions'
+>;
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -11,28 +28,78 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const MOCK_BUDGETS = [
-  { id: 'b1', budgetType: 'monthly', isArchived: false, period: { start: '2026-08-01', end: '2026-08-31' } },
-  { id: 'b2', budgetType: 'savings', isArchived: false },
-  { id: 'b3', budgetType: 'savings', isArchived: true },
-  { id: 'b4', budgetType: 'savings', isArchived: false },
+const MOCK_BUDGETS: BudgetsState['budgets'] = [
+  {
+    id: 'b1',
+    workspaceId: 'ws-1',
+    name: 'Monthly',
+    color: '#000',
+    limitAmount: 100,
+    limitCurrency: 'PLN',
+    categoryIds: [],
+    createdAt: '2026-08-01T00:00:00.000Z',
+    isArchived: false,
+    budgetType: 'standard',
+    period: { type: 'monthly' },
+  },
+  {
+    id: 'b2',
+    workspaceId: 'ws-1',
+    name: 'Savings 1',
+    color: '#111',
+    limitAmount: 200,
+    limitCurrency: 'PLN',
+    categoryIds: [],
+    createdAt: '2026-08-01T00:00:00.000Z',
+    isArchived: false,
+    budgetType: 'savings',
+    period: null,
+  },
+  {
+    id: 'b3',
+    workspaceId: 'ws-1',
+    name: 'Savings 2',
+    color: '#222',
+    limitAmount: 300,
+    limitCurrency: 'PLN',
+    categoryIds: [],
+    createdAt: '2026-08-01T00:00:00.000Z',
+    isArchived: true,
+    budgetType: 'savings',
+    period: null,
+  },
+  {
+    id: 'b4',
+    workspaceId: 'ws-1',
+    name: 'Savings 3',
+    color: '#333',
+    limitAmount: 400,
+    limitCurrency: 'PLN',
+    categoryIds: [],
+    createdAt: '2026-08-01T00:00:00.000Z',
+    isArchived: false,
+    budgetType: 'savings',
+    period: null,
+  },
 ];
 
 vi.mock('#features/budgets', async () => {
   const actual = await vi.importActual('#features/budgets');
   return {
     ...actual,
-    useBudgetsStore: (selector: (state: Record<string, unknown>) => unknown) =>
-      selector({ budgets: MOCK_BUDGETS }),
-    usePeriodHistoryStore: (selector: (state: Record<string, unknown>) => unknown) =>
-      selector({ history: [] }),
-    mapBudgetRecordToViewModel: vi.fn().mockReturnValue({ id: 'b1', name: 'Budget VM' }),
+    useBudgetsStore: <TSelected>(
+      selector: (state: BudgetsState) => TSelected,
+    ): TSelected => selector({ budgets: MOCK_BUDGETS }),
+    usePeriodHistoryStore: <TSelected>(
+      selector: (state: PeriodHistoryState) => TSelected,
+    ): TSelected => selector({ history: [] }),
   };
 });
 
 vi.mock('#features/transactions', () => ({
-  useTransactionsStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ transactions: [] }),
+  useTransactionsStore: <TSelected>(
+    selector: (state: TransactionsState) => TSelected,
+  ): TSelected => selector({ transactions: [] }),
 }));
 
 // ─── Tests ───────────────────────────────────────────────────────
@@ -52,21 +119,32 @@ describe('useBudgetsPage', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
     expect(result.current.statusTabs).toHaveLength(2);
-    expect(result.current.statusTabs[0]).toEqual({ id: 'all', label: 'budgets.filters.all' });
-    expect(result.current.statusTabs[1]).toEqual({ id: 'needsAttention', label: 'budgets.filters.needsAttention' });
+    expect(result.current.statusTabs[0]).toEqual({
+      id: 'all',
+      label: 'budgets.filters.all',
+    });
+    expect(result.current.statusTabs[1]).toEqual({
+      id: 'needsAttention',
+      label: 'budgets.filters.needsAttention',
+    });
   });
 
   it('filters savings budgets (non-archived only)', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
     expect(result.current.savingsBudgets).toHaveLength(2);
-    expect(result.current.savingsBudgets.map((b) => b.id)).toEqual(['b2', 'b4']);
+    expect(result.current.savingsBudgets.map((b) => b.id)).toEqual([
+      'b2',
+      'b4',
+    ]);
   });
 
   it('handles tab change with valid filter tab', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handleTabChange('needsAttention'); });
+    act(() => {
+      result.current.handleTabChange('needsAttention');
+    });
 
     expect(result.current.activeTab).toBe('needsAttention');
   });
@@ -74,7 +152,9 @@ describe('useBudgetsPage', () => {
   it('ignores invalid tab values', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handleTabChange('invalid'); });
+    act(() => {
+      result.current.handleTabChange('invalid');
+    });
 
     expect(result.current.activeTab).toBe('all');
   });
@@ -82,7 +162,9 @@ describe('useBudgetsPage', () => {
   it('handles period change with valid period', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handlePeriodChange('yearly'); });
+    act(() => {
+      result.current.handlePeriodChange('yearly');
+    });
 
     expect(result.current.selectedPeriod).toBe('yearly');
   });
@@ -90,7 +172,9 @@ describe('useBudgetsPage', () => {
   it('ignores invalid period values', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handlePeriodChange('invalid'); });
+    act(() => {
+      result.current.handlePeriodChange('invalid');
+    });
 
     expect(result.current.selectedPeriod).toBe('monthly');
   });
@@ -99,7 +183,9 @@ describe('useBudgetsPage', () => {
     const range = { from: new Date('2026-01-01'), to: new Date('2026-01-31') };
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handleCustomRangeChange(range); });
+    act(() => {
+      result.current.handleCustomRangeChange(range);
+    });
 
     expect(result.current.customRange).toEqual(range);
   });
@@ -107,20 +193,28 @@ describe('useBudgetsPage', () => {
   it('opens and closes savings form', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handleOpenSavingsForm(); });
+    act(() => {
+      result.current.handleOpenSavingsForm();
+    });
     expect(result.current.isSavingsFormOpen).toBe(true);
 
-    act(() => { result.current.handleCloseSavingsForm(); });
+    act(() => {
+      result.current.handleCloseSavingsForm();
+    });
     expect(result.current.isSavingsFormOpen).toBe(false);
   });
 
   it('opens and closes closure modal', () => {
     const { result } = renderHook(() => useBudgetsPage());
 
-    act(() => { result.current.handleClosePeriod('b1'); });
+    act(() => {
+      result.current.handleClosePeriod('b1');
+    });
     expect(result.current.closingBudgetId).toBe('b1');
 
-    act(() => { result.current.handleCloseClosureModal(); });
+    act(() => {
+      result.current.handleCloseClosureModal();
+    });
     expect(result.current.closingBudgetId).toBeNull();
   });
 });

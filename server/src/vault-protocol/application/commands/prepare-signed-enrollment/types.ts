@@ -1,16 +1,19 @@
 import type { CurrentUserPayload } from '@shared/auth/current-user';
 import type { SignedEnrollmentInput } from '@vault-protocol/domain/entities/signed-enrollment';
 
-export type PrepareSignedEnrollmentCommand = {
+export interface PrepareSignedEnrollmentCommand {
   readonly user: CurrentUserPayload;
   readonly recoveryConfirmed: boolean;
   readonly intent:
     | Omit<
-        Extract<SignedEnrollmentInput, { purpose: 'trusted' }>,
+        Extract<SignedEnrollmentInput, { readonly purpose: 'trusted' }>,
         'accountId' | 'workspaceId'
       >
     | Omit<
-        Extract<SignedEnrollmentInput, { purpose: 'initial' | 'recovery' }>,
+        Extract<
+          SignedEnrollmentInput,
+          { readonly purpose: 'initial' | 'recovery' }
+        >,
         'accountId' | 'workspaceId'
       >;
-};
+}

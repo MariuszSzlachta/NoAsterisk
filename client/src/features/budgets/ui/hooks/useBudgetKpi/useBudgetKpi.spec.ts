@@ -1,16 +1,10 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { usePeriodHistoryStore } from '#features/budgets/store/usePeriodHistoryStore';
-
-vi.mock('#features/transactions', () => ({
-  useTransactionsStore: vi.fn((selector: (s: { transactions: unknown[] }) => unknown) =>
-    selector({ transactions: [] }),
-  ),
-}));
-
-import { useBudgetKpi } from './useBudgetKpi';
+import { useBudgetKpi } from '#features/budgets/ui/hooks/useBudgetKpi/useBudgetKpi';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 describe('useBudgetKpi', () => {
   beforeEach(() => {
@@ -73,7 +67,7 @@ describe('useBudgetKpi', () => {
       limitCurrency: 'PLN',
       period: { type: 'monthly' },
     });
-    const archivedId = useBudgetsStore.getState().budgets[1].id;
+    const archivedId = getArrayEntry(useBudgetsStore.getState().budgets, 1).id;
     useBudgetsStore.getState().archiveBudget(archivedId);
 
     const { result } = renderHook(() => useBudgetKpi());

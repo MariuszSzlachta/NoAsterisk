@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { detectEncoding } from '#features/csv-import/model/parsing/encoding-detector/detect-encoding';
+import type { EncodingDetectionResult } from '#shared/adapters/encoding';
 
 vi.mock('#shared/adapters/encoding', () => ({
-  detectCharset: vi.fn(() => ({ encoding: 'ascii', confidence: 0.1 })),
+  detectCharset: vi.fn<(binaryString: string) => EncodingDetectionResult>(
+    () => ({
+      encoding: 'ascii',
+      confidence: 0.1,
+    }),
+  ),
 }));
 
 describe('detectEncoding (low-confidence fallback)', () => {

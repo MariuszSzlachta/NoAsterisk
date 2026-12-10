@@ -5,7 +5,10 @@ import { finalizeDualRootRotation } from '#shared/api/vault-protocol/dual-root-r
 import { prepareDualRootRotation } from '#shared/api/vault-protocol/dual-root-rotation/prepare';
 import type { PrepareDualRootRotationInput } from '#shared/api/vault-protocol/dual-root-rotation/types';
 
-vi.mock('#shared/api', () => ({ apiClient: { post: vi.fn() } }));
+vi.mock('#shared/api', () => ({
+  apiClient: { post: vi.fn<typeof apiClient.post>() },
+}));
+const postRequest = vi.spyOn(apiClient, 'post');
 
 const input: PrepareDualRootRotationInput = {
   accountId: 'account-1',
@@ -31,9 +34,9 @@ afterEach(() => vi.clearAllMocks());
 
 describe('prepareDualRootRotation', () => {
   it('sends only opaque public preparation fields and validates returned scope', async () => {
-    vi.mocked(apiClient.post).mockResolvedValue(transcript);
+    postRequest.mockResolvedValue(transcript);
     await expect(prepareDualRootRotation(input)).resolves.toEqual(transcript);
-    expect(apiClient.post).toHaveBeenCalledWith(
+    expect(postRequest).toHaveBeenCalledWith(
       '/users/me/vault/rotate/prepare',
       expect.not.objectContaining({ accountId: input.accountId }),
       undefined,
@@ -41,7 +44,7 @@ describe('prepareDualRootRotation', () => {
   });
 
   it('rejects a substituted transcript and forwards only its proof at finalize', async () => {
-    vi.mocked(apiClient.post).mockResolvedValue({
+    postRequest.mockResolvedValue({
       ...transcript,
       nextRecoveryPublicKey: 'c'.repeat(64),
     });
@@ -55,7 +58,7 @@ describe('prepareDualRootRotation', () => {
         recoverySignature: 'e'.repeat(128),
       }),
     ).resolves.toBeUndefined();
-    expect(apiClient.post).toHaveBeenLastCalledWith(
+    expect(postRequest).toHaveBeenLastCalledWith(
       '/users/me/vault/rotate/finalize',
       expect.objectContaining({ deviceSignature: 'd'.repeat(128) }),
       undefined,
@@ -70,6 +73,6 @@ describe('prepareDualRootRotation', () => {
         recoverySignature: 'e'.repeat(128),
       }),
     ).rejects.toThrow('Invalid dual-root rotation proof');
-    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(postRequest).not.toHaveBeenCalled();
   });
 });

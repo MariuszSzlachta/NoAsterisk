@@ -11,20 +11,25 @@ import { PRIVACY_CLEANUP_PERIOD_MS } from '@privacy/infrastructure/constants/pri
 export class PrivacyPackageCleanup
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
-  private timer?: ReturnType<typeof setInterval>;
+  private readonly timers = new Set<ReturnType<typeof setInterval>>();
   private readonly logger = new Logger(PrivacyPackageCleanup.name);
 
   constructor(private readonly purge: PurgeExpiredDataAccessHandler) {}
 
   onApplicationBootstrap(): void {
-    this.timer = setInterval(() => {
+    // Keep the handle so application shutdown can stop this scheduled effect.
+    const timer = setInterval(() => {
       void this.purge.execute().catch(() => {
         this.logger.error('Privacy retention cleanup failed.');
       });
     }, PRIVACY_CLEANUP_PERIOD_MS).unref();
+    this.timers.add(timer);
   }
 
   onApplicationShutdown(): void {
-    clearInterval(this.timer);
+    this.timers.forEach((timer) => {
+      clearInterval(timer);
+    });
+    this.timers.clear();
   }
 }

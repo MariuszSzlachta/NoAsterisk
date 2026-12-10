@@ -1,5 +1,4 @@
 import type { AdminUserViewModel } from '#features/admin/model/types/admin-user-view-model';
-
 import type { UseUserRowActionsResult } from '#features/admin/ui/hooks/useUserRowActions/use-user-row-actions-result';
 
 export const useUserRowActions = (

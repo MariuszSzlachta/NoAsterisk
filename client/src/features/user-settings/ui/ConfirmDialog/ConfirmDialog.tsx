@@ -1,12 +1,12 @@
 // User Settings — ConfirmDialog Component
 
-import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AlertTriangle } from 'lucide-react';
 
+import type { ConfirmDialogProps } from '#features/user-settings/ui/ConfirmDialog/confirm-dialog-props';
 import { Button } from '#shared/ui/Button';
 import { Input } from '#shared/ui/Input';
-import type { ConfirmDialogProps } from '#features/user-settings/ui/ConfirmDialog/confirm-dialog-props';
 
 export const ConfirmDialog = ({
   title,
@@ -20,6 +20,23 @@ export const ConfirmDialog = ({
   const { t } = useTranslation();
   const [inputValue, setInputValue] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
+  const extraFieldInputs = useMemo(
+    () =>
+      extraFields?.map((field) => ({
+        ...field,
+        handleChange: (event: React.ChangeEvent<HTMLInputElement>): void => {
+          field.onChange(event.target.value);
+        },
+      })),
+    [extraFields],
+  );
+
+  const handleInputValueChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      setInputValue(event.target.value);
+    },
+    [],
+  );
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -29,7 +46,9 @@ export const ConfirmDialog = ({
     };
     document.addEventListener('keydown', handleKeyDown);
     dialogRef.current?.focus();
-    return () => { document.removeEventListener('keydown', handleKeyDown); };
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [onCancel]);
 
   const isConfirmEnabled = inputValue === confirmText;
@@ -50,33 +69,40 @@ export const ConfirmDialog = ({
         aria-labelledby="confirm-dialog-title"
       >
         <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-expense-soft">
-          <AlertTriangle size={20} className="text-expense" aria-hidden="true" />
+          <AlertTriangle
+            size={20}
+            className="text-expense"
+            aria-hidden="true"
+          />
         </div>
 
-        <h2 id="confirm-dialog-title" className="mb-1 text-base font-semibold text-foreground">
+        <h2
+          id="confirm-dialog-title"
+          className="mb-1 text-base font-semibold text-foreground"
+        >
           {title}
         </h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {description}
-        </p>
+        <p className="mb-4 text-sm text-muted-foreground">{description}</p>
 
-        {extraFields?.map((field) => (
+        {extraFieldInputs?.map((field) => (
           <div key={field.label} className="mb-3">
             <Input
               label={field.label}
               type={field.type}
               placeholder={field.placeholder}
               value={field.value}
-              onChange={(e) => field.onChange(e.target.value)}
+              onChange={field.handleChange}
             />
           </div>
         ))}
 
         <div className="mb-4">
           <Input
-            label={t('settings.confirmDialog.inputLabel', { text: confirmText })}
+            label={t('settings.confirmDialog.inputLabel', {
+              text: confirmText,
+            })}
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={handleInputValueChange}
             placeholder={confirmText}
             className="font-mono"
           />

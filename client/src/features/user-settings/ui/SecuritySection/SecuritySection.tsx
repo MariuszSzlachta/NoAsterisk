@@ -1,5 +1,6 @@
 // User Settings — SecuritySection Component
 
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -23,6 +24,29 @@ export const SecuritySection = (): React.JSX.Element => {
     handleToggleShowPasswords,
     handleSubmit,
   } = useSecuritySection();
+
+  const handleCurrentPasswordChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      handleFieldChange('currentPassword', event.target.value);
+    },
+    [handleFieldChange],
+  );
+  const handleNewPasswordChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      handleFieldChange('newPassword', event.target.value);
+    },
+    [handleFieldChange],
+  );
+  const handleConfirmPasswordChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      handleFieldChange('confirmPassword', event.target.value);
+    },
+    [handleFieldChange],
+  );
+
+  const handleSubmitFromClick = useCallback((): void => {
+    void handleSubmit();
+  }, [handleSubmit]);
 
   const inputType = showPasswords ? 'text' : 'password';
 
@@ -56,21 +80,21 @@ export const SecuritySection = (): React.JSX.Element => {
           label={t('settings.security.currentPassword')}
           type={inputType}
           value={formValues.currentPassword}
-          onChange={(e) => handleFieldChange('currentPassword', e.target.value)}
+          onChange={handleCurrentPasswordChange}
           placeholder={t('settings.security.currentPasswordPlaceholder')}
         />
         <Input
           label={t('settings.security.newPassword')}
           type={inputType}
           value={formValues.newPassword}
-          onChange={(e) => handleFieldChange('newPassword', e.target.value)}
+          onChange={handleNewPasswordChange}
           placeholder={t('settings.security.newPasswordPlaceholder')}
         />
         <Input
           label={t('settings.security.confirmPassword')}
           type={inputType}
           value={formValues.confirmPassword}
-          onChange={(e) => handleFieldChange('confirmPassword', e.target.value)}
+          onChange={handleConfirmPasswordChange}
           placeholder={t('settings.security.confirmPasswordPlaceholder')}
         />
       </div>
@@ -92,7 +116,10 @@ export const SecuritySection = (): React.JSX.Element => {
       )}
 
       <div className="mt-4">
-        <Button onClick={handleSubmit} disabled={!isValid || isLoading}>
+        <Button
+          onClick={handleSubmitFromClick}
+          disabled={!isValid || isLoading}
+        >
           {isLoading
             ? t('settings.security.submitting')
             : t('settings.security.submit')}

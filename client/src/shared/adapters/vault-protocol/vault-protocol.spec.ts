@@ -41,17 +41,14 @@ const createSigningKeys = async (): Promise<CryptoKeyPair> =>
     'verify',
   ]);
 
-const fromHex = (value: string): Uint8Array => {
-  const bytes = new Uint8Array(value.length / 2);
-  for (let index = 0; index < bytes.length; index += 1) {
-    bytes[index] = Number.parseInt(value.slice(index * 2, index * 2 + 2), 16);
-  }
-  return bytes;
-};
+const fromHex = (value: string): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from({ length: value.length / 2 }, (_, index) =>
+    Number.parseInt(value.slice(index * 2, index * 2 + 2), 16),
+  );
 
 const deriveVector = async (
-  input: Uint8Array,
-  salt: Uint8Array,
+  input: Uint8Array<ArrayBuffer>,
+  salt: Uint8Array<ArrayBuffer>,
   info: string,
 ): Promise<string> => {
   const key = await crypto.subtle.importKey('raw', input, 'HKDF', false, [
@@ -150,14 +147,14 @@ describe('vault protocol v2', () => {
         { ...record, recordId: 'other' },
         local,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid record envelope');
     await expect(
       vaultProtocol.decryptRecord(
         envelope,
         { ...record, vaultId: 'other-vault' },
         local,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Vault context mismatch');
   });
 
   it('rejects tampering, downgrade and malformed ciphertext before plaintext use', async () => {
@@ -175,21 +172,21 @@ describe('vault protocol v2', () => {
         record,
         local,
       ),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ name: 'OperationError' });
     await expect(
       vaultProtocol.decryptRecord(
         { ...envelope, header: { ...envelope.header, formatVersion: 1 } },
         record,
         local,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid record envelope');
     await expect(
       vaultProtocol.decryptRecord(
         { ...envelope, header: { ...envelope.header, nonce: 'AA==' } },
         record,
         local,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid record envelope');
     await expect(
       vaultProtocol.decryptRecord(
         {
@@ -199,7 +196,7 @@ describe('vault protocol v2', () => {
         record,
         local,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid record envelope');
   });
 
   it('canonicalizes object property order and uses distinct purpose derivations', () => {
@@ -228,7 +225,7 @@ describe('vault protocol v2', () => {
         { ...context, accountId: 'other' },
         check,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Vault context mismatch');
   });
 
   it('signs snapshots, verifies them before decryption, and detects chain rollback', async () => {
@@ -269,7 +266,7 @@ describe('vault protocol v2', () => {
         keys.sync,
         signingKeys.publicKey,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Snapshot signature verification failed');
     await expect(
       vaultProtocol.assertFreshSnapshot(first, 2, firstHash),
     ).rejects.toThrow('rollback');
@@ -311,10 +308,10 @@ describe('vault protocol v2', () => {
         { ...context, deviceId: 'other-device' },
         'device-wrap',
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('VMK envelope context mismatch');
     await expect(
       vaultProtocol.unwrapVmk(envelope, wrappingKey, context, 'passkey-wrap'),
-    ).rejects.toThrow();
+    ).rejects.toThrow('VMK envelope context mismatch');
   });
 
   it('derives a distinct PRF wrapping key and never accepts a device envelope as PRF', async () => {
@@ -347,17 +344,25 @@ describe('vault protocol v2', () => {
     );
     await expect(
       vaultProtocol.unwrapVmk(envelope, prfWrapKey, context, 'passkey-wrap'),
-    ).rejects.toThrow();
+    ).rejects.toThrow('VMK envelope context mismatch');
   });
 
   it.each([
-    ['short VMK', new Uint8Array(31)],
-    ['short PRF output', new Uint8Array(31)],
-  ])('rejects %s', async (name, bytes) => {
+    {
+      name: 'short VMK',
+      bytes: new Uint8Array(31),
+      errorMessage: 'VMK must contain 32 bytes',
+    },
+    {
+      name: 'short PRF output',
+      bytes: new Uint8Array(31),
+      errorMessage: 'PRF output must contain 32 bytes',
+    },
+  ])('rejects $name', async ({ name, bytes, errorMessage }) => {
     const action =
       name === 'short VMK'
         ? vaultProtocol.deriveKeys(bytes, buildContext())
         : vaultProtocol.importPrfOutput(bytes);
-    await expect(action).rejects.toThrow();
+    await expect(action).rejects.toThrow(errorMessage);
   });
 });

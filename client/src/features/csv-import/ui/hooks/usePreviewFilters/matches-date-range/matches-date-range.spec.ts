@@ -18,30 +18,44 @@ describe('matchesDateRange', () => {
   });
 
   it('returns true when row date is within range', () => {
-    expect(matchesDateRange(buildRow('2025-06-15'), '2025-06-01', '2025-06-30')).toBe(true);
+    expect(
+      matchesDateRange(buildRow('2025-06-15'), '2025-06-01', '2025-06-30'),
+    ).toBe(true);
   });
 
   it('returns false when row date is before dateFrom', () => {
-    expect(matchesDateRange(buildRow('2025-05-31'), '2025-06-01', '2025-06-30')).toBe(false);
+    expect(
+      matchesDateRange(buildRow('2025-05-31'), '2025-06-01', '2025-06-30'),
+    ).toBe(false);
   });
 
   it('returns false when row date is after dateTo', () => {
-    expect(matchesDateRange(buildRow('2025-07-01'), '2025-06-01', '2025-06-30')).toBe(false);
+    expect(
+      matchesDateRange(buildRow('2025-07-01'), '2025-06-01', '2025-06-30'),
+    ).toBe(false);
   });
 
   it('returns true when only dateFrom is set and row is after', () => {
-    expect(matchesDateRange(buildRow('2025-06-15'), '2025-06-01', '')).toBe(true);
+    expect(matchesDateRange(buildRow('2025-06-15'), '2025-06-01', '')).toBe(
+      true,
+    );
   });
 
   it('returns true when only dateTo is set and row is before', () => {
-    expect(matchesDateRange(buildRow('2025-06-15'), '', '2025-06-30')).toBe(true);
+    expect(matchesDateRange(buildRow('2025-06-15'), '', '2025-06-30')).toBe(
+      true,
+    );
   });
 
   it('includes boundary dates (equal to dateFrom)', () => {
-    expect(matchesDateRange(buildRow('2025-06-01'), '2025-06-01', '2025-06-30')).toBe(true);
+    expect(
+      matchesDateRange(buildRow('2025-06-01'), '2025-06-01', '2025-06-30'),
+    ).toBe(true);
   });
 
   it('includes boundary dates (equal to dateTo)', () => {
-    expect(matchesDateRange(buildRow('2025-06-30'), '2025-06-01', '2025-06-30')).toBe(true);
+    expect(
+      matchesDateRange(buildRow('2025-06-30'), '2025-06-01', '2025-06-30'),
+    ).toBe(true);
   });
 });

@@ -14,13 +14,16 @@ export const verifyVaultRotationProof = async (
     message,
     proof.deviceSignature,
   );
-  if (!deviceValid)
+  if (!deviceValid) {
     throw new DomainError('Invalid vault rotation authorization');
+  }
+
   const recoveryValid = await verifier.verifyRecovery(
     transcript.snapshot.currentRecoveryPublicKey,
     message,
     proof.recoverySignature,
   );
-  if (!recoveryValid)
+  if (!recoveryValid) {
     throw new DomainError('Invalid vault rotation authorization');
+  }
 };

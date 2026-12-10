@@ -2,13 +2,13 @@ import { Module } from '@nestjs/common';
 import { DICTIONARY_REPOSITORY } from '@dictionaries/domain/ports/dictionary.repository';
 import { InMemoryDictionaryRepository } from '@dictionaries/infrastructure/in-memory-dictionary.repository';
 import { PostgresDictionaryRepository } from '@dictionaries/infrastructure/postgres-dictionary.repository';
-import { GetAllDictionariesHandler } from '@dictionaries/application/queries/get-all-dictionaries.handler';
-import { GetDictionariesByTypeHandler } from '@dictionaries/application/queries/get-dictionaries-by-type.handler';
-import { AddEntryHandler } from '@dictionaries/application/commands/add-entry.handler';
-import { BulkImportHandler } from '@dictionaries/application/commands/bulk-import.handler';
-import { DeleteEntryHandler } from '@dictionaries/application/commands/delete-entry.handler';
+import { GetAllDictionariesHandler } from '@dictionaries/application/queries/get-all-dictionaries';
+import { GetDictionariesByTypeHandler } from '@dictionaries/application/queries/get-dictionaries-by-type';
+import { AddEntryHandler } from '@dictionaries/application/commands/add-entry';
+import { BulkImportHandler } from '@dictionaries/application/commands/bulk-import';
+import { DeleteEntryHandler } from '@dictionaries/application/commands/delete-entry';
 import { DictionariesController } from '@dictionaries/presentation/dictionaries.controller';
-import { createRepositoryProvider } from '@shared/infrastructure/database/persistence.provider';
+import { createRepositoryProvider } from '@shared/infrastructure/database/persistence-provider';
 
 @Module({
   controllers: [DictionariesController],

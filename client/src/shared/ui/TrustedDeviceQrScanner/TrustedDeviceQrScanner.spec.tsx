@@ -1,13 +1,29 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { TrustedDeviceQrScanner } from './TrustedDeviceQrScanner';
+import { TrustedDeviceQrScanner } from '#shared/ui/TrustedDeviceQrScanner/TrustedDeviceQrScanner';
+
+interface MockMediaTrack {
+  readonly stop: () => void;
+}
+
+interface MockMediaStream {
+  readonly getTracks: () => ReadonlyArray<MockMediaTrack>;
+}
+
+interface MockBarcodeResult {
+  readonly rawValue: string;
+}
 
 describe('TrustedDeviceQrScanner', () => {
   it('reports unsupported browser capability and renders an accessible video', () => {
-    const onError = vi.fn();
+    const onError = vi.fn<() => void>();
     render(
-      <TrustedDeviceQrScanner active onScan={vi.fn()} onError={onError} />,
+      <TrustedDeviceQrScanner
+        active
+        onScan={vi.fn<() => void>()}
+        onError={onError}
+      />,
     );
     expect(
       screen.getByLabelText('Trusted-device QR scanner'),
@@ -18,7 +34,7 @@ describe('TrustedDeviceQrScanner', () => {
   });
 
   it('does not request camera access when inactive', () => {
-    const getUserMedia = vi.fn();
+    const getUserMedia = vi.fn<() => void>();
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: { getUserMedia },
@@ -26,22 +42,24 @@ describe('TrustedDeviceQrScanner', () => {
     render(
       <TrustedDeviceQrScanner
         active={false}
-        onScan={vi.fn()}
-        onError={vi.fn()}
+        onScan={vi.fn<() => void>()}
+        onError={vi.fn<() => void>()}
       />,
     );
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
   it('requests the camera and forwards the first decoded QR value', async () => {
-    const onScan = vi.fn();
-    const stop = vi.fn();
+    const onScan = vi.fn<() => void>();
+    const stop = vi.fn<() => void>();
     const play = vi
       .spyOn(HTMLMediaElement.prototype, 'play')
       .mockResolvedValue(undefined);
-    const getUserMedia = vi.fn().mockResolvedValue({
-      getTracks: () => [{ stop }],
-    });
+    const getUserMedia = vi
+      .fn<() => Promise<MockMediaStream>>()
+      .mockResolvedValue({
+        getTracks: () => [{ stop }],
+      });
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: { getUserMedia },
@@ -50,7 +68,7 @@ describe('TrustedDeviceQrScanner', () => {
       'BarcodeDetector',
       class {
         detect = vi
-          .fn()
+          .fn<() => Promise<ReadonlyArray<MockBarcodeResult>>>()
           .mockResolvedValue([{ rawValue: 'noasterisk-qr-payload' }]);
       },
     );
@@ -58,15 +76,19 @@ describe('TrustedDeviceQrScanner', () => {
       callback(0);
       return 1;
     });
-    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.stubGlobal('cancelAnimationFrame', vi.fn<() => void>());
 
     const view = render(
-      <TrustedDeviceQrScanner active onScan={onScan} onError={vi.fn()} />,
+      <TrustedDeviceQrScanner
+        active
+        onScan={onScan}
+        onError={vi.fn<() => void>()}
+      />,
     );
 
-    await waitFor(() =>
-      expect(onScan).toHaveBeenCalledWith('noasterisk-qr-payload'),
-    );
+    await waitFor(() => {
+      expect(onScan).toHaveBeenCalledWith('noasterisk-qr-payload');
+    });
     expect(getUserMedia).toHaveBeenCalledWith({
       video: { facingMode: { ideal: 'environment' } },
       audio: false,
@@ -78,31 +100,35 @@ describe('TrustedDeviceQrScanner', () => {
   });
 
   it('reports a camera permission failure without exposing the browser error', async () => {
-    const onError = vi.fn();
+    const onError = vi.fn<(error: string) => void>();
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: {
         getUserMedia: vi
-          .fn()
+          .fn<() => Promise<MockMediaStream>>()
           .mockRejectedValue(new Error('private browser detail')),
       },
     });
     vi.stubGlobal(
       'BarcodeDetector',
       class {
-        detect = vi.fn();
+        detect = vi.fn<() => Promise<ReadonlyArray<MockBarcodeResult>>>();
       },
     );
 
     render(
-      <TrustedDeviceQrScanner active onScan={vi.fn()} onError={onError} />,
+      <TrustedDeviceQrScanner
+        active
+        onScan={vi.fn<(value: string) => void>()}
+        onError={onError}
+      />,
     );
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(
         'Camera permission is required to scan the QR code',
-      ),
-    );
+      );
+    });
     expect(onError).not.toHaveBeenCalledWith('private browser detail');
     vi.unstubAllGlobals();
   });

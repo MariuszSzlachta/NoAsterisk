@@ -18,12 +18,16 @@ export const createVaultAbortScope = (
       controller.abort();
     }
   });
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
   return {
     signal: controller.signal,
     assertCurrent: (): void => {
-      if (controller.signal.aborted)
+      if (controller.signal.aborted) {
         throw new Error('Vault operation was aborted');
+      }
+
       assertVaultSessionCurrent(session, generation, context);
     },
     dispose: (): void => {

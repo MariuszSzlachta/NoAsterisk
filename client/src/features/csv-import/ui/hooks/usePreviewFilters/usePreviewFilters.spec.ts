@@ -2,8 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { TransactionRow } from '#features/csv-import/model/types';
-
-import { usePreviewFilters } from './usePreviewFilters';
+import { usePreviewFilters } from '#features/csv-import/ui/hooks/usePreviewFilters/usePreviewFilters';
 
 // ─── Test Data ───────────────────────────────────────────────────
 
@@ -17,7 +16,7 @@ const buildRow = (overrides: Partial<TransactionRow> = {}): TransactionRow => ({
   ...overrides,
 });
 
-const buildRows = (): TransactionRow[] => [
+const buildRows = (): readonly TransactionRow[] => [
   buildRow({ id: 'r1', date: '2026-01-10', amount: -50, title: 'Groceries' }),
   buildRow({ id: 'r2', date: '2026-01-15', amount: 8500, title: 'Salary' }),
   buildRow({ id: 'r3', date: '2026-01-20', amount: -200, title: 'Rent' }),

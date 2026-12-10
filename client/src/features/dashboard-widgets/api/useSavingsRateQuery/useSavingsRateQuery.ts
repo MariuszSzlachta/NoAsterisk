@@ -1,19 +1,12 @@
+import type { StoredTransaction } from '#model/transaction/types';
+
+import type { SavingsRateDto } from '#features/dashboard-widgets/api/useSavingsRateQuery/types';
 import { formatAmount } from '#features/dashboard-widgets/model/transformers';
-import { useTransactionsStore } from '#model/transaction';
 import type { QueryState } from '#shared/api';
 
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Planned resolution: migrate to TanStack Query when backend provides aggregation endpoints.
-
-export interface SavingsRateDto {
-  readonly rate: number;
-  readonly savedAmount: string;
-  readonly income: string;
-}
-
-export const useSavingsRateQuery = (): QueryState<SavingsRateDto> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-
+export const useSavingsRateQuery = (
+  transactions: ReadonlyArray<StoredTransaction>,
+): QueryState<SavingsRateDto> => {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
     .toISOString()

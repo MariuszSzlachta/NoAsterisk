@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AnalyticsFilters } from '#features/analytics/model/types';
-
-import { useAnalyticsToolbar } from './useAnalyticsToolbar';
+import { useAnalyticsToolbar } from '#features/analytics/ui/hooks/useAnalyticsToolbar/useAnalyticsToolbar';
 
 const baseFilters: AnalyticsFilters = {
   metrics: ['expenses'],
@@ -13,8 +12,11 @@ const baseFilters: AnalyticsFilters = {
 
 describe('useAnalyticsToolbar', () => {
   it('toggles metric ON when not selected', () => {
-    const onChange = vi.fn();
-    const { createToggleMetricHandler } = useAnalyticsToolbar(baseFilters, onChange);
+    const onChange = vi.fn<(filters: AnalyticsFilters) => void>();
+    const { createToggleMetricHandler } = useAnalyticsToolbar(
+      baseFilters,
+      onChange,
+    );
 
     createToggleMetricHandler('income')();
 
@@ -25,9 +27,15 @@ describe('useAnalyticsToolbar', () => {
   });
 
   it('toggles metric OFF when already selected', () => {
-    const filtersWithTwo: AnalyticsFilters = { ...baseFilters, metrics: ['expenses', 'income'] };
-    const onChange = vi.fn();
-    const { createToggleMetricHandler } = useAnalyticsToolbar(filtersWithTwo, onChange);
+    const filtersWithTwo: AnalyticsFilters = {
+      ...baseFilters,
+      metrics: ['expenses', 'income'],
+    };
+    const onChange = vi.fn<(filters: AnalyticsFilters) => void>();
+    const { createToggleMetricHandler } = useAnalyticsToolbar(
+      filtersWithTwo,
+      onChange,
+    );
 
     createToggleMetricHandler('income')();
 
@@ -38,8 +46,11 @@ describe('useAnalyticsToolbar', () => {
   });
 
   it('prevents removing last metric', () => {
-    const onChange = vi.fn();
-    const { createToggleMetricHandler } = useAnalyticsToolbar(baseFilters, onChange);
+    const onChange = vi.fn<(filters: AnalyticsFilters) => void>();
+    const { createToggleMetricHandler } = useAnalyticsToolbar(
+      baseFilters,
+      onChange,
+    );
 
     createToggleMetricHandler('expenses')();
 
@@ -47,8 +58,11 @@ describe('useAnalyticsToolbar', () => {
   });
 
   it('sets period', () => {
-    const onChange = vi.fn();
-    const { createSetPeriodHandler } = useAnalyticsToolbar(baseFilters, onChange);
+    const onChange = vi.fn<(filters: AnalyticsFilters) => void>();
+    const { createSetPeriodHandler } = useAnalyticsToolbar(
+      baseFilters,
+      onChange,
+    );
 
     createSetPeriodHandler('3m')();
 
@@ -56,8 +70,11 @@ describe('useAnalyticsToolbar', () => {
   });
 
   it('sets chart type', () => {
-    const onChange = vi.fn();
-    const { createSetChartTypeHandler } = useAnalyticsToolbar(baseFilters, onChange);
+    const onChange = vi.fn<(filters: AnalyticsFilters) => void>();
+    const { createSetChartTypeHandler } = useAnalyticsToolbar(
+      baseFilters,
+      onChange,
+    );
 
     createSetChartTypeHandler('bar')();
 
@@ -65,11 +82,17 @@ describe('useAnalyticsToolbar', () => {
   });
 
   it('sets granularity', () => {
-    const onChange = vi.fn();
-    const { createSetGranularityHandler } = useAnalyticsToolbar(baseFilters, onChange);
+    const onChange = vi.fn<(filters: AnalyticsFilters) => void>();
+    const { createSetGranularityHandler } = useAnalyticsToolbar(
+      baseFilters,
+      onChange,
+    );
 
     createSetGranularityHandler('weekly')();
 
-    expect(onChange).toHaveBeenCalledWith({ ...baseFilters, granularity: 'weekly' });
+    expect(onChange).toHaveBeenCalledWith({
+      ...baseFilters,
+      granularity: 'weekly',
+    });
   });
 });

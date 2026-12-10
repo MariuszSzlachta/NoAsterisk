@@ -1,0 +1,1 @@
+export const NON_BREAKING_SPACE_PATTERN = /\u00A0/g;

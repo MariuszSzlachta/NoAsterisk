@@ -18,12 +18,12 @@ describe('recovery message signing', () => {
         buildRecoverySignatureVector().seed,
         new Uint8Array(65_537),
       ),
-    ).toThrow();
+    ).toThrow('Invalid recovery authority');
   });
 
   it.each([0, 31, 33])('should reject a %i-byte seed', (length) => {
     expect(() =>
       signRecoveryMessage(new Uint8Array(length), new Uint8Array()),
-    ).toThrow();
+    ).toThrow('Invalid recovery authority');
   });
 });

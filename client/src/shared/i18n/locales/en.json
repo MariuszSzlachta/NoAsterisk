@@ -535,6 +535,7 @@
       "email": "Email",
       "workspaceId": "Workspace ID",
       "copyWorkspaceId": "Copy Workspace ID",
+      "copyWorkspaceIdFailed": "Unable to copy the workspace ID.",
       "role": "Role",
       "roleAdmin": "Administrator",
       "roleMember": "Member",

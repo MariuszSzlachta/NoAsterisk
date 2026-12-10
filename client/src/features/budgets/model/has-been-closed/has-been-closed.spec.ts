@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { hasBeenClosed } from '#features/budgets/model/has-been-closed';
 import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
 
-import { hasBeenClosed } from '#features/budgets/model/has-been-closed';
-
-const buildHistory = (overrides?: Partial<PeriodHistoryRecord>): PeriodHistoryRecord => ({
+const buildHistory = (
+  overrides?: Partial<PeriodHistoryRecord>,
+): PeriodHistoryRecord => ({
   id: 'ph-1',
   budgetId: 'budget-1',
   periodFrom: '2026-06-01',

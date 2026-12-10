@@ -13,15 +13,28 @@ describe('parseSignedTrustedQr', () => {
       expect(parseSignedTrustedQr(JSON.stringify(fixture.response))).toEqual(
         fixture.response,
       );
-      for (const text of [
-        'null',
-        '[]',
-        '{',
-        JSON.stringify(fixture.request.transferRequest),
-        JSON.stringify({ ...fixture.response, recoverySeed: 'secret' }),
-        ' '.repeat(32_769),
-      ]) {
-        expect(() => parseSignedTrustedQr(text)).toThrow();
+      const inputs: ReadonlyArray<{
+        readonly text: string;
+        readonly message: string;
+      }> = [
+        { text: 'null', message: 'Invalid trusted-device QR' },
+        { text: '[]', message: 'Invalid trusted-device QR' },
+        { text: '{', message: 'Invalid trusted-device QR' },
+        {
+          text: JSON.stringify(fixture.request.transferRequest),
+          message: 'Invalid trusted-device request',
+        },
+        {
+          text: JSON.stringify({ ...fixture.response, recoverySeed: 'secret' }),
+          message: 'Invalid trusted-device response',
+        },
+        {
+          text: ' '.repeat(32_769),
+          message: 'Invalid trusted-device QR',
+        },
+      ];
+      for (const { text, message } of inputs) {
+        expect(() => parseSignedTrustedQr(text)).toThrow(message);
       }
     } finally {
       fixture.vmk.fill(0);

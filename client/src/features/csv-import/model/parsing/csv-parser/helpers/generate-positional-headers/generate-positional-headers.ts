@@ -3,4 +3,6 @@ import { COLUMN_NAME_PREFIX } from '#features/csv-import/model/parsing/csv-parse
 export const generatePositionalHeaders = (
   firstRow: readonly string[],
 ): readonly string[] =>
-  firstRow.map((value, i) => value.trim() || `${COLUMN_NAME_PREFIX} ${i + 1}`);
+  firstRow.map(
+    (value, i) => value.trim() || `${COLUMN_NAME_PREFIX} ${String(i + 1)}`,
+  );

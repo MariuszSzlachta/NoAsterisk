@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'zustand/vanilla';
 
-import { createVaultPayload } from '#features/user-settings/model/vault-payload';
-import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
-import { restoreVaultPayload } from '#features/user-settings/ui/hooks/restore-vault-payload';
-import { useBudgetsStore, usePeriodHistoryStore } from '#features/budgets/store';
-import { useCategoriesStore } from '#model/category';
-import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
-import { useRulesStore } from '#model/rule';
-import { useTransactionsStore } from '#model/transaction';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
+import {
+  createVaultPayload,
+  type DecryptedVaultPayload,
+  type RestorableVaultPayload,
+  type VaultPayload,
+  type VaultRecords,
+} from '#features/user-settings/model/vault-payload';
+import { captureVaultRestoreScope as captureVaultRestoreScopeWithCollections } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
+import type { VaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope/types';
+import { restoreVaultPayload as restoreVaultPayloadWithCollections } from '#features/user-settings/ui/hooks/restore-vault-payload';
 import { persistenceSyncMetadata } from '#shared/adapters/persistence';
 import { encryptedPersistence } from '#shared/adapters/persistence/session';
 
-const buildPayload = () =>
+const buildPayload = (): VaultPayload =>
   createVaultPayload({
     transactions: [],
     rules: [],
@@ -20,6 +24,79 @@ const buildPayload = () =>
     periodHistory: [],
     importHistory: [],
   });
+
+const collectionStore = createStore<VaultRecords>()(() => ({
+  transactions: [],
+  rules: [],
+  categories: [],
+  budgets: [],
+  periodHistory: [],
+  importHistory: [],
+}));
+
+const collections: VaultCollectionBridge = {
+  useRecords: collectionStore.getState,
+  getRecords: collectionStore.getState,
+  publish: (payload: RestorableVaultPayload): void => {
+    collectionStore.setState({
+      transactions: payload.transactions,
+      rules: payload.rules,
+      ...(payload.schemaVersion === 1
+        ? {
+            categories: payload.categories,
+            budgets: payload.budgets,
+            periodHistory: payload.periodHistory,
+            importHistory: payload.importHistory,
+          }
+        : {}),
+    });
+  },
+};
+
+const captureVaultRestoreScope = (): VaultRestoreScope =>
+  captureVaultRestoreScopeWithCollections(collections);
+const restoreVaultPayload = (
+  payload: DecryptedVaultPayload,
+  scope?: VaultRestoreScope,
+  acknowledgement?: Parameters<typeof restoreVaultPayloadWithCollections>[3],
+): Promise<void> =>
+  restoreVaultPayloadWithCollections(
+    payload,
+    collections,
+    scope,
+    acknowledgement,
+  );
+
+const useTransactionsStore = {
+  setState: collectionStore.setState,
+  getState: () => ({ transactions: collectionStore.getState().transactions }),
+};
+const useRulesStore = {
+  setState: collectionStore.setState,
+  getState: () => ({ rules: collectionStore.getState().rules }),
+};
+const useCategoriesStore = {
+  setState: collectionStore.setState,
+  getState: () => ({ categories: collectionStore.getState().categories }),
+};
+const useBudgetsStore = {
+  setState: collectionStore.setState,
+  getState: () => ({ budgets: collectionStore.getState().budgets }),
+};
+const usePeriodHistoryStore = {
+  setState: (state: { readonly history: VaultRecords['periodHistory'] }) => {
+    collectionStore.setState({ periodHistory: state.history });
+  },
+  getState: () => ({ history: collectionStore.getState().periodHistory }),
+};
+const useImportHistoryStore = {
+  getState: () => ({
+    history: collectionStore.getState().importHistory,
+    setHistory: (history: VaultRecords['importHistory']): void => {
+      collectionStore.setState({ importHistory: history });
+    },
+  }),
+};
 
 const seedStaleStores = (): void => {
   useTransactionsStore.setState({
@@ -115,10 +192,11 @@ describe('restoreVaultPayload', () => {
     seedStaleStores();
     const replaceCollections = vi
       .spyOn(encryptedPersistence, 'replaceCollections')
-      .mockImplementation(async (_writes, publication) => {
+      .mockImplementation((_writes, publication) => {
         publication?.assertCurrent();
         persistenceSyncMetadata.markDirty();
         publication?.publish(persistenceSyncMetadata.get().mutationVersion);
+        return Promise.resolve();
       });
 
     await restoreVaultPayload(buildPayload());
@@ -170,10 +248,11 @@ describe('restoreVaultPayload', () => {
     seedStaleStores();
     const replaceCollections = vi
       .spyOn(encryptedPersistence, 'replaceCollections')
-      .mockImplementation(async (_writes, publication) => {
+      .mockImplementation((_writes, publication) => {
         publication?.assertCurrent();
         persistenceSyncMetadata.markDirty();
         publication?.publish(persistenceSyncMetadata.get().mutationVersion);
+        return Promise.resolve();
       });
 
     await restoreVaultPayload({
@@ -207,16 +286,12 @@ describe('restoreVaultPayload', () => {
       importHistory: [],
     });
 
-    expect(replaceCollections.mock.calls[0]?.[0]).toEqual([
-      {
-        collection: 'transactions',
-        records: expect.any(Array),
-      },
-      {
-        collection: 'rules',
-        records: expect.any(Array),
-      },
+    const writes = replaceCollections.mock.calls[0]?.[0];
+    expect(writes?.map(({ collection }) => collection)).toEqual([
+      'transactions',
+      'rules',
     ]);
+    expect(writes?.every(({ records }) => Array.isArray(records))).toBe(true);
     expect(useTransactionsStore.getState().transactions[0]?.id).toBe(
       'legacy-tx',
     );
@@ -231,10 +306,11 @@ describe('restoreVaultPayload', () => {
     seedStaleStores();
     const scope = captureVaultRestoreScope();
     vi.spyOn(encryptedPersistence, 'replaceCollections').mockImplementation(
-      async (_writes, publication) => {
+      (_writes, publication) => {
         persistenceSyncMetadata.markDirty();
         vi.mocked(encryptedPersistence.getGeneration).mockReturnValue(2);
         publication?.publish(persistenceSyncMetadata.get().mutationVersion);
+        return Promise.resolve();
       },
     );
     await expect(restoreVaultPayload(buildPayload(), scope)).rejects.toThrow(
@@ -257,10 +333,11 @@ describe('restoreVaultPayload', () => {
 
   it('acknowledges only the mutation version produced by its own replacement', async () => {
     vi.spyOn(encryptedPersistence, 'replaceCollections').mockImplementation(
-      async (_writes, publication) => {
+      (_writes, publication) => {
         publication?.assertCurrent();
         persistenceSyncMetadata.markDirty();
         publication?.publish(persistenceSyncMetadata.get().mutationVersion);
+        return Promise.resolve();
       },
     );
     const scope = captureVaultRestoreScope();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasCardPrefix } from './has-card-prefix';
+import { hasCardPrefix } from '#features/csv-import/model/anonymization/detectors/card-detector/has-card-prefix/has-card-prefix';
 
 describe('hasCardPrefix', () => {
   describe('Visa', () => {

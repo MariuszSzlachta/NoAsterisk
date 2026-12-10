@@ -1,3 +1,4 @@
+import type { VaultV2EnvelopeHeader } from '#shared/adapters/persistence/dexie/vault-v2-database/types';
 import { createRotationRecordContext } from '#shared/adapters/persistence/dexie/vault-v2-repository/create-rotation-record-context';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 
@@ -13,7 +14,7 @@ export const encryptRotationVmk = async (
   context: RotationContext,
   key: CryptoKey,
 ): Promise<{
-  readonly header: Record<string, unknown>;
+  readonly header: VaultV2EnvelopeHeader;
   readonly ciphertext: string;
 }> => {
   const envelope = await vaultProtocol.encryptRecord(

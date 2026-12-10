@@ -1,9 +1,8 @@
 import { DomainError } from '@budget/domain';
-import { ConflictException } from '@nestjs/common';
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
 import {
   vaultDevices,
@@ -51,8 +50,9 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           ),
         );
       const keyset = keysets[0];
-      if (keyset === undefined || keyset.recoveryPublicKey === null)
+      if (keyset === undefined || keyset.recoveryPublicKey === null) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
 
       const devices = await transaction
         .select({
@@ -74,8 +74,9 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
         device.revoked ||
         (device.status !== 'active' && device.status !== 'high-security') ||
         device.signingPublicKey !== request.signingPublicKey
-      )
+      ) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
 
       const createdAt = Date.now();
       const challenge = randomBytes(32).toString('base64url');
@@ -133,8 +134,10 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           consumedAt: null,
         })
         .returning({ id: vaultRotationChallenges.id });
-      if (inserted[0] === undefined)
+      if (inserted[0] === undefined) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
+
       const deadline = await transaction
         .select({
           isFresh: sql<boolean>`${new Date(authDeadline)}::timestamptz >= clock_timestamp()`,
@@ -142,8 +145,10 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
         .from(vaultRotationChallenges)
         .where(eq(vaultRotationChallenges.id, inserted[0].id))
         .limit(1);
-      if (deadline[0]?.isFresh !== true)
+      if (deadline[0]?.isFresh !== true) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
+
       return transcript;
     });
   }
@@ -158,8 +163,10 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
       await transaction.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${snapshot.vaultId}, 0))`,
       );
-      if (authDeadline < Date.now())
+      if (authDeadline < Date.now()) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
+
       const completed = await transaction
         .select({
           userId: vaultRotations.userId,
@@ -202,10 +209,13 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           !Buffer.from(
             mapRotationChallengeToTranscript(receipt).toSigningBytes(),
           ).equals(Buffer.from(transcript.toSigningBytes()))
-        )
+        ) {
           throw new ConflictException('Vault rotation idempotency conflict');
+        }
+
         return;
       }
+
       const rows = await transaction
         .select()
         .from(vaultRotationChallenges)
@@ -222,15 +232,18 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
         )
         .limit(1);
       const pending = rows[0];
-      if (pending === undefined)
+      if (pending === undefined) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
+
       const stored = mapRotationChallengeToTranscript(pending);
       if (
         !Buffer.from(stored.toSigningBytes()).equals(
           Buffer.from(transcript.toSigningBytes()),
         )
-      )
+      ) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
 
       const keysets = await transaction
         .select({ id: vaultKeysets.id, keyId: vaultKeysets.keyId })
@@ -248,7 +261,10 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           ),
         );
       const keyset = keysets[0];
-      if (keyset === undefined) throw new DomainError('Vault key has changed');
+      if (keyset === undefined) {
+        throw new DomainError('Vault key has changed');
+      }
+
       const devices = await transaction
         .select({ id: vaultDevices.id, deviceId: vaultDevices.deviceId })
         .from(vaultDevices)
@@ -263,8 +279,9 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           ),
         );
       const initiator = devices[0];
-      if (initiator === undefined)
+      if (initiator === undefined) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
 
       const consumed = await transaction
         .update(vaultRotationChallenges)
@@ -280,8 +297,9 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           ),
         )
         .returning({ id: vaultRotationChallenges.id });
-      if (consumed.length !== 1)
+      if (consumed.length !== 1) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
 
       const allDevices = await transaction
         .select({ id: vaultDevices.id, revoked: vaultDevices.revoked })
@@ -306,6 +324,7 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           .delete(vaultDeviceEnvelopes)
           .where(inArray(vaultDeviceEnvelopes.deviceId, otherIds));
       }
+
       await transaction
         .delete(vaultSyncSnapshots)
         .where(eq(vaultSyncSnapshots.vaultId, snapshot.vaultId));
@@ -333,7 +352,7 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
         createdAt: now,
         updatedAt: now,
       });
-      if (snapshot.passkeyEnvelope !== undefined)
+      if (snapshot.passkeyEnvelope !== undefined) {
         await transaction.insert(vaultDeviceEnvelopes).values({
           id: randomUUID(),
           deviceId: initiator.id,
@@ -344,6 +363,8 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
           createdAt: now,
           updatedAt: now,
         });
+      }
+
       await transaction.insert(vaultRotations).values({
         id: randomUUID(),
         vaultId: snapshot.vaultId,
@@ -366,8 +387,9 @@ export class PostgresDualRootRotationRepository implements DualRootRotationRepos
         .from(vaultRotationChallenges)
         .where(eq(vaultRotationChallenges.id, pending.id))
         .limit(1);
-      if (deadline[0]?.isFresh !== true)
+      if (deadline[0]?.isFresh !== true) {
         throw new DomainError('Dual-root vault rotation is unavailable');
+      }
     });
   }
 }

@@ -1,5 +1,5 @@
-import { FileSpreadsheet, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { FileSpreadsheet, Plus } from 'lucide-react';
 
 import { Button } from '#shared/ui/Button';
 
@@ -11,7 +11,9 @@ interface TransactionsEmptyStateProps {
 
 // ─── Component ───────────────────────────────────────────────────
 
-export const TransactionsEmptyState = ({ onAddTransaction }: TransactionsEmptyStateProps): React.JSX.Element => {
+export const TransactionsEmptyState = ({
+  onAddTransaction,
+}: TransactionsEmptyStateProps): React.JSX.Element => {
   const { t } = useTranslation();
 
   return (

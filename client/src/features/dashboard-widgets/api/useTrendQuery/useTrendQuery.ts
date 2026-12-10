@@ -1,42 +1,28 @@
-import { useTransactionsStore } from '#model/transaction';
+import type { StoredTransaction } from '#model/transaction/types';
+
+import { MONTH_LABELS } from '#features/dashboard-widgets/api/useTrendQuery/month-labels';
+import { MONTHS_TO_SHOW } from '#features/dashboard-widgets/api/useTrendQuery/months-to-show';
 import type { ChartSeries } from '#shared/adapters/charts';
 import type { QueryState } from '#shared/api';
 
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Planned resolution: migrate to TanStack Query when backend provides aggregation endpoints.
-
-const MONTHS_TO_SHOW = 6;
-
-const MONTH_LABELS: Record<number, string> = {
-  0: 'Sty',
-  1: 'Lut',
-  2: 'Mar',
-  3: 'Kwi',
-  4: 'Maj',
-  5: 'Cze',
-  6: 'Lip',
-  7: 'Sie',
-  8: 'Wrz',
-  9: 'Paź',
-  10: 'Lis',
-  11: 'Gru',
-};
-
-export const useTrendQuery = (): QueryState<ChartSeries[]> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-
+export const useTrendQuery = (
+  transactions: ReadonlyArray<StoredTransaction>,
+): QueryState<readonly ChartSeries[]> => {
   const now = new Date();
-  const months: Array<{ label: string; start: string; end: string }> = [];
-
-  for (let i = MONTHS_TO_SHOW - 1; i >= 0; i--) {
+  const months: ReadonlyArray<{
+    readonly label: string;
+    readonly start: string;
+    readonly end: string;
+  }> = Array.from({ length: MONTHS_TO_SHOW }, (_, index) => {
+    const i = MONTHS_TO_SHOW - 1 - index;
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-    months.push({
+    return {
       label: MONTH_LABELS[d.getMonth()] ?? '',
       start: d.toISOString().slice(0, 10),
       end: end.toISOString().slice(0, 10),
-    });
-  }
+    };
+  });
 
   const incomeSeries = months.map((m) => ({
     x: m.label,
@@ -54,7 +40,7 @@ export const useTrendQuery = (): QueryState<ChartSeries[]> => {
     ),
   }));
 
-  const data: ChartSeries[] = [
+  const data: readonly ChartSeries[] = [
     { id: 'Przychody', data: incomeSeries },
     { id: 'Wydatki', data: expenseSeries },
   ];

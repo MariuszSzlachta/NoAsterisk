@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AnonymizationEntry, TransactionRow } from '#features/csv-import/model/types';
+import type {
+  AnonymizationEntry,
+  TransactionRow,
+} from '#features/csv-import/model/types';
 import { buildGridRows } from '#features/csv-import/ui/hooks/useAnonymizationGrid/build-grid-rows';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
-const buildRow = (id: string, title: string): Pick<TransactionRow, 'id' | 'date' | 'title' | 'amount' | 'currency' | 'balance' | 'category'> => ({
+const buildRow = (
+  id: string,
+  title: string,
+): Pick<
+  TransactionRow,
+  'id' | 'date' | 'title' | 'amount' | 'currency' | 'balance' | 'category'
+> => ({
   id,
   date: '2025-01-15',
   title,
@@ -13,11 +23,16 @@ const buildRow = (id: string, title: string): Pick<TransactionRow, 'id' | 'date'
   category: 'Groceries',
 });
 
-const buildEntry = (anonymizedTitle: string, status: AnonymizationEntry['status']): AnonymizationEntry => ({
+const buildEntry = (
+  anonymizedTitle: string,
+  status: AnonymizationEntry['status'],
+): AnonymizationEntry => ({
+  rowIndex: 0,
   originalTitle: 'Original',
   anonymizedTitle,
+  spans: [],
   status,
-  detections: [],
+  accepted: true,
 });
 
 describe('buildGridRows', () => {
@@ -27,17 +42,17 @@ describe('buildGridRows', () => {
     const result = buildGridRows(rows, entries);
 
     expect(result).toHaveLength(1);
-    expect(result[0].title).toBe('Anon1');
-    expect(result[0].anonymizationStatus).toBe('anonymized');
-    expect(result[0].rowIndex).toBe(0);
+    expect(getArrayEntry(result, 0).title).toBe('Anon1');
+    expect(getArrayEntry(result, 0).anonymizationStatus).toBe('anonymized');
+    expect(getArrayEntry(result, 0).rowIndex).toBe(0);
   });
 
   it('falls back to row title when entry is missing', () => {
     const rows = [buildRow('r1', 'Original Title')];
     const result = buildGridRows(rows, []);
 
-    expect(result[0].title).toBe('Original Title');
-    expect(result[0].anonymizationStatus).toBe('safe');
+    expect(getArrayEntry(result, 0).title).toBe('Original Title');
+    expect(getArrayEntry(result, 0).anonymizationStatus).toBe('safe');
   });
 
   it('preserves all row fields in grid row', () => {

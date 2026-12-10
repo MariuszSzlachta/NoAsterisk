@@ -5,8 +5,8 @@ import { MERGEABLE_FIELDS } from '#features/csv-import/model/column-mapping/merg
 import { isDomainField } from '#features/csv-import/model/column-mapping/validators/is-domain-field';
 import type { ColumnMapping, CsvRow } from '#features/csv-import/model/types';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
 import { MAX_PREVIEW_ROWS } from '#features/csv-import/ui/hooks/useColumnMappingStep/max-preview-rows';
+import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
 import type { SelectOption } from '#shared/ui/Select';
 
 interface ColumnMappingStepResult {
@@ -46,7 +46,7 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
   const rows = parsedData?.rows ?? [];
   const previewRows = rows.slice(0, MAX_PREVIEW_ROWS);
 
-  const fieldOptions: SelectOption[] = [
+  const fieldOptions: readonly SelectOption[] = [
     { value: '', label: t('import.mapping.skip') },
     { value: 'date', label: t('import.mapping.fields.date') },
     { value: 'title', label: t('import.mapping.fields.title') },
@@ -75,6 +75,7 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
     if (!field || !MERGEABLE_FIELDS.has(field)) {
       return false;
     }
+
     const columnsWithSameField = Object.entries(columnMapping).filter(
       ([, f]) => f === field,
     );
@@ -86,6 +87,7 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
     if (!field || !MERGEABLE_FIELDS.has(field)) {
       return [];
     }
+
     return Object.entries(columnMapping)
       .filter(([col, f]) => f === field && col !== header)
       .map(([col]) => col);
@@ -96,11 +98,16 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
     if (!row) {
       return '';
     }
+
     return row[header] ?? '';
   };
 
   const handlePreviewRowSelect = (index: number): void => {
     setSelectedPreviewRowIndex(index);
+  };
+
+  const handleConfirm = (): void => {
+    void handleMappingConfirm();
   };
 
   return {
@@ -112,7 +119,7 @@ export const useColumnMappingStep = (): ColumnMappingStepResult => {
     isProcessing,
     selectedPreviewRowIndex,
     handleFieldChange,
-    handleConfirm: handleMappingConfirm,
+    handleConfirm,
     handlePrevStep,
     handlePreviewRowSelect,
     getExampleValue,

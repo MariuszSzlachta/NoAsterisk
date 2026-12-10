@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useRuleFormStore } from './useRuleFormStore';
+import { useRuleFormStore } from '#features/admin-rules/store/useRuleFormStore/useRuleFormStore';
 
 // ─── Reset ───────────────────────────────────────────────────────
 
@@ -24,7 +24,9 @@ describe('useRuleFormStore', () => {
 
   describe('openAddForm', () => {
     it('opens the form', () => {
-      act(() => { useRuleFormStore.getState().openAddForm(); });
+      act(() => {
+        useRuleFormStore.getState().openAddForm();
+      });
 
       expect(useRuleFormStore.getState().showForm).toBe(true);
     });
@@ -32,7 +34,9 @@ describe('useRuleFormStore', () => {
     it('clears editingRuleId', () => {
       useRuleFormStore.setState({ editingRuleId: 'r-existing' });
 
-      act(() => { useRuleFormStore.getState().openAddForm(); });
+      act(() => {
+        useRuleFormStore.getState().openAddForm();
+      });
 
       expect(useRuleFormStore.getState().editingRuleId).toBeUndefined();
     });
@@ -40,13 +44,17 @@ describe('useRuleFormStore', () => {
 
   describe('openEditForm', () => {
     it('opens the form', () => {
-      act(() => { useRuleFormStore.getState().openEditForm('r-123'); });
+      act(() => {
+        useRuleFormStore.getState().openEditForm('r-123');
+      });
 
       expect(useRuleFormStore.getState().showForm).toBe(true);
     });
 
     it('sets editingRuleId', () => {
-      act(() => { useRuleFormStore.getState().openEditForm('r-456'); });
+      act(() => {
+        useRuleFormStore.getState().openEditForm('r-456');
+      });
 
       expect(useRuleFormStore.getState().editingRuleId).toBe('r-456');
     });
@@ -56,7 +64,9 @@ describe('useRuleFormStore', () => {
     it('hides the form', () => {
       useRuleFormStore.setState({ showForm: true });
 
-      act(() => { useRuleFormStore.getState().closeForm(); });
+      act(() => {
+        useRuleFormStore.getState().closeForm();
+      });
 
       expect(useRuleFormStore.getState().showForm).toBe(false);
     });
@@ -64,7 +74,9 @@ describe('useRuleFormStore', () => {
     it('clears editingRuleId', () => {
       useRuleFormStore.setState({ showForm: true, editingRuleId: 'r-999' });
 
-      act(() => { useRuleFormStore.getState().closeForm(); });
+      act(() => {
+        useRuleFormStore.getState().closeForm();
+      });
 
       expect(useRuleFormStore.getState().editingRuleId).toBeUndefined();
     });

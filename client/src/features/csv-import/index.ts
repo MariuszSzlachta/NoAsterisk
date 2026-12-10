@@ -2,64 +2,73 @@
 // Only these exports are available to pages and other features.
 
 // Model — parsers & transformers
-export { parseCsvFile } from './model/parsing/csv-parser/parse-csv-file';
-export { CsvParseError } from './model/parsing/csv-parser/helpers/csv-parse-error';
-export { detectDateFormat } from './model/parsing/date-parser/detect-date-format';
-export { parseDate } from './model/parsing/date-parser/parse-date';
-export { parseDateFlexible } from './model/parsing/date-parser/parse-date-flexible';
-export { detectAmountLocale } from './model/parsing/amount-parser/detect-amount-locale';
-export { parseAmount } from './model/parsing/amount-parser/parse-amount';
-export { detectEncoding } from './model/parsing/encoding-detector/detect-encoding';
-export { decodeBuffer } from './model/parsing/encoding-detector/decode-buffer';
-export { decodeBufferWithWarning } from './model/parsing/encoding-detector/decode-buffer-with-warning';
-export { countReplacementChars } from './model/parsing/encoding-detector/helpers/count-replacement-chars';
-export { autoDetectMapping } from './model/column-mapping/auto-detect';
-export { normalizeHeader } from './model/column-mapping/normalize-header';
-export { isDomainField } from './model/column-mapping/validators/is-domain-field';
-export { hasRequiredFields } from './model/column-mapping/validators/has-required-fields';
-export { transformRows } from './model/transformation/row-transformer';
-export { findSimilarRows } from './model/transformation/find-similar-rows';
-export { detectDuplicatesInBatch } from './model/transformation/duplicate-detector/detect-duplicates-in-batch';
-export { detectDuplicatesAgainstExisting } from './model/transformation/duplicate-detector/detect-duplicates-against-existing';
-export { categorizeImportedTransactions } from './model/persistence/categorize-imported-transactions';
-export { computeImportContentHash } from './model/persistence/compute-import-content-hash';
-export { mapImportRowToStoredTransaction } from './model/persistence/map-import-row-to-stored-transaction';
-export { prepareImportedTransactions } from './model/persistence/prepare-imported-transactions';
-export { saveImportedTransactions } from './model/persistence/save-imported-transactions';
-export { saveImportedBatch } from './model/persistence/save-imported-batch';
-export { saveImportHistoryRecord } from './model/persistence/save-import-history-record';
-export { deleteImportHistoryBatch } from './model/persistence/delete-import-history-batch';
-export { isImportHistoryRecord } from './model/history/is-import-history-record';
-export { selectAcceptedImportRows } from './model/persistence/select-accepted-import-rows';
-export { anonymizeTitle } from './model/anonymization/pipeline/anonymize-title';
-export { processRows } from './model/anonymization/pipeline/process-rows';
-export { buildFromStubs } from './model/anonymization/dictionaries/build-from-stubs';
-export { createDictionaryProvider } from './model/anonymization/dictionaries/dictionary-provider-factory';
-export { devDictionaryProvider } from './model/anonymization/dictionaries/dev-provider';
-export { detectBankFromHeaders } from './model/column-mapping/bank-profiles/detect-bank-from-headers';
+export { parseCsvFile } from '#features/csv-import/model/parsing/csv-parser/parse-csv-file';
+export { CsvParseError } from '#features/csv-import/model/parsing/csv-parser/helpers/csv-parse-error';
+export { detectDateFormat } from '#features/csv-import/model/parsing/date-parser/detect-date-format';
+export { parseDate } from '#features/csv-import/model/parsing/date-parser/parse-date';
+export { parseDateFlexible } from '#features/csv-import/model/parsing/date-parser/parse-date-flexible';
+export { detectAmountLocale } from '#features/csv-import/model/parsing/amount-parser/detect-amount-locale';
+export { parseAmount } from '#features/csv-import/model/parsing/amount-parser/parse-amount';
+export { detectEncoding } from '#features/csv-import/model/parsing/encoding-detector/detect-encoding';
+export { decodeBuffer } from '#features/csv-import/model/parsing/encoding-detector/decode-buffer';
+export { decodeBufferWithWarning } from '#features/csv-import/model/parsing/encoding-detector/decode-buffer-with-warning';
+export { countReplacementChars } from '#features/csv-import/model/parsing/encoding-detector/helpers/count-replacement-chars';
+export { autoDetectMapping } from '#features/csv-import/model/column-mapping/auto-detect';
+export { normalizeHeader } from '#features/csv-import/model/column-mapping/normalize-header';
+export { isDomainField } from '#features/csv-import/model/column-mapping/validators/is-domain-field';
+export { hasRequiredFields } from '#features/csv-import/model/column-mapping/validators/has-required-fields';
+export { transformRows } from '#features/csv-import/model/transformation/row-transformer';
+export { findSimilarRows } from '#features/csv-import/model/transformation/find-similar-rows';
+export { detectDuplicatesInBatch } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch';
+export { detectDuplicatesAgainstExisting } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-against-existing';
+export { categorizeImportedTransactions } from '#features/csv-import/model/persistence/categorize-imported-transactions';
+export { mapImportRowToStoredTransaction } from '#features/csv-import/model/persistence/map-import-row-to-stored-transaction';
+export { isImportHistoryRecord } from '#features/csv-import/model/history/is-import-history-record';
+export { selectAcceptedImportRows } from '#features/csv-import/model/persistence/select-accepted-import-rows';
+export { anonymizeTitle } from '#features/csv-import/model/anonymization/pipeline/anonymize-title';
+export { processRows } from '#features/csv-import/model/anonymization/pipeline/process-rows';
+export { buildFromStubs } from '#features/csv-import/model/anonymization/dictionaries/build-from-stubs';
+export { createDictionaryProvider } from '#features/csv-import/model/anonymization/dictionaries/dictionary-provider-factory';
+export { devDictionaryProvider } from '#features/csv-import/model/anonymization/dictionaries/dev-provider';
+export { detectBankFromHeaders } from '#features/csv-import/model/column-mapping/bank-profiles/detect-bank-from-headers';
+
+// Local persistence integration
+export {
+  computeImportContentHash,
+  deleteImportHistoryBatch,
+  prepareImportedTransactions,
+  saveImportedTransactions,
+  saveImportedBatch,
+  saveImportHistoryRecord,
+} from '#features/csv-import/api/persistence';
+export type {
+  SaveImportedBatchInput,
+  SaveImportedBatchResult,
+} from '#features/csv-import/api/persistence';
 
 // Store
-export { useImportWizardStore } from './store/useImportWizardStore';
-export { useImportHistoryStore } from './store/useImportHistoryStore';
+export { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
+export { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 
 // API
-export { dictionaryProvider } from './api/dictionaryProvider';
+export { dictionaryProvider } from '#features/csv-import/api/dictionaryProvider';
 
 // UI — Components
-export { ColumnMappingStep } from './ui/ColumnMappingStep';
-export { ImportPreviewGrid } from './ui/ImportPreviewGrid';
-export { BatchEditPanel } from './ui/BatchEditPanel';
-export { ImportConfirmStep } from './ui/ImportConfirmStep';
-export { UploadStepCard } from './ui/UploadStepCard';
-export { AnonymizationStep } from './ui/AnonymizationStep';
+export { ColumnMappingStep } from '#features/csv-import/ui/ColumnMappingStep';
+export { ImportPreviewGrid } from '#features/csv-import/ui/ImportPreviewGrid';
+export { BatchEditPanel } from '#features/csv-import/ui/BatchEditPanel';
+export { ImportConfirmStep } from '#features/csv-import/ui/ImportConfirmStep';
+export { UploadStepCard } from '#features/csv-import/ui/UploadStepCard';
+export { AnonymizationStep } from '#features/csv-import/ui/AnonymizationStep';
 
 // UI — Hooks
-export { useImportWizard } from './ui/hooks/useImportWizard';
-export { useAnonymizationStep } from './ui/hooks/useAnonymizationStep';
-export { useBatchEditPanel } from './ui/hooks/useBatchEditPanel';
-export { useImportSubmit } from './ui/hooks/useImportSubmit';
-export { useImportHistory } from './ui/hooks/useImportHistory';
-export { ImportHistoryDeleteDialog } from './ui/ImportHistoryDeleteDialog';
+export { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
+export { useAnonymizationStep } from '#features/csv-import/ui/hooks/useAnonymizationStep';
+export { useBatchEditPanel } from '#features/csv-import/ui/hooks/useBatchEditPanel';
+export { useImportSubmit } from '#features/csv-import/ui/hooks/useImportSubmit';
+export { useImportHistory } from '#features/csv-import/ui/hooks/useImportHistory';
+export { ImportHistoryDeleteDialog } from '#features/csv-import/ui/ImportHistoryDeleteDialog';
+export { ImportHistoryPage } from '#features/csv-import/ui/ImportHistoryPage';
 
 // Types
 export type {
@@ -79,6 +88,6 @@ export type {
   UserCorrection,
   ImportProgress,
   ImportHistoryRecord,
-} from './model/types';
+} from '#features/csv-import/model/types';
 
-export type { DecodeWarning } from './model/parsing/types/decode-warning';
+export type { DecodeWarning } from '#features/csv-import/model/parsing/types/decode-warning';

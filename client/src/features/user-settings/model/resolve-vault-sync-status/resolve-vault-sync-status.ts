@@ -17,14 +17,29 @@ export const resolveVaultSyncStatus = ({
   observedRevision,
   remoteRevision,
 }: VaultSyncStatusInput): VaultSyncStatus => {
-  if (hasConflict) return 'conflict';
-  if (hasRemoteError) return 'error';
-  if (isSyncing) return 'syncing';
-  if (remoteRevision === undefined)
+  if (hasConflict) {
+    return 'conflict';
+  }
+
+  if (hasRemoteError) {
+    return 'error';
+  }
+
+  if (isSyncing) {
+    return 'syncing';
+  }
+
+  if (remoteRevision === undefined) {
     return isDirty ? 'local-changes' : 'never-synced';
-  if (isDirty && (observedRevision ?? 0) > remoteRevision)
+  }
+
+  if (isDirty && (observedRevision ?? 0) > remoteRevision) {
     return 'local-changes';
-  if (observedRevision !== undefined && remoteRevision > observedRevision)
+  }
+
+  if (observedRevision !== undefined && remoteRevision > observedRevision) {
     return 'remote-newer';
+  }
+
   return 'up-to-date';
 };

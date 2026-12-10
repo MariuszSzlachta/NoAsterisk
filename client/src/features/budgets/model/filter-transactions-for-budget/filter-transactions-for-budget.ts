@@ -12,6 +12,7 @@ export const filterTransactionsForBudget = (
     if (tx.budgetId !== budgetId) {
       return false;
     }
+
     const txDate = parseISO(tx.date);
     return txDate >= from && txDate <= to;
   });

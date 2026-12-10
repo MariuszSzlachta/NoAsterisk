@@ -1,1 +1,1 @@
-export { NON_DIGIT_PATTERN } from './non-digit-pattern';
+export { NON_DIGIT_PATTERN } from './non-digit-pattern.pattern';

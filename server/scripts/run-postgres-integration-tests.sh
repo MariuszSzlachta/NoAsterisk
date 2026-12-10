@@ -60,7 +60,10 @@ export JWT_SECRET="${JWT_SECRET:-ci-test-secret-with-at-least-32-characters}"
 export JWT_REFRESH_SECRET="${JWT_REFRESH_SECRET:-ci-refresh-secret-with-at-least-32-characters}"
 export VAULT_INFRASTRUCTURE_KEY_BASE64="${VAULT_INFRASTRUCTURE_KEY_BASE64:-KioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKio=}"
 
+# Jest's globalSetup is loaded outside moduleNameMapper; preload the same aliases
+# for that Node process before it imports shared PostgreSQL test helpers.
+NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=tsconfig-paths/register" \
 npx jest \
   --runInBand \
-  --globalSetup='<rootDir>/../test/postgres-integration-global-setup.ts' \
+  --globalSetup='<rootDir>/../test/postgres-integration-global-setup/index.ts' \
   --testRegex='.*\.integration\.spec\.ts$'

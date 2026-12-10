@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasPeselContext } from './has-pesel-context';
+import { hasPeselContext } from '#features/csv-import/model/anonymization/detectors/pesel-detector/has-pesel-context/has-pesel-context';
 
 describe('hasPeselContext', () => {
   it('returns true when "PESEL:" precedes the position', () => {

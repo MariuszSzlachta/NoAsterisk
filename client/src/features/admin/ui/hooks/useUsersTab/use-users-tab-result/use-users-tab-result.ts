@@ -15,7 +15,9 @@ export type UseUsersTabResult =
       readonly blockError: string | undefined;
       readonly isDeletePending: boolean;
       readonly deleteError: string | undefined;
-      readonly handleSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+      readonly handleSearchChange: (event: {
+        readonly target: { readonly value: string };
+      }) => void;
       readonly handlePrevPage: () => void;
       readonly handleNextPage: () => void;
       readonly handleBlock: (userId: string, block: boolean) => void;

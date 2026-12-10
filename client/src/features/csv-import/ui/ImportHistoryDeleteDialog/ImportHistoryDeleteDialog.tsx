@@ -17,15 +17,14 @@ export const ImportHistoryDeleteDialog = ({
   const titleId = `${uniqueId}-title`;
   const descriptionId = `${uniqueId}-description`;
   const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
-    previousFocusRef.current = document.activeElement;
+    const previousFocus = document.activeElement;
     dialogRef.current?.focus();
 
     return () => {
-      if (previousFocusRef.current instanceof HTMLElement) {
-        previousFocusRef.current.focus();
+      if (previousFocus instanceof HTMLElement) {
+        previousFocus.focus();
       }
     };
   }, []);
@@ -36,6 +35,7 @@ export const ImportHistoryDeleteDialog = ({
         if (!isDeleting) {
           onCancel();
         }
+
         return;
       }
 
@@ -71,13 +71,14 @@ export const ImportHistoryDeleteDialog = ({
     [isDeleting, onCancel],
   );
 
-  const handleBackdropClick = (
-    event: React.MouseEvent<HTMLDivElement>,
-  ): void => {
-    if (event.target === event.currentTarget && !isDeleting) {
-      onCancel();
-    }
-  };
+  const handleBackdropClick = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>): void => {
+      if (event.target === event.currentTarget && !isDeleting) {
+        onCancel();
+      }
+    },
+    [isDeleting, onCancel],
+  );
 
   return createPortal(
     <div

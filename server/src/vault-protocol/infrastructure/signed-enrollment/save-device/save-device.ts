@@ -13,7 +13,7 @@ import type { SignedEnrollmentTransaction } from '@vault-protocol/infrastructure
 import { ServerShareEncryptionAdapter } from '@vault-protocol/infrastructure/server-share-encryption.adapter';
 import type { SignedEnrollment } from '@vault-protocol/domain/entities/signed-enrollment';
 import { replaceExpiredPendingEnrollmentDevice } from '@vault-protocol/infrastructure/signed-enrollment/replace-expired-pending-device';
-import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/constants';
+import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/enrollment-transcript-format';
 
 export const saveSignedEnrollmentDevice = async (
   transaction: SignedEnrollmentTransaction,
@@ -45,6 +45,7 @@ export const saveSignedEnrollmentDevice = async (
       updatedAt: now,
     });
   }
+
   const keysets = await transaction
     .select({ id: vaultKeysets.id })
     .from(vaultKeysets)
@@ -58,7 +59,10 @@ export const saveSignedEnrollmentDevice = async (
     )
     .limit(1);
   const keyset = keysets[0];
-  if (keyset === undefined) throw new DomainError('Enrollment unavailable');
+  if (keyset === undefined) {
+    throw new DomainError('Enrollment unavailable');
+  }
+
   enrollment.assertScope(intent);
   await replaceExpiredPendingEnrollmentDevice(transaction, enrollment);
   const deviceId = randomUUID();

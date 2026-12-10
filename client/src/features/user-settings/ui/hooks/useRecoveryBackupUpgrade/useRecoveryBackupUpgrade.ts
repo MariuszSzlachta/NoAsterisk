@@ -18,41 +18,48 @@ export const useRecoveryBackupUpgrade = (): RecoveryBackupUpgradeResult => {
     clearForm: form.clearForm,
     requestConfirmation: form.requestConfirmation,
   });
+  const state = ((): RecoveryBackupUpgradeResult['state'] => {
+    switch (availability.status) {
+      case 'loaded':
+        return {
+          status: 'loaded',
+          data: {
+            title: t('settings.vault.backupUpgradeTitle'),
+            description: t(
+              availability.data.isRegistered
+                ? 'settings.vault.backupUpgradeConfigured'
+                : 'settings.vault.backupUpgradeDescription',
+            ),
+            actionLabel: t(
+              phase === 'working'
+                ? 'settings.vault.backupUpgradeWorking'
+                : 'settings.vault.backupUpgradeStart',
+            ),
+            canStart:
+              !availability.data.isRegistered &&
+              phase !== 'working' &&
+              phase !== 'completed',
+            message:
+              phase === 'completed'
+                ? t('settings.vault.backupUpgradeCompleted')
+                : undefined,
+            hasError: false,
+            handleStart,
+          },
+        };
+      case 'error':
+        return {
+          status: 'error',
+          error: t('settings.vault.backupUpgradeStatusFailed'),
+        };
+      case 'loading':
+      case 'notLoaded':
+        return availability;
+    }
+  })();
+
   return {
-    state:
-      availability.status === 'loaded'
-        ? {
-            status: 'loaded',
-            data: {
-              title: t('settings.vault.backupUpgradeTitle'),
-              description: t(
-                availability.data.isRegistered
-                  ? 'settings.vault.backupUpgradeConfigured'
-                  : 'settings.vault.backupUpgradeDescription',
-              ),
-              actionLabel: t(
-                phase === 'working'
-                  ? 'settings.vault.backupUpgradeWorking'
-                  : 'settings.vault.backupUpgradeStart',
-              ),
-              canStart:
-                !availability.data.isRegistered &&
-                phase !== 'working' &&
-                phase !== 'completed',
-              message:
-                phase === 'completed'
-                  ? t('settings.vault.backupUpgradeCompleted')
-                  : undefined,
-              hasError: false,
-              handleStart,
-            },
-          }
-        : availability.status === 'error'
-          ? {
-              status: 'error',
-              error: t('settings.vault.backupUpgradeStatusFailed'),
-            }
-          : availability,
+    state,
     code: form.code,
     confirmation: form.confirmation,
     qrSvg: form.qrSvg,

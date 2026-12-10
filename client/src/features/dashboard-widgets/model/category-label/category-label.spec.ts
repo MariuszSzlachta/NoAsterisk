@@ -1,15 +1,14 @@
-import { describe, expect, it } from 'vitest';
-
 import type { CategoryInfo } from '#model/category';
+import { describe, expect, it } from 'vitest';
 
 import {
   createCategoryLabelMap,
   getDashboardCategoryLabel,
-} from './category-label';
+} from '#features/dashboard-widgets/model/category-label';
 
 describe('dashboard category labels', () => {
   it('uses the built-in label when persisted data contains the category id as label', () => {
-    const categories: CategoryInfo[] = [
+    const categories: readonly CategoryInfo[] = [
       {
         id: 'cat-groceries',
         label: 'cat-groceries',

@@ -3,8 +3,16 @@ import { HEURISTIC_SOURCE_BUILTIN } from '#features/csv-import/model/column-mapp
 
 export const SOURCE_HEURISTICS: readonly HeaderHeuristic[] = [
   { normalized: 'nadawca', field: 'source', source: HEURISTIC_SOURCE_BUILTIN },
-  { normalized: 'nazwa nadawcy', field: 'source', source: HEURISTIC_SOURCE_BUILTIN },
-  { normalized: 'zleceniodawca', field: 'source', source: HEURISTIC_SOURCE_BUILTIN },
+  {
+    normalized: 'nazwa nadawcy',
+    field: 'source',
+    source: HEURISTIC_SOURCE_BUILTIN,
+  },
+  {
+    normalized: 'zleceniodawca',
+    field: 'source',
+    source: HEURISTIC_SOURCE_BUILTIN,
+  },
   { normalized: 'źródło', field: 'source', source: HEURISTIC_SOURCE_BUILTIN },
   { normalized: 'sender', field: 'source', source: HEURISTIC_SOURCE_BUILTIN },
   { normalized: 'from', field: 'source', source: HEURISTIC_SOURCE_BUILTIN },

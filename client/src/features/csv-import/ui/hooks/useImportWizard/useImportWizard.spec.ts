@@ -1,45 +1,102 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AnonymizationEntry } from '#features/csv-import/model/anonymization/types/anonymization-entry';
+import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
+import { parseCsvFile } from '#features/csv-import/model/parsing/csv-parser/parse-csv-file';
+import type { ParsedCsvData } from '#features/csv-import/model/parsing/types/parsed-csv-data';
+import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
+import type { ColumnMapping } from '#features/csv-import/model/types';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-
-import { useImportWizard } from './useImportWizard';
+import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard/useImportWizard';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
-const mockParseCsvFile = vi.fn();
-const mockAutoDetectMapping = vi.fn();
-const mockTransformRows = vi.fn();
-const mockProcessRows = vi.fn();
-const mockLoadAll = vi.fn();
-const mockDetectDuplicatesInBatch = vi.fn();
+const mockParseCsvFile = vi.fn<typeof parseCsvFile>();
+const mockAutoDetectMapping =
+  vi.fn<
+    typeof import('#features/csv-import/model/column-mapping/auto-detect').autoDetectMapping
+  >();
+const mockTransformRows =
+  vi.fn<
+    typeof import('#features/csv-import/model/transformation/row-transformer').transformRows
+  >();
+const mockProcessRows =
+  vi.fn<
+    typeof import('#features/csv-import/model/anonymization/pipeline/process-rows/process-rows').processRows
+  >();
+const mockLoadAll =
+  vi.fn<
+    typeof import('#features/csv-import/api/dictionaryProvider').dictionaryProvider.loadAll
+  >();
+const mockDetectDuplicatesInBatch =
+  vi.fn<
+    typeof import('#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch').detectDuplicatesInBatch
+  >();
 
 vi.mock('#features/csv-import/model/parsing/csv-parser/parse-csv-file', () => ({
-  parseCsvFile: (...args: unknown[]) => mockParseCsvFile(...args),
+  parseCsvFile: (
+    ...args: Parameters<typeof parseCsvFile>
+  ): ReturnType<typeof parseCsvFile> => mockParseCsvFile(...args),
 }));
 
 vi.mock('#features/csv-import/model/column-mapping/auto-detect', () => ({
-  autoDetectMapping: (...args: unknown[]) => mockAutoDetectMapping(...args),
-  hasRequiredFields: (mapping: Record<string, unknown>) =>
+  autoDetectMapping: (
+    ...args: Parameters<
+      typeof import('#features/csv-import/model/column-mapping/auto-detect').autoDetectMapping
+    >
+  ): ReturnType<
+    typeof import('#features/csv-import/model/column-mapping/auto-detect').autoDetectMapping
+  > => mockAutoDetectMapping(...args),
+  hasRequiredFields: (mapping: ColumnMapping) =>
     'date' in mapping && 'title' in mapping && 'amount' in mapping,
 }));
 
 vi.mock('#features/csv-import/model/transformation/row-transformer', () => ({
-  transformRows: (...args: unknown[]) => mockTransformRows(...args),
+  transformRows: (
+    ...args: Parameters<
+      typeof import('#features/csv-import/model/transformation/row-transformer').transformRows
+    >
+  ): ReturnType<
+    typeof import('#features/csv-import/model/transformation/row-transformer').transformRows
+  > => mockTransformRows(...args),
 }));
 
 vi.mock('#features/csv-import/model/anonymization/pipeline', () => ({
-  processRows: (...args: unknown[]) => mockProcessRows(...args),
+  processRows: (
+    ...args: Parameters<
+      typeof import('#features/csv-import/model/anonymization/pipeline/process-rows/process-rows').processRows
+    >
+  ): ReturnType<
+    typeof import('#features/csv-import/model/anonymization/pipeline/process-rows/process-rows').processRows
+  > => mockProcessRows(...args),
 }));
 
 vi.mock('#features/csv-import/api/dictionaryProvider', () => ({
-  dictionaryProvider: { loadAll: (...args: unknown[]) => mockLoadAll(...args) },
+  dictionaryProvider: {
+    loadAll: (
+      ...args: Parameters<
+        typeof import('#features/csv-import/api/dictionaryProvider').dictionaryProvider.loadAll
+      >
+    ): ReturnType<
+      typeof import('#features/csv-import/api/dictionaryProvider').dictionaryProvider.loadAll
+    > => mockLoadAll(...args),
+  },
 }));
 
-vi.mock('#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch', () => ({
-  detectDuplicatesInBatch: (...args: unknown[]) =>
-    mockDetectDuplicatesInBatch(...args),
-}));
+vi.mock(
+  '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch',
+  () => ({
+    detectDuplicatesInBatch: (
+      ...args: Parameters<
+        typeof import('#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch').detectDuplicatesInBatch
+      >
+    ): ReturnType<
+      typeof import('#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch').detectDuplicatesInBatch
+    > => mockDetectDuplicatesInBatch(...args),
+  }),
+);
 
 // ─── Tests ───────────────────────────────────────────────────────
 
@@ -82,6 +139,8 @@ describe('useImportWizard', () => {
         rows: [{ date: '2026-01-01', title: 'Test', amount: '100' }],
         separator: ';',
         encoding: 'utf-8',
+        fileName: 'test.csv',
+        rowCount: 1,
       };
       mockParseCsvFile.mockResolvedValue(parsedData);
       mockAutoDetectMapping.mockReturnValue({
@@ -115,9 +174,9 @@ describe('useImportWizard', () => {
     });
 
     it('guards against double-click (isProcessing)', async () => {
-      let resolvePromise: (value: unknown) => void;
-      const slowPromise = new Promise((resolve) => {
-        resolvePromise = resolve;
+      const resolvePromise = vi.fn<(value: ParsedCsvData) => void>();
+      const slowPromise = new Promise<ParsedCsvData>((resolve) => {
+        resolvePromise.mockImplementation(resolve);
       });
       mockParseCsvFile.mockReturnValue(slowPromise);
       mockAutoDetectMapping.mockReturnValue({});
@@ -125,10 +184,11 @@ describe('useImportWizard', () => {
       const { result } = renderHook(() => useImportWizard());
 
       // Start first call
-      let firstDone = false;
-      act(() => {
-        result.current.handleFileSelect(new File(['a'], 'a.csv')).then(() => {
-          firstDone = true;
+      const firstFileSelect = new Promise<void>((resolve, reject) => {
+        act(() => {
+          result.current
+            .handleFileSelect(new File(['a'], 'a.csv'))
+            .then(resolve, reject);
         });
       });
 
@@ -148,10 +208,13 @@ describe('useImportWizard', () => {
           rows: [],
           separator: ',',
           encoding: 'utf-8',
+          fileName: 'a.csv',
+          rowCount: 0,
         });
+        await firstFileSelect;
       });
 
-      expect(firstDone).toBe(true);
+      expect(result.current.isProcessing).toBe(false);
     });
   });
 
@@ -163,6 +226,8 @@ describe('useImportWizard', () => {
         rows: [{ date: '2026-01-01', title: 'BIEDRONKA', amount: '-50' }],
         separator: ';',
         encoding: 'utf-8',
+        fileName: 'test.csv',
+        rowCount: 1,
       };
       useImportWizardStore.setState({
         // Test przechodzi w Vitest, ale nie jest zgodny z domenowym kontraktem,
@@ -170,7 +235,7 @@ describe('useImportWizard', () => {
         columnMapping: { date: 'date', title: 'title', amount: 'amount' },
       });
 
-      const transformed = [
+      const transformed: ReadonlyArray<TransactionRow> = [
         {
           id: '1',
           date: '2026-01-01',
@@ -180,7 +245,7 @@ describe('useImportWizard', () => {
           status: 'ok',
         },
       ];
-      const anonymizationEntries = [
+      const anonymizationEntries: ReadonlyArray<AnonymizationEntry> = [
         {
           rowIndex: 0,
           originalTitle: 'BIEDRONKA',
@@ -191,10 +256,18 @@ describe('useImportWizard', () => {
         },
       ];
       // a test sprawdza tylko lokalny krok (0→1). Nie pokrywa realnego flow 1→2→3
-      const withDuplicates = [{ ...transformed[0], isDuplicate: false }];
+      const withDuplicates = [
+        { ...getArrayEntry(transformed, 0), isDuplicate: false },
+      ];
 
       mockTransformRows.mockReturnValue(transformed);
-      mockLoadAll.mockResolvedValue({});
+      mockLoadAll.mockResolvedValue({
+        firstNames: new Set<string>(),
+        surnames: new Set<string>(),
+        merchants: new Set<string>(),
+        cities: new Set<string>(),
+        phrases: new Set<string>(),
+      } satisfies DictionarySet);
       mockProcessRows.mockReturnValue(anonymizationEntries);
       mockDetectDuplicatesInBatch.mockReturnValue(withDuplicates);
 
@@ -219,15 +292,25 @@ describe('useImportWizard', () => {
           rows: [],
           separator: ',',
           encoding: 'utf-8',
+          fileName: 'empty.csv',
+          rowCount: 0,
         },
         columnMapping: {},
       });
 
-      let resolveTransform: () => void;
+      const resolveTransform = vi.fn<() => void>();
       mockTransformRows.mockReturnValue([]);
       mockLoadAll.mockReturnValue(
-        new Promise((resolve) => {
-          resolveTransform = () => resolve({});
+        new Promise<DictionarySet>((resolve) => {
+          resolveTransform.mockImplementation(() => {
+            resolve({
+              firstNames: new Set<string>(),
+              surnames: new Set<string>(),
+              merchants: new Set<string>(),
+              cities: new Set<string>(),
+              phrases: new Set<string>(),
+            });
+          });
         }),
       );
       mockProcessRows.mockReturnValue([]);
@@ -236,8 +319,10 @@ describe('useImportWizard', () => {
       const { result } = renderHook(() => useImportWizard());
 
       // Start first call
-      act(() => {
-        result.current.handleMappingConfirm();
+      const firstMapping = new Promise<void>((resolve, reject) => {
+        act(() => {
+          result.current.handleMappingConfirm().then(resolve, reject);
+        });
       });
 
       expect(result.current.isProcessing).toBe(true);
@@ -254,6 +339,7 @@ describe('useImportWizard', () => {
       // Clean up — resolve first call
       await act(async () => {
         resolveTransform();
+        await firstMapping;
       });
 
       // Now step advanced exactly once
@@ -267,8 +353,10 @@ describe('useImportWizard', () => {
         parsedData: {
           headers: ['a'],
           rows: [{ a: '1' }],
+          fileName: 'failure.csv',
           separator: ',',
           encoding: 'utf-8',
+          rowCount: 1,
         },
         columnMapping: { a: 'date' },
       });

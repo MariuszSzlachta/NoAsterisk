@@ -103,10 +103,12 @@ describe('createVaultRestorePlan', () => {
     (caseName) => {
       const payload =
         caseName === 'invalid current section'
-          ? {
-              ...createVaultPayload(buildRecords()),
-              budgets: [{ id: 'broken' }],
-            }
+          ? parseVaultPayload(
+              JSON.stringify({
+                ...createVaultPayload(buildRecords()),
+                budgets: [{ id: 'broken' }],
+              }),
+            )
           : parseVaultPayload(
               JSON.stringify({
                 transactions: [buildTransaction(), { id: 'missing-fields' }],

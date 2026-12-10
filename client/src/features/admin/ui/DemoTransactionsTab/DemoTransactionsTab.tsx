@@ -1,18 +1,35 @@
 import { useTranslation } from 'react-i18next';
+import type { StoredTransaction } from '#model/transaction';
 
-import { useDemoTransactionsTab } from '#features/admin/ui/hooks/useDemoTransactionsTab';
 import { demoSeedSchema } from '#features/admin/model/demoSeedSchema';
+import { useDemoTransactionsTab } from '#features/admin/ui/hooks/useDemoTransactionsTab';
 import { Button } from '#shared/ui/Button';
 import { Card } from '#shared/ui/Card';
 import { Input } from '#shared/ui/Input';
 import { Select } from '#shared/ui/Select';
 
-export const DemoTransactionsTab = (): React.JSX.Element => {
+interface DemoTransactionsTabProps {
+  readonly saveTransactions: (
+    transactions: ReadonlyArray<StoredTransaction>,
+  ) => Promise<void>;
+}
+
+export const DemoTransactionsTab = ({
+  saveTransactions,
+}: DemoTransactionsTabProps): React.JSX.Element => {
   const { t } = useTranslation();
   const {
-    month, year, count, monthOptions, status, canSubmit,
-    changeMonth, changeYear, changeCount, submit,
-  } = useDemoTransactionsTab();
+    month,
+    year,
+    count,
+    monthOptions,
+    status,
+    canSubmit,
+    changeMonth,
+    changeYear,
+    changeCount,
+    submit,
+  } = useDemoTransactionsTab(saveTransactions);
 
   return (
     <Card className="max-w-xl">
@@ -63,7 +80,11 @@ export const DemoTransactionsTab = (): React.JSX.Element => {
           />
         </fieldset>
         <Button type="submit" className="self-start" disabled={!canSubmit}>
-          {t(status.kind === 'saving' ? 'admin.demo.saving' : 'admin.demo.generate')}
+          {t(
+            status.kind === 'saving'
+              ? 'admin.demo.saving'
+              : 'admin.demo.generate',
+          )}
         </Button>
         {status.kind === 'success' && (
           <p role="status" className="text-sm text-income">

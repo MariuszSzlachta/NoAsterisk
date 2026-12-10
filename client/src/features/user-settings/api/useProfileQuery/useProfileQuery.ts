@@ -1,21 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { USERS_ME_PATH } from '#features/user-settings/api/constants/users-me-path';
 import type { ProfileResponse } from '#features/user-settings/api/useProfileQuery/profile-response';
+import { requestProfile } from '#features/user-settings/api/useProfileQuery/request-profile';
 import type { UseProfileQueryResult } from '#features/user-settings/api/useProfileQuery/use-profile-query-result';
 import { encryptedPersistence } from '#shared/adapters/persistence';
-import { apiClient, NetworkError } from '#shared/api';
-
-let profileRequest: Promise<ProfileResponse> | undefined;
-
-const requestProfile = (): Promise<ProfileResponse> => {
-  profileRequest ??= apiClient
-    .get<ProfileResponse>(USERS_ME_PATH)
-    .finally(() => {
-      profileRequest = undefined;
-    });
-  return profileRequest;
-};
+import { NetworkError } from '#shared/api';
 
 export const useProfileQuery = (): UseProfileQueryResult => {
   const [data, setData] = useState<ProfileResponse | undefined>(undefined);

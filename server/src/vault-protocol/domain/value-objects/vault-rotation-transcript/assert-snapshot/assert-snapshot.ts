@@ -3,7 +3,7 @@ import { DomainError } from '@budget/domain';
 import { recoveryPublicKeyPattern } from '@vault-protocol/domain/recovery-registration/patterns/recovery-public-key.pattern';
 import { recoveryRegistrationFormat } from '@vault-protocol/domain/recovery-registration/constants';
 import { vaultRotationTranscriptFormat } from '@vault-protocol/domain/value-objects/vault-rotation-transcript/constants';
-import { rotationChallengePattern } from '@vault-protocol/domain/value-objects/vault-rotation-transcript/patterns/rotation-challenge.pattern';
+import { rotationChallengePattern } from '@vault-protocol/domain/value-objects/vault-rotation-transcript/patterns';
 import type { VaultRotationTranscriptSnapshot } from '@vault-protocol/domain/value-objects/vault-rotation-transcript/types';
 
 export const assertVaultRotationTranscriptSnapshot = (
@@ -41,11 +41,14 @@ export const assertVaultRotationTranscriptSnapshot = (
           vaultRotationTranscriptFormat.maxEnvelopeLength)) ||
     (snapshot.envelopePurpose === 'passkey-wrap' &&
       snapshot.passkeyEnvelope !== undefined)
-  )
+  ) {
     throw new DomainError('Invalid vault rotation transcript');
+  }
+
   if (
     snapshot.expiresAt - Date.now() >
     recoveryRegistrationFormat.maxTimestampMs
-  )
+  ) {
     throw new DomainError('Invalid vault rotation transcript');
+  }
 };

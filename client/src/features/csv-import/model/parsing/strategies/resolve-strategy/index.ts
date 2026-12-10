@@ -1,1 +1,1 @@
-export { resolveStrategy } from './resolve.strategy';
+export { resolveStrategy } from './resolve-strategy';

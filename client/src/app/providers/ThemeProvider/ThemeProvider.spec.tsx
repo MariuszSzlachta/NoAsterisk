@@ -2,9 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Theme } from '#app/providers/ThemeContext';
+import { ThemeProvider } from '#app/providers/ThemeProvider/ThemeProvider';
 import { useTheme } from '#app/providers/useTheme';
-
-import { ThemeProvider } from './ThemeProvider';
 
 const STORAGE_KEY = 'budget-theme';
 const themes: ReadonlyArray<readonly [Theme, Theme]> = [
@@ -41,7 +40,9 @@ describe('ThemeProvider', () => {
     localStorage.setItem(STORAGE_KEY, 'dark');
     const { result } = renderHook(() => useTheme(), { wrapper: ThemeProvider });
 
-    act(() => result.current.toggleTheme());
+    act(() => {
+      result.current.toggleTheme();
+    });
 
     await waitFor(() => {
       expect(result.current.theme).toBe('light');

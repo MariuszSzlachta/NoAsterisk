@@ -11,6 +11,7 @@ export const isHeaderLine = (line: string, separator: string): boolean => {
   if (fields.length < MIN_COLUMNS) {
     return false;
   }
+
   if (fields.slice(0, MAX_HEADER_CHECK_FIELDS).some((f) => isDateValue(f))) {
     return false;
   }

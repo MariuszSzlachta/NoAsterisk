@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { VaultV2Database } from '#shared/adapters/persistence/dexie/vault-v2-database';
 import {
@@ -18,13 +18,14 @@ const context = {
   deviceId: 'device',
 };
 
-const databases: VaultV2Database[] = [];
+const databases = vi.fn<(database: VaultV2Database) => void>();
 const runExclusive = createDatabaseLock();
 
 afterEach(async () => {
   await Promise.all(
-    databases.splice(0).map(async (database) => database.delete()),
+    databases.mock.calls.map(async ([database]) => database.delete()),
   );
+  databases.mockClear();
 });
 
 describe('VaultV2Repository', () => {
@@ -34,16 +35,14 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       context.vaultId,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const keys = await vaultProtocol.deriveKeys(new Uint8Array(32), context);
     const repository = createVaultV2Repository(
       database,
       'transactions',
       () => keys.local,
-      (value): value is { id: string; amount: number } =>
-        typeof value === 'object' &&
-        value !== null &&
+      (value): value is { readonly id: string; readonly amount: number } =>
         'id' in value &&
         typeof value.id === 'string' &&
         'amount' in value &&
@@ -70,10 +69,12 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       context.vaultId,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const keys = await vaultProtocol.deriveKeys(new Uint8Array(32), context);
-    const validator = (value: unknown): value is { id: string } =>
+    const validator = <TValue>(
+      value: TValue,
+    ): value is TValue & { readonly id: string } =>
       typeof value === 'object' && value !== null && 'id' in value;
     const originalRepository = createVaultV2Repository(
       database,
@@ -96,7 +97,9 @@ describe('VaultV2Repository', () => {
       runExclusive,
       () => true,
     );
-    await expect(repository.get('record')).rejects.toThrow();
+    await expect(repository.get('record')).rejects.toThrow(
+      'Vault context mismatch',
+    );
   });
 
   it('serializes concurrent putManyIfAbsent operations', async () => {
@@ -105,15 +108,14 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       context.vaultId,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const keys = await vaultProtocol.deriveKeys(new Uint8Array(32), context);
     const repository = createVaultV2Repository(
       database,
       'transactions',
       () => keys.local,
-      (value): value is { id: string } =>
-        typeof value === 'object' && value !== null && 'id' in value,
+      (value): value is { readonly id: string } => 'id' in value,
       (record) => record.id,
       context,
       runExclusive,
@@ -132,23 +134,22 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       context.vaultId,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const keys = await vaultProtocol.deriveKeys(new Uint8Array(32), context);
-    let active = true;
+    const active = vi.fn<() => boolean>(() => true);
     const repository = createVaultV2Repository(
       database,
       'transactions',
       () => keys.local,
-      (value): value is { id: string } =>
-        typeof value === 'object' && value !== null && 'id' in value,
+      (value): value is { readonly id: string } => 'id' in value,
       (record) => record.id,
       context,
       runExclusive,
-      () => active,
+      active,
     );
 
-    active = false;
+    active.mockReturnValue(false);
     await expect(repository.put({ id: 'locked-record' })).rejects.toThrow(
       'persistence session is locked',
     );
@@ -161,7 +162,7 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       context.vaultId,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const oldVmk = new Uint8Array(32).fill(1);
     const newVmk = new Uint8Array(32).fill(2);
@@ -248,9 +249,14 @@ describe('VaultV2Repository', () => {
     const metadata = await database.metadata.get('vault');
     expect(metadata?.keyId).toBe('key-rotated');
     expect(metadata?.localShare).toBeUndefined();
+    const sentinel = metadata?.sentinel;
+    if (sentinel === undefined) {
+      throw new Error('Expected the rotated vault sentinel');
+    }
+
     await expect(
       vaultProtocol.verifySentinel(
-        metadata?.sentinel,
+        sentinel,
         {
           accountId: context.accountId,
           workspaceId: context.workspaceId,
@@ -268,7 +274,7 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       `${context.vaultId}-failure`,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const oldKeys = await vaultProtocol.deriveKeys(new Uint8Array(32).fill(3), {
       ...context,
@@ -317,7 +323,7 @@ describe('VaultV2Repository', () => {
         nextLocalShare: null,
         isSessionActive: () => true,
       }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ name: 'OperationError' });
     await expect(
       database.records.get(['transactions', 'record']),
     ).resolves.toEqual(before);
@@ -329,7 +335,7 @@ describe('VaultV2Repository', () => {
       context.workspaceId,
       `${context.vaultId}-journal`,
     );
-    databases.push(database);
+    databases(database);
     await database.open();
     const oldVmk = new Uint8Array(32).fill(5);
     const nextVmk = new Uint8Array(32).fill(6);

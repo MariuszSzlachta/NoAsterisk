@@ -1,9 +1,9 @@
-import type { BudgetRecord } from '#features/budgets/model/types/budget-record';
 import { isBudgetPeriod } from '#features/budgets/model/is-budget-period';
+import type { BudgetRecord } from '#features/budgets/model/types/budget-record';
 import { isRecord } from '#shared/lib/is-record';
 import { recordGuards } from '#shared/lib/record-guards';
 
-export const isBudgetRecord = (value: unknown): value is BudgetRecord => {
+export const isBudgetRecord = (value: object): value is BudgetRecord => {
   if (
     !isRecord(value) ||
     !recordGuards.hasString(value, 'id') ||
@@ -19,8 +19,14 @@ export const isBudgetRecord = (value: unknown): value is BudgetRecord => {
   ) {
     return false;
   }
+
   if (value.budgetType === 'savings') {
     return value.period === null;
   }
-  return value.budgetType === 'standard' && isBudgetPeriod(value.period);
+
+  return (
+    value.budgetType === 'standard' &&
+    isRecord(value.period) &&
+    isBudgetPeriod(value.period)
+  );
 };

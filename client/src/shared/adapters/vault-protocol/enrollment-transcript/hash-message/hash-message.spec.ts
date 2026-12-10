@@ -9,8 +9,8 @@ describe('native delegation/finalize digest', () => {
     ).resolves.toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
     );
-    await expect(
-      hashEnrollmentMessage(new Uint8Array(65_537)),
-    ).rejects.toThrow();
+    await expect(hashEnrollmentMessage(new Uint8Array(65_537))).rejects.toThrow(
+      'Enrollment message exceeds limit',
+    );
   });
 });

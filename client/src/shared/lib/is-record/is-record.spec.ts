@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRecord } from './is-record';
+import { isRecord } from '#shared/lib/is-record/is-record';
 
 describe('isRecord', () => {
   it.each([{}, { name: 'Groceries' }, Object.create(null)])(

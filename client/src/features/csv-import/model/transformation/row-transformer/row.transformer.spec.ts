@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ColumnMapping } from '#features/csv-import/model/column-mapping/column-mapping-type';
-
+import { TRANSACTION_ID_PATTERN } from '#features/csv-import/model/transformation/row-transformer/constants/transaction-id-pattern';
 import { transformRows } from '#features/csv-import/model/transformation/row-transformer/transform-rows';
+
+const getRow = <Row>(rows: readonly Row[], index: number): Row => {
+  const row = rows[index];
+  if (row === undefined) {
+    throw new Error(`Expected row at index ${String(index)}`);
+  }
+
+  return row;
+};
 
 describe('transformRows', () => {
   it('transforms valid rows to TransactionRow', () => {
@@ -18,11 +27,11 @@ describe('transformRows', () => {
 
     const result = transformRows(rows, mapping);
 
-    expect(result[0].date).toBe('2026-06-26');
-    expect(result[0].title).toBe('BIEDRONKA');
-    expect(result[0].amount).toBe(-87.43);
-    expect(result[0].status).toBe('ok');
-    expect(result[0].id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(getRow(result, 0).date).toBe('2026-06-26');
+    expect(getRow(result, 0).title).toBe('BIEDRONKA');
+    expect(getRow(result, 0).amount).toBe(-87.43);
+    expect(getRow(result, 0).status).toBe('ok');
+    expect(getRow(result, 0).id).toMatch(TRANSACTION_ID_PATTERN);
   });
 
   it('marks rows with invalid amount as error', () => {
@@ -35,8 +44,8 @@ describe('transformRows', () => {
 
     const result = transformRows(rows, mapping);
 
-    expect(result[0].status).toBe('error');
-    expect(result[0].statusReason).toContain('Invalid amount');
+    expect(getRow(result, 0).status).toBe('error');
+    expect(getRow(result, 0).statusReason).toContain('Invalid amount');
   });
 
   it('marks rows with empty title as error', () => {
@@ -49,8 +58,8 @@ describe('transformRows', () => {
 
     const result = transformRows(rows, mapping);
 
-    expect(result[0].status).toBe('error');
-    expect(result[0].statusReason).toContain('Empty title');
+    expect(getRow(result, 0).status).toBe('error');
+    expect(getRow(result, 0).statusReason).toContain('Empty title');
   });
 
   it('marks rows with unparseable date as warning', () => {
@@ -66,8 +75,8 @@ describe('transformRows', () => {
 
     const result = transformRows(rows, mapping);
 
-    expect(result[1].status).toBe('warning');
-    expect(result[1].statusReason).toContain('Unparseable date');
+    expect(getRow(result, 1).status).toBe('warning');
+    expect(getRow(result, 1).statusReason).toContain('Unparseable date');
   });
 
   it('throws when required fields not mapped', () => {
@@ -94,7 +103,7 @@ describe('transformRows', () => {
 
     const result = transformRows(rows, mapping);
 
-    expect(result[0].currency).toBe('PLN');
+    expect(getRow(result, 0).currency).toBe('PLN');
   });
 
   describe('debit/credit split handling', () => {
@@ -111,8 +120,8 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].amount).toBe(8500);
-      expect(result[0].status).toBe('ok');
+      expect(getRow(result, 0).amount).toBe(8500);
+      expect(getRow(result, 0).status).toBe('ok');
     });
 
     it('resolves debit (Wn) as negative amount', () => {
@@ -128,8 +137,8 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].amount).toBe(-234.87);
-      expect(result[0].status).toBe('ok');
+      expect(getRow(result, 0).amount).toBe(-234.87);
+      expect(getRow(result, 0).status).toBe('ok');
     });
 
     it('handles debit with only one column mapped', () => {
@@ -142,8 +151,8 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].amount).toBe(-100);
-      expect(result[0].status).toBe('ok');
+      expect(getRow(result, 0).amount).toBe(-100);
+      expect(getRow(result, 0).status).toBe('ok');
     });
 
     it('handles rows where debit is "0" and credit has value', () => {
@@ -159,7 +168,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].amount).toBe(1200);
+      expect(getRow(result, 0).amount).toBe(1200);
     });
 
     it('marks row as error when both debit and credit are empty', () => {
@@ -173,8 +182,8 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].status).toBe('error');
-      expect(result[0].statusReason).toContain('Invalid amount');
+      expect(getRow(result, 0).status).toBe('error');
+      expect(getRow(result, 0).statusReason).toContain('Invalid amount');
     });
 
     it('makes debit always negative even if value has sign', () => {
@@ -188,7 +197,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].amount).toBe(-500);
+      expect(getRow(result, 0).amount).toBe(-500);
     });
 
     it('makes credit always positive even if value has sign', () => {
@@ -202,7 +211,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0].amount).toBe(3000);
+      expect(getRow(result, 0).amount).toBe(3000);
     });
   });
 
@@ -220,8 +229,8 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.title).toBe('PRZELEW WYNAGRODZENIE');
-      expect(result[0]?.status).toBe('ok');
+      expect(getRow(result, 0).title).toBe('PRZELEW WYNAGRODZENIE');
+      expect(getRow(result, 0).status).toBe('ok');
     });
 
     it('merges three title columns preserving CSV column order', () => {
@@ -238,7 +247,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.title).toBe('Część 1 Część 2 Część 3');
+      expect(getRow(result, 0).title).toBe('Część 1 Część 2 Część 3');
     });
 
     it('filters blank values during merge', () => {
@@ -252,7 +261,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.title).toBe('BIEDRONKA');
+      expect(getRow(result, 0).title).toBe('BIEDRONKA');
     });
 
     it('trims whitespace from each column before merge', () => {
@@ -268,7 +277,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.title).toBe('PRZELEW NA KONTO');
+      expect(getRow(result, 0).title).toBe('PRZELEW NA KONTO');
     });
 
     it('reports error when all merged title columns are blank', () => {
@@ -282,8 +291,8 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.status).toBe('error');
-      expect(result[0]?.statusReason).toContain('Empty title');
+      expect(getRow(result, 0).status).toBe('error');
+      expect(getRow(result, 0).statusReason).toContain('Empty title');
     });
 
     it('works with single column for mergeable field (backward compat)', () => {
@@ -296,7 +305,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.title).toBe('SINGLE TITLE');
+      expect(getRow(result, 0).title).toBe('SINGLE TITLE');
     });
   });
 
@@ -314,7 +323,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.source).toBe('Jan Kowalski');
+      expect(getRow(result, 0).source).toBe('Jan Kowalski');
     });
 
     it('populates recipient from mapped column', () => {
@@ -330,7 +339,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.recipient).toBe('BIEDRONKA SP ZOO');
+      expect(getRow(result, 0).recipient).toBe('BIEDRONKA SP ZOO');
     });
 
     it('populates reference from mapped column', () => {
@@ -346,7 +355,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.reference).toBe('OP-2026-001234');
+      expect(getRow(result, 0).reference).toBe('OP-2026-001234');
     });
 
     it('returns undefined for unmapped optional fields', () => {
@@ -359,9 +368,9 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.source).toBeUndefined();
-      expect(result[0]?.recipient).toBeUndefined();
-      expect(result[0]?.reference).toBeUndefined();
+      expect(getRow(result, 0).source).toBeUndefined();
+      expect(getRow(result, 0).recipient).toBeUndefined();
+      expect(getRow(result, 0).reference).toBeUndefined();
     });
 
     it('returns undefined when source column is empty', () => {
@@ -375,7 +384,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.source).toBeUndefined();
+      expect(getRow(result, 0).source).toBeUndefined();
     });
 
     it('merges multiple source columns', () => {
@@ -392,7 +401,7 @@ describe('transformRows', () => {
 
       const result = transformRows(rows, mapping);
 
-      expect(result[0]?.source).toBe('Jan Kowalski');
+      expect(getRow(result, 0).source).toBe('Jan Kowalski');
     });
 
     it('does not merge reference (non-mergeable field)', () => {
@@ -410,7 +419,7 @@ describe('transformRows', () => {
       const result = transformRows(rows, mapping);
 
       // Non-mergeable: only first column is used
-      expect(result[0]?.reference).toBe('REF-001');
+      expect(getRow(result, 0).reference).toBe('REF-001');
     });
   });
 });

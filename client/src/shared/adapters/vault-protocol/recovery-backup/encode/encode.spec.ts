@@ -19,13 +19,13 @@ describe('recovery backup encoding', () => {
       const material = buildRecoveryBackupVector();
       await expect(
         encodeRecoveryBackup({ ...material, vmk: new Uint8Array(length) }),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Invalid recovery backup');
       await expect(
         encodeRecoveryBackup({
           ...material,
           recoverySeed: new Uint8Array(length),
         }),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Invalid recovery backup');
     },
   );
 });

@@ -9,8 +9,10 @@ export const signRecoveryMessage = (
   if (
     recoverySeed.length !== recoveryAuthorityFormat.seedBytes ||
     message.length > recoveryAuthorityFormat.maxMessageBytes
-  )
+  ) {
     throw new Error('Invalid recovery authority');
+  }
+
   const ownedSeed = recoverySeed.slice();
   const ownedMessage = message.slice();
   try {

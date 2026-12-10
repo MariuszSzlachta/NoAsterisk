@@ -1,8 +1,10 @@
-import type { RuleRecord } from '#features/admin-rules/model/rule-record';
+import type { LegacyRuleRecord } from '#shared/adapters/persistence/migrations/legacy-types';
 import { isRecord } from '#shared/lib/is-record';
 import { recordGuards } from '#shared/lib/record-guards';
 
-export const isRuleRecord = (value: unknown): value is RuleRecord =>
+export const isRuleRecord = <TValue>(
+  value: TValue,
+): value is TValue & LegacyRuleRecord =>
   isRecord(value) &&
   recordGuards.hasString(value, 'id') &&
   recordGuards.hasString(value, 'keyword') &&

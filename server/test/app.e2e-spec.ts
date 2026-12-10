@@ -2,33 +2,35 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module';
+import { AppModule } from '@server/app.module';
 
 describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
-
-  beforeEach(async () => {
+  const appPromise = (async (): Promise<INestApplication<App>> => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    const app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
-  });
+    return app;
+  })();
 
-  it('/ (GET)', () => {
+  it('/ (GET)', async () => {
+    const app = await appPromise;
     return request(app.getHttpServer())
       .get('/api')
       .expect(200)
       .expect('Hello World!');
   });
 
-  it('does not register the retired imports API', () => {
+  it('does not register the retired imports API', async () => {
+    const app = await appPromise;
     return request(app.getHttpServer()).get('/api/imports').expect(404);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
+    const app = await appPromise;
     await app.close();
   });
 });

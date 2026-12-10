@@ -1,60 +1,14 @@
-import { MONTH_KEYS } from '#features/analytics/model/buckets';
-import { getCategoryLabel } from '#features/analytics/model/category-resolution';
+import type { StoredTransaction } from '#model/transaction/types';
+
+import { buildMonthlyTrend } from '#features/analytics/model/category-drilldown/build-monthly-trend';
+import { matchesCategory } from '#features/analytics/model/category-drilldown/matches-category';
+import { matchesMetric } from '#features/analytics/model/category-drilldown/matches-metric';
+import { MAX_TRANSACTIONS } from '#features/analytics/model/category-drilldown/max-transactions';
 import type {
   CategoryBreakdownFilters,
   CategoryDrilldownData,
   CategoryDrilldownTransaction,
 } from '#features/analytics/model/types';
-import type { StoredTransaction } from '#model/transaction/types';
-import type { ChartSeries, ChartSeriesDataPoint } from '#shared/adapters/charts';
-
-/** Maximum transactions to show in drilldown. Prevents list from dominating the panel. */
-const MAX_TRANSACTIONS = 10;
-
-/** Number of monthly buckets in the trend chart. */
-const TREND_MONTHS = 6;
-
-// ─── Helpers ─────────────────────────────────────────────────────
-
-const matchesCategory = (tx: StoredTransaction, categoryLabel: string): boolean =>
-  getCategoryLabel(tx.categoryId) === categoryLabel;
-
-const matchesMetric = (tx: StoredTransaction, metric: CategoryBreakdownFilters['metric']): boolean =>
-  metric === 'expenses' ? tx.amount < 0 : tx.amount > 0;
-
-const buildMonthlyTrend = (
-  transactions: readonly StoredTransaction[],
-  category: string,
-  dateRange: { from: string; to: string },
-  metric: CategoryBreakdownFilters['metric'],
-  now: Date,
-): ChartSeries => {
-  const data: ChartSeriesDataPoint[] = [];
-
-  for (let i = TREND_MONTHS - 1; i >= 0; i--) {
-    const month = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-    const monthStart = month.toISOString().slice(0, 10);
-    const monthEndStr = monthEnd.toISOString().slice(0, 10);
-
-    const monthTotal = transactions
-      .filter(
-        (tx) =>
-          tx.date >= monthStart &&
-          tx.date <= monthEndStr &&
-          tx.date >= dateRange.from &&
-          tx.date <= dateRange.to &&
-          matchesCategory(tx, category) &&
-          matchesMetric(tx, metric),
-      )
-      .reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
-
-    const label = `${MONTH_KEYS[month.getMonth()]}:${month.getFullYear() % 100}`;
-    data.push({ x: label, y: Math.round(monthTotal * 100) / 100 });
-  }
-
-  return { id: category, data };
-};
 
 // ─── Public API ──────────────────────────────────────────────────
 
@@ -67,8 +21,8 @@ const buildMonthlyTrend = (
  */
 export const computeCategoryDrilldown = (
   transactions: readonly StoredTransaction[],
-  category: string,
-  dateRange: { from: string; to: string },
+  categoryId: string,
+  dateRange: { readonly from: string; readonly to: string },
   metric: CategoryBreakdownFilters['metric'],
   now: Date = new Date(),
 ): CategoryDrilldownData => {
@@ -76,14 +30,22 @@ export const computeCategoryDrilldown = (
     (tx) =>
       tx.date >= dateRange.from &&
       tx.date <= dateRange.to &&
-      matchesCategory(tx, category) &&
+      matchesCategory(tx, categoryId) &&
       matchesMetric(tx, metric),
   );
 
-  const trend = buildMonthlyTrend(transactions, category, dateRange, metric, now);
+  const trend = buildMonthlyTrend(
+    transactions,
+    categoryId,
+    dateRange,
+    metric,
+    now,
+  );
 
-  const recentTransactions: CategoryDrilldownTransaction[] = [...categoryTransactions]
-    .sort((a, b) => b.date.localeCompare(a.date))
+  const recentTransactions: readonly CategoryDrilldownTransaction[] = [
+    ...categoryTransactions,
+  ]
+    .toSorted((a, b) => b.date.localeCompare(a.date))
     .slice(0, MAX_TRANSACTIONS)
     .map((tx) => ({
       id: tx.id,

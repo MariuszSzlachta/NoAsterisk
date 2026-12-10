@@ -27,41 +27,41 @@ const buildSession = (
 
 describe('assertVaultSessionCurrent', () => {
   it('should accept the current session when contexts have equal identities', () => {
-    expect(() =>
-      assertVaultSessionCurrent(buildSession(), 1, buildContext()),
-    ).not.toThrow();
+    expect(() => {
+      assertVaultSessionCurrent(buildSession(), 1, buildContext());
+    }).not.toThrow();
   });
   it('should reject the operation when the vault is locked', () => {
-    expect(() =>
+    expect(() => {
       assertVaultSessionCurrent(
         buildSession({ isUnlocked: () => false }),
         1,
         buildContext(),
-      ),
-    ).toThrow('session changed');
+      );
+    }).toThrow('session changed');
   });
   it('should reject an old operation when a new session is unlocked', () => {
-    expect(() =>
+    expect(() => {
       assertVaultSessionCurrent(
         buildSession({ getGeneration: () => 2 }),
         1,
         buildContext(),
-      ),
-    ).toThrow('session changed');
+      );
+    }).toThrow('session changed');
   });
   it.each(['accountId', 'workspaceId', 'vaultId', 'keyId', 'deviceId'])(
     'should reject the operation when %s changes',
     (field) => {
       const changed = { ...buildContext(), [field]: 'different' };
-      expect(() =>
+      expect(() => {
         assertVaultSessionCurrent(
           buildSession({
             requireVaultSyncMaterial: () => ({ context: changed }),
           }),
           1,
           buildContext(),
-        ),
-      ).toThrow('context changed');
+        );
+      }).toThrow('context changed');
     },
   );
 });

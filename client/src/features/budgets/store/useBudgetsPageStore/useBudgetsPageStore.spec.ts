@@ -53,7 +53,10 @@ describe('useBudgetsPageStore', () => {
     });
 
     it('sets custom range', () => {
-      const range = { from: new Date('2026-01-01'), to: new Date('2026-01-31') };
+      const range = {
+        from: new Date('2026-01-01'),
+        to: new Date('2026-01-31'),
+      };
 
       act(() => {
         useBudgetsPageStore.getState().setCustomRange(range);

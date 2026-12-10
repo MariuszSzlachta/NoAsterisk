@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { VaultV2Database } from '#shared/adapters/persistence/dexie';
 import { completeRemoteRestore } from '#shared/adapters/persistence/dexie/complete-remote-restore';
@@ -27,7 +27,17 @@ describe('completeRemoteRestore', () => {
         ...context,
         createdAt: Date.now(),
         signingKeyPair: await deviceSigningKey.generate(),
-        sentinel: { header: {}, ciphertext: 'synthetic' },
+        sentinel: {
+          header: {
+            ...context,
+            collection: 'metadata',
+            recordId: 'vault',
+            formatVersion: 2,
+            cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+            nonce: 'synthetic-nonce',
+          },
+          ciphertext: 'synthetic',
+        },
         requiresRemoteRestore: true,
       });
       await expect(
@@ -36,12 +46,15 @@ describe('completeRemoteRestore', () => {
           () => {},
         ),
       ).rejects.toThrow('scope changed');
-      let checks = 0;
+      const assertCurrent = vi
+        .fn<() => void>()
+        .mockImplementationOnce(() => undefined)
+        .mockImplementationOnce(() => undefined)
+        .mockImplementationOnce(() => {
+          throw new Error('Cancelled');
+        });
       await expect(
-        completeRemoteRestore(context, () => {
-          checks += 1;
-          if (checks === 3) throw new Error('Cancelled');
-        }),
+        completeRemoteRestore(context, assertCurrent),
       ).rejects.toThrow('Cancelled');
       expect(
         (await database.metadata.get('vault'))?.requiresRemoteRestore,

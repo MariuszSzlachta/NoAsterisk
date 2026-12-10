@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { parseVaultPayload } from '#features/user-settings/model/decrypt-vault-payload';
 import {
   createVaultPayload,
-  digestVaultRecords,
   isVaultPayload,
   serializeVaultPayload,
   type VaultBudgetRecord,
@@ -52,7 +51,7 @@ const buildCategory = (
 
 const buildBudget = (
   overrides: Partial<
-    Extract<VaultBudgetRecord, { budgetType: 'savings' }>
+    Extract<VaultBudgetRecord, { readonly budgetType: 'savings' }>
   > = {},
 ): VaultBudgetRecord => ({
   id: 'budget-1',
@@ -138,26 +137,6 @@ describe('vault payload', () => {
     );
     expect(isVaultPayload(duplicateTransactionPayload)).toBe(false);
     expect(isVaultPayload(unsafeTransactionPayload)).toBe(false);
-  });
-
-  it('keeps the digest stable when records are reordered', async () => {
-    const records = buildRecords({
-      transactions: [buildTransaction(), buildTransaction({ id: 'tx-2' })],
-      rules: [buildRule(), buildRule({ id: 'rule-2' })],
-    });
-    const first = await digestVaultRecords(records);
-    const second = await digestVaultRecords({
-      ...records,
-      transactions: [...records.transactions].reverse(),
-      rules: [...records.rules].reverse(),
-    });
-
-    expect(first).toBe(second);
-    expect(
-      await digestVaultRecords(
-        buildRecords({ categories: [buildCategory({ label: 'Changed' })] }),
-      ),
-    ).not.toBe(first);
   });
 
   it('reads legacy payloads and rejects malformed canonical sections', () => {

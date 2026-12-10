@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
+import { rotationChallengePattern } from '#shared/adapters/vault-protocol/rotation-transcript';
 import { rotationTranscriptFormat } from '#shared/adapters/vault-protocol/rotation-transcript/constants';
-import { rotationChallengePattern } from '#shared/adapters/vault-protocol/rotation-transcript/patterns/rotation-challenge.pattern';
 import { isRotationTranscriptWithinLimit } from '#shared/api/vault-protocol/dual-root-rotation/isRotationTranscriptWithinLimit';
 import { rotationIdentifierSchema } from '#shared/api/vault-protocol/dual-root-rotation/rotationIdentifierSchema';
 import { rotationPublicKeySchema } from '#shared/api/vault-protocol/dual-root-rotation/rotationPublicKeySchema';

@@ -1,0 +1,17 @@
+export const demoTransactionDescriptions = [
+  { title: 'Zakupy spożywcze', amount: -82.4, variation: -1.76 },
+  { title: 'Bilet komunikacji miejskiej', amount: -4.4, variation: -0.2 },
+  { title: 'Kawa i ciasto', amount: -24.0, variation: -0.9 },
+  { title: 'Zwrot za zakupy', amount: 36.5, variation: 2.3 },
+  { title: 'Obiad', amount: -34.9, variation: -1.6 },
+  { title: 'Rachunek za prąd', amount: -128.7, variation: -4.5 },
+  { title: 'Książki', amount: -45.9, variation: -1.5 },
+  { title: 'Bilet do kina', amount: -28.0, variation: -0.8 },
+  { title: 'Wynagrodzenie', amount: 4800.0, variation: 32.0 },
+  { title: 'Paliwo', amount: -156.9, variation: -3.7 },
+  { title: 'Artykuły do domu', amount: -38.2, variation: -1.9 },
+  { title: 'Opłata za internet', amount: -59.0, variation: -1.0 },
+  { title: 'Karnet sportowy', amount: -89.0, variation: -2.5 },
+  { title: 'Zakupy w aptece', amount: -21.4, variation: -2.3 },
+  { title: 'Bilet kolejowy', amount: -30.0, variation: -1.1 },
+];

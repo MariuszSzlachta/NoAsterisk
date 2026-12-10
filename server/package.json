@@ -8,28 +8,31 @@
   "scripts": {
     "build": "nest build && tsc-alias -p tsconfig.build.json",
     "dev": "npm run start:dev",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "format": "node ../scripts/quality/format-source.cjs src test",
     "start": "npm run build && node dist/server/src/main",
     "start:dev": "nest start --watch --exec 'node -r ./register-paths.js'",
     "start:pg": "PERSISTENCE_MODE=postgres nest start --watch --exec 'node -r ./register-paths.js'",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/shared/infrastructure/database/migrate.ts",
-    "db:seed": "tsx src/shared/infrastructure/database/seed.ts",
-    "db:seed:dictionaries": "tsx src/dictionaries/infrastructure/seed-dictionaries.ts",
+    "db:migrate": "tsx src/shared/infrastructure/database/database-migration-cli-entry/database-migration-cli-entry.ts",
+    "db:seed": "tsx src/shared/infrastructure/database/seed-database-cli-entry/seed-database-cli-entry.ts",
+    "db:seed:dictionaries": "tsx src/dictionaries/infrastructure/seed-dictionaries/seed-dictionaries.ts",
     "db:studio": "drizzle-kit studio",
     "start:debug": "nest start --debug --watch --exec 'node -r ./register-paths.js'",
     "start:prod": "node dist/server/src/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
+    "lint": "node ../scripts/quality/ts-strict-ast-check.cjs be && npm run lint:oxlint && npm run lint:eslint",
     "lint:fix": "npm run lint -- --fix",
-    "lint:strict": "ESLINT_STRICT=true eslint \"{src,apps,libs,test}/**/*.ts\"",
+    "lint:strict": "npm run lint",
     "test": "jest --testPathIgnorePatterns='\\.integration\\.spec\\.ts$'",
     "test:integration": "bash ./scripts/run-postgres-integration-tests.sh",
-    "test:security": "jest --config ./test/jest-e2e.json --runInBand test/security.e2e-spec.ts",
+    "test:security": "NODE_ENV=production JWT_SECRET=security-test-secret JWT_REFRESH_SECRET=security-test-refresh-secret REGISTRATION_MODE=open jest --config ./test/jest-e2e.json --runInBand test/security.e2e-spec.ts",
     "test:watch": "npm run test -- --watch",
     "test:cov": "npm run test -- --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand --testPathIgnorePatterns='\\.integration\\.spec\\.ts$'",
     "test:privacy": "jest --config jest.privacy.config.cjs --runInBand --coverage",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "npm run test:security && jest --config ./test/jest-e2e.json --testPathIgnorePatterns='security\\.e2e-spec\\.ts$'",
+    "lint:oxlint": "oxlint --deny-warnings src test",
+    "lint:eslint": "eslint --max-warnings=0 \"{src,apps,libs,test}/**/*.ts\"",
+    "format:check": "node ../scripts/quality/format-source.cjs --check src test"
   },
   "dependencies": {
     "@budget/domain": "*",
@@ -124,7 +127,8 @@
       "^@invite-codes/(.*)$": "<rootDir>/invite-codes/$1",
       "^@vault-protocol/(.*)$": "<rootDir>/vault-protocol/$1",
       "^@server/app\\.module$": "<rootDir>/app.module.ts",
-      "^@privacy/(.*)$": "<rootDir>/privacy/$1"
+      "^@privacy/(.*)$": "<rootDir>/privacy/$1",
+      "^@server/(.*)$": "<rootDir>/$1"
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"

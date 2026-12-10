@@ -1,20 +1,6 @@
-import { type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-export interface SelectionAction {
-  label: string;
-  icon?: ReactNode;
-  onClick: () => void;
-  variant?: 'default' | 'danger';
-  disabled?: boolean;
-}
-
-interface SelectionToolbarProps {
-  count: number;
-  actions: SelectionAction[];
-  onClear: () => void;
-  label?: string;
-}
+import type { SelectionToolbarProps } from '#shared/ui/SelectionToolbar/types';
 
 export const SelectionToolbar = ({
   count,
@@ -35,23 +21,28 @@ export const SelectionToolbar = ({
 
       <div className="h-4 w-px bg-border" />
 
-      {actions.map((action) => (
-        <button
-          key={action.label}
-          disabled={action.disabled}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium outline-none transition-colors ${
-            action.disabled
-              ? 'cursor-not-allowed text-subtle opacity-50'
-              : action.variant === 'danger'
-                ? 'text-expense hover:bg-expense-soft'
-                : 'text-foreground hover:bg-surface-3'
-          }`}
-          onClick={action.onClick}
-        >
-          {action.icon}
-          {action.label}
-        </button>
-      ))}
+      {actions.map((action) => {
+        const variantClasses =
+          action.variant === 'danger'
+            ? 'text-expense hover:bg-expense-soft'
+            : 'text-foreground hover:bg-surface-3';
+
+        return (
+          <button
+            key={action.label}
+            disabled={action.disabled}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium outline-none transition-colors ${
+              action.disabled
+                ? 'cursor-not-allowed text-subtle opacity-50'
+                : variantClasses
+            }`}
+            onClick={action.onClick}
+          >
+            {action.icon}
+            {action.label}
+          </button>
+        );
+      })}
 
       <div className="h-4 w-px bg-border" />
 

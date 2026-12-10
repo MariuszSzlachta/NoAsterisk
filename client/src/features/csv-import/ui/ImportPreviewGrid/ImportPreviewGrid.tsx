@@ -8,11 +8,11 @@ import { useBatchEditPanel } from '#features/csv-import/ui/hooks/useBatchEditPan
 import { useImportPreviewGrid } from '#features/csv-import/ui/hooks/useImportPreviewGrid';
 import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
 import { usePreviewFilters } from '#features/csv-import/ui/hooks/usePreviewFilters';
+import { getRowId } from '#features/csv-import/ui/ImportPreviewGrid/get-row-id';
 import { DataGrid } from '#shared/adapters/grid';
 import { Badge } from '#shared/ui/Badge';
 import { Button } from '#shared/ui/Button';
 import { Card } from '#shared/ui/Card';
-import { getRowId } from '#features/csv-import/ui/ImportPreviewGrid/get-row-id';
 
 export const ImportPreviewGrid = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -38,7 +38,6 @@ export const ImportPreviewGrid = (): React.JSX.Element => {
   const importableCount = filteredRows.filter(
     (r) => r.status === 'ok' || r.status === 'warning',
   ).length;
-
 
   const totalErrors = rows.filter((r) => r.status === 'error').length;
   const hasErrors = totalErrors > 0;
@@ -101,7 +100,7 @@ export const ImportPreviewGrid = (): React.JSX.Element => {
 
       <Card className="max-h-[60vh] overflow-auto p-0">
         <DataGrid
-          rows={[...filteredRows]}
+          rows={filteredRows}
           columns={columns}
           getRowId={getRowId}
           onCellEdit={handleCellEdit}

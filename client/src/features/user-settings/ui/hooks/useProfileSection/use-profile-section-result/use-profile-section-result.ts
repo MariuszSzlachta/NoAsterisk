@@ -1,5 +1,5 @@
-import type { DisplayNameError } from '#features/user-settings/model/validate-display-name/display-name-error';
 import type { ProfileData } from '#features/user-settings/model/types/profile-data';
+import type { DisplayNameError } from '#features/user-settings/model/validate-display-name/display-name-error';
 
 export interface UseProfileSectionResult {
   readonly profile: ProfileData | undefined;

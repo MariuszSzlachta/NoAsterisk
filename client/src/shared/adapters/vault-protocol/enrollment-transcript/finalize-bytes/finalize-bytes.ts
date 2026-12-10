@@ -7,7 +7,10 @@ export const encodeEnrollmentFinalize = (
   input: EnrollmentTranscriptSnapshot,
 ): Uint8Array<ArrayBuffer> => {
   const parsed = enrollmentTranscriptSchema.safeParse(input);
-  if (!parsed.success) throw new Error('Invalid enrollment transcript');
+  if (!parsed.success) {
+    throw new Error('Invalid enrollment transcript');
+  }
+
   const snapshot = parsed.data;
   return encodeEnrollmentBytes([
     enrollmentTranscriptFormat.finalizeDomain,

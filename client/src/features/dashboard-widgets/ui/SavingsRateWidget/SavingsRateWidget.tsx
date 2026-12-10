@@ -1,14 +1,10 @@
-import type { SavingsRateVM } from '#features/dashboard-widgets/ui/hooks/useSavingsRateWidget';
 import {
-  DASHBOARD_SUPPORTING_VALUE_RESPONSIVE_CLASS,
-  DASHBOARD_WIDGET_HEADER_RESPONSIVE_CLASS,
+  DASHBOARD_WIDGET_RESPONSIVE_CLASSES,
+  SAVINGS_RATE_RING_CONFIG,
 } from '#features/dashboard-widgets/ui/constants';
+import type { SavingsRateVM } from '#features/dashboard-widgets/ui/hooks/useSavingsRateWidget';
+import { getSavingsRateColorStyle } from '#features/dashboard-widgets/ui/SavingsRateWidget/get-savings-rate-color-style';
 import { Card, CardHeader } from '#shared/ui/Card';
-
-const RING_SIZE = 160;
-const STROKE_WIDTH = 12;
-const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 interface SavingsRateWidgetProps {
   readonly data: SavingsRateVM;
@@ -21,44 +17,46 @@ export const SavingsRateWidget = ({
   title,
   subtitle,
 }: SavingsRateWidgetProps): React.JSX.Element => (
-  <Card className={DASHBOARD_WIDGET_HEADER_RESPONSIVE_CLASS}>
+  <Card className={DASHBOARD_WIDGET_RESPONSIVE_CLASSES.header}>
     <CardHeader title={title} subtitle={subtitle} />
     <div className="flex flex-1 flex-col items-center justify-center gap-3 pb-4">
       <div className="relative">
         <svg
-          width={RING_SIZE}
-          height={RING_SIZE}
+          width={SAVINGS_RATE_RING_CONFIG.size}
+          height={SAVINGS_RATE_RING_CONFIG.size}
           className="-rotate-90"
           aria-hidden="true"
         >
           <circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RADIUS}
+            cx={SAVINGS_RATE_RING_CONFIG.size / 2}
+            cy={SAVINGS_RATE_RING_CONFIG.size / 2}
+            r={SAVINGS_RATE_RING_CONFIG.radius}
             fill="none"
             stroke="var(--border)"
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SAVINGS_RATE_RING_CONFIG.strokeWidth}
           />
           <circle
-            cx={RING_SIZE / 2}
-            cy={RING_SIZE / 2}
-            r={RADIUS}
+            cx={SAVINGS_RATE_RING_CONFIG.size / 2}
+            cy={SAVINGS_RATE_RING_CONFIG.size / 2}
+            r={SAVINGS_RATE_RING_CONFIG.radius}
             fill="none"
             stroke={data.color}
-            strokeWidth={STROKE_WIDTH}
-            strokeDasharray={CIRCUMFERENCE}
+            strokeWidth={SAVINGS_RATE_RING_CONFIG.strokeWidth}
+            strokeDasharray={SAVINGS_RATE_RING_CONFIG.circumference}
             strokeDashoffset={data.strokeOffset}
             strokeLinecap="round"
           />
         </svg>
         <span
           className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-bold tabular-nums"
-          style={{ color: data.color }}
+          style={getSavingsRateColorStyle(data.color)}
         >
           {data.rate}%
         </span>
       </div>
-      <span className={`${DASHBOARD_SUPPORTING_VALUE_RESPONSIVE_CLASS} text-muted-foreground`}>
+      <span
+        className={`${DASHBOARD_WIDGET_RESPONSIVE_CLASSES.supportingValue} text-muted-foreground`}
+      >
         {data.savedAmount} z {data.income}
       </span>
     </div>

@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 
 import { useRegisterForm } from '#features/auth/ui/hooks/useRegisterForm';
 import { Button } from '#shared/ui/Button';
-import { Input } from '#shared/ui/Input';
 import { Checkbox } from '#shared/ui/Checkbox';
+import { Input } from '#shared/ui/Input';
 
 export const RegisterForm = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -23,14 +23,25 @@ export const RegisterForm = (): React.JSX.Element => {
   } = useRegisterForm();
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      className="flex w-full max-w-sm flex-col gap-6"
+      noValidate
+    >
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-foreground">{t('auth.register.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('auth.register.subtitle')}</p>
+        <h1 className="text-2xl font-semibold text-foreground">
+          {t('auth.register.title')}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t('auth.register.subtitle')}
+        </p>
       </div>
 
       {serverError && (
-        <p className="rounded-md bg-expense-soft px-3 py-2 text-sm text-expense" role="alert">
+        <p
+          className="rounded-md bg-expense-soft px-3 py-2 text-sm text-expense"
+          role="alert"
+        >
           {t(serverError)}
         </p>
       )}
@@ -75,7 +86,9 @@ export const RegisterForm = (): React.JSX.Element => {
       </div>
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? t('auth.register.submitting') : t('auth.register.submit')}
+        {isSubmitting
+          ? t('auth.register.submitting')
+          : t('auth.register.submit')}
       </Button>
 
       <div className="flex flex-col gap-3 text-sm text-muted-foreground">
@@ -84,7 +97,9 @@ export const RegisterForm = (): React.JSX.Element => {
           checked={values.privacyAccepted}
           onChange={handlePrivacyAcceptedChange}
           aria-invalid={errors.privacyAccepted ? true : undefined}
-          aria-describedby={errors.privacyAccepted ? 'privacy-consent-error' : undefined}
+          aria-describedby={
+            errors.privacyAccepted ? 'privacy-consent-error' : undefined
+          }
           label={t('auth.register.privacyConsent')}
         />
         <Checkbox
@@ -92,11 +107,21 @@ export const RegisterForm = (): React.JSX.Element => {
           checked={values.termsAccepted}
           onChange={handleTermsAcceptedChange}
           aria-invalid={errors.termsAccepted ? true : undefined}
-          aria-describedby={errors.termsAccepted ? 'terms-consent-error' : undefined}
+          aria-describedby={
+            errors.termsAccepted ? 'terms-consent-error' : undefined
+          }
           label={t('auth.register.termsConsent')}
         />
-        {errors.privacyAccepted && <p id="privacy-consent-error" role="alert">{t(errors.privacyAccepted)}</p>}
-        {errors.termsAccepted && <p id="terms-consent-error" role="alert">{t(errors.termsAccepted)}</p>}
+        {errors.privacyAccepted && (
+          <p id="privacy-consent-error" role="alert">
+            {t(errors.privacyAccepted)}
+          </p>
+        )}
+        {errors.termsAccepted && (
+          <p id="terms-consent-error" role="alert">
+            {t(errors.termsAccepted)}
+          </p>
+        )}
       </div>
 
       <p className="text-center text-sm text-muted-foreground">
@@ -109,8 +134,13 @@ export const RegisterForm = (): React.JSX.Element => {
         </Link>
       </p>
       <p className="text-center text-xs text-muted-foreground">
-        <Link className="underline" to="/privacy">{t('legal.privacy.title')}</Link>{' · '}
-        <Link className="underline" to="/terms">{t('legal.terms.title')}</Link>
+        <Link className="underline" to="/privacy">
+          {t('legal.privacy.title')}
+        </Link>
+        {' · '}
+        <Link className="underline" to="/terms">
+          {t('legal.terms.title')}
+        </Link>
       </p>
     </form>
   );

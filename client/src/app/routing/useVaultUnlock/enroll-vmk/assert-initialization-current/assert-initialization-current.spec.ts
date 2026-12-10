@@ -4,25 +4,25 @@ import { assertEnrollmentInitializationCurrent } from '#app/routing/useVaultUnlo
 
 describe('assertEnrollmentInitializationCurrent', () => {
   it('requires both the initiating flow and native initialized session to remain current', () => {
-    expect(() =>
+    expect(() => {
       assertEnrollmentInitializationCurrent(
         () => {},
         () => true,
-      ),
-    ).not.toThrow();
-    expect(() =>
+      );
+    }).not.toThrow();
+    expect(() => {
       assertEnrollmentInitializationCurrent(
         () => {
           throw new Error('Cancelled');
         },
         () => true,
-      ),
-    ).toThrow('Cancelled');
-    expect(() =>
+      );
+    }).toThrow('Cancelled');
+    expect(() => {
       assertEnrollmentInitializationCurrent(
         () => {},
         () => false,
-      ),
-    ).toThrow('invalidated');
+      );
+    }).toThrow('invalidated');
   });
 });

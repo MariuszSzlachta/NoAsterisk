@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Calendar } from './Calendar';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
+import { Calendar } from '#shared/ui/Calendar/Calendar';
 
 describe('Calendar', () => {
   describe('single mode', () => {
@@ -22,32 +23,33 @@ describe('Calendar', () => {
 
     it('calls onSelect when a day is clicked', async () => {
       const user = userEvent.setup();
-      const handleSelect = vi.fn();
+      const handleSelect = vi.fn<(date: Date | undefined) => void>();
 
       render(<Calendar mode="single" onSelect={handleSelect} />);
 
-      const dayButtons = screen.getAllByRole('gridcell')
+      const dayButtons = screen
+        .getAllByRole('gridcell')
         .map((cell) => cell.querySelector('button'))
-        .filter(Boolean);
+        .filter((button): button is HTMLButtonElement => button !== null);
 
-      if (dayButtons[0]) {
-        await user.click(dayButtons[0]);
-        expect(handleSelect).toHaveBeenCalledTimes(1);
-      }
+      await user.click(getArrayEntry(dayButtons, 0));
+      expect(handleSelect).toHaveBeenCalledTimes(1);
     });
 
     it('applies custom className alongside budget-calendar', () => {
-      const { container } = render(<Calendar mode="single" className="my-class" />);
+      const { container } = render(
+        <Calendar mode="single" className="my-class" />,
+      );
       const root = container.querySelector('.rdp-root');
       expect(root).toHaveClass('budget-calendar');
       expect(root).toHaveClass('my-class');
     });
 
-    it('does not produce trailing space when className is undefined', () => {
+    it('does not produce trailing whitespace when className is undefined', () => {
       const { container } = render(<Calendar mode="single" />);
       const root = container.querySelector('.rdp-root');
       const classAttr = root?.getAttribute('class') ?? '';
-      expect(classAttr).not.toMatch(/\s$/);
+      expect(classAttr).toBe(classAttr.trimEnd());
     });
 
     it('renders with data-mode single', () => {
@@ -72,22 +74,26 @@ describe('Calendar', () => {
 
     it('calls onSelect when days are clicked', async () => {
       const user = userEvent.setup();
-      const handleSelect = vi.fn();
+      const handleSelect =
+        vi.fn<
+          (range: import('react-day-picker').DateRange | undefined) => void
+        >();
 
       render(<Calendar mode="range" onSelect={handleSelect} />);
 
-      const dayButtons = screen.getAllByRole('gridcell')
+      const dayButtons = screen
+        .getAllByRole('gridcell')
         .map((cell) => cell.querySelector('button'))
-        .filter(Boolean);
+        .filter((button): button is HTMLButtonElement => button !== null);
 
-      if (dayButtons[0]) {
-        await user.click(dayButtons[0]);
-        expect(handleSelect).toHaveBeenCalled();
-      }
+      await user.click(getArrayEntry(dayButtons, 0));
+      expect(handleSelect).toHaveBeenCalled();
     });
 
     it('applies custom className', () => {
-      const { container } = render(<Calendar mode="range" className="range-test" />);
+      const { container } = render(
+        <Calendar mode="range" className="range-test" />,
+      );
       const root = container.querySelector('.rdp-root');
       expect(root).toHaveClass('budget-calendar');
       expect(root).toHaveClass('range-test');

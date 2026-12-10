@@ -27,15 +27,19 @@ export const useTrustedDeviceApproval = (): TrustedDeviceApprovalHookResult => {
     useTrustedDeviceApprovalStore.getState().setPhase({ kind: 'scanning' });
   };
   const handleScanError = (_message: string): void => {
-    if (useTrustedDeviceApprovalStore.getState().phase.kind !== 'scanning')
+    if (useTrustedDeviceApprovalStore.getState().phase.kind !== 'scanning') {
       return;
+    }
+
     useTrustedDeviceApprovalStore
       .getState()
       .setError(t('settings.vault.trustedDeviceError'));
   };
   const handleScan = (text: string): void => {
-    if (useTrustedDeviceApprovalStore.getState().phase.kind !== 'scanning')
+    if (useTrustedDeviceApprovalStore.getState().phase.kind !== 'scanning') {
       return;
+    }
+
     try {
       const context = encryptedPersistence.requireVaultSyncMaterial().context;
       const request = parseSignedTrustedRequest(parseSignedTrustedQr(text));
@@ -46,8 +50,10 @@ export const useTrustedDeviceApproval = (): TrustedDeviceApprovalHookResult => {
         request.intent.keyId !== context.keyId ||
         request.intent.oldDeviceId !== context.deviceId ||
         Date.now() >= request.intent.expiresAt
-      )
+      ) {
         throw new Error('Approval unavailable');
+      }
+
       useTrustedDeviceApprovalStore
         .getState()
         .setPhase({ kind: 'confirm', request });
@@ -57,7 +63,10 @@ export const useTrustedDeviceApproval = (): TrustedDeviceApprovalHookResult => {
   };
   const handleApprove = (): void => {
     const current = useTrustedDeviceApprovalStore.getState().phase;
-    if (current.kind !== 'confirm') return;
+    if (current.kind !== 'confirm') {
+      return;
+    }
+
     const started = generation.current;
     useTrustedDeviceApprovalStore
       .getState()
@@ -77,14 +86,22 @@ export const useTrustedDeviceApproval = (): TrustedDeviceApprovalHookResult => {
         sessionGeneration,
         context,
       );
-      if (Date.now() >= current.request.intent.expiresAt)
+      if (Date.now() >= current.request.intent.expiresAt) {
         throw new Error('Approval expired');
-      if (started !== generation.current) return;
+      }
+
+      if (started !== generation.current) {
+        return;
+      }
+
       useTrustedDeviceApprovalStore
         .getState()
         .setPhase({ kind: 'response', markup });
     })().catch(() => {
-      if (started !== generation.current) return;
+      if (started !== generation.current) {
+        return;
+      }
+
       useTrustedDeviceApprovalStore
         .getState()
         .setPhase({ kind: 'confirm', request: current.request });
@@ -103,8 +120,9 @@ export const useTrustedDeviceApproval = (): TrustedDeviceApprovalHookResult => {
       if (
         !encryptedPersistence.isUnlocked() ||
         encryptedPersistence.getGeneration() !== sessionGeneration
-      )
+      ) {
         invalidate();
+      }
     });
     return () => {
       unsubscribe();

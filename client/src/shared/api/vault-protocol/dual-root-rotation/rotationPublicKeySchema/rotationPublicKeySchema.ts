@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
+import { rotationRecoveryPublicKeyPattern } from '#shared/adapters/vault-protocol/rotation-transcript';
 import { rotationTranscriptFormat } from '#shared/adapters/vault-protocol/rotation-transcript/constants';
-import { rotationRecoveryPublicKeyPattern } from '#shared/adapters/vault-protocol/rotation-transcript/patterns/recovery-public-key.pattern';
 
 export const rotationPublicKeySchema = z
   .string()

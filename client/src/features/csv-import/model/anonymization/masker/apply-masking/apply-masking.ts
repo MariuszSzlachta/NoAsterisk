@@ -1,6 +1,6 @@
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 import { maskSpan } from '#features/csv-import/model/anonymization/masker/mask-span';
 import { validateSpanInvariants } from '#features/csv-import/model/anonymization/masker/validate-spans';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 
 export const applyMasking = (
   text: string,

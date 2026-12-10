@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useImportWizardStore } from './useImportWizardStore';
+import type {
+  ColumnMapping,
+  ParsedCsvData,
+  TransactionRow,
+  WizardStep,
+} from '#features/csv-import/model/types';
+import type { PendingBatchEdit } from '#features/csv-import/store/useImportWizardStore/pending-batch-edit';
+import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore/useImportWizardStore';
 
 // ─── Tests ───────────────────────────────────────────────────────
 
@@ -52,9 +59,13 @@ describe('useImportWizardStore', () => {
 
   describe('column mapping', () => {
     it('setDetectedMapping sets both detectedMapping and columnMapping', () => {
-      const mapping = { date: 'date', title: 'title', amount: 'amount' };
+      const mapping: ColumnMapping = {
+        date: 'date',
+        title: 'title',
+        amount: 'amount',
+      };
 
-      useImportWizardStore.getState().setDetectedMapping(mapping satisfies never);
+      useImportWizardStore.getState().setDetectedMapping(mapping);
 
       const state = useImportWizardStore.getState();
       expect(state.detectedMapping).toEqual(mapping);
@@ -62,9 +73,7 @@ describe('useImportWizardStore', () => {
     });
 
     it('updateColumnMapping adds a field mapping', () => {
-      useImportWizardStore
-        .getState()
-        .updateColumnMapping('col1', 'date' satisfies never);
+      useImportWizardStore.getState().updateColumnMapping('col1', 'date');
 
       expect(useImportWizardStore.getState().columnMapping).toEqual({
         col1: 'date',
@@ -73,7 +82,7 @@ describe('useImportWizardStore', () => {
 
     it('updateColumnMapping removes a field when undefined', () => {
       useImportWizardStore.setState({
-        columnMapping: { col1: 'date' } satisfies never,
+        columnMapping: { col1: 'date' },
       });
 
       useImportWizardStore.getState().updateColumnMapping('col1', undefined);
@@ -183,14 +192,20 @@ describe('useImportWizardStore', () => {
 
       useImportWizardStore.getState().updateRow('non-existing', { title: 'X' });
 
-      expect(useImportWizardStore.getState().rows).toHaveLength(1);
-      expect(useImportWizardStore.getState().rows[0].title).toBe('A');
+      const rows = useImportWizardStore.getState().rows;
+      expect(rows).toHaveLength(1);
+      const row = rows[0];
+      if (row === undefined) {
+        throw new Error('Expected the original row to remain');
+      }
+
+      expect(row.title).toBe('A');
     });
   });
 
   describe('batch edit', () => {
     it('openBatchEditPanel sets panel state', () => {
-      const pendingEdit = {
+      const pendingEdit: PendingBatchEdit = {
         editedRowId: 'r1',
         field: 'category',
         originalValue: 'Old',
@@ -301,45 +316,57 @@ describe('useImportWizardStore', () => {
 
       useImportWizardStore.getState().applyBatchEdit();
 
-      expect(useImportWizardStore.getState().rows[0].title).toBe('A');
+      const row = useImportWizardStore.getState().rows[0];
+      if (row === undefined) {
+        throw new Error('Expected the row to remain after applying the edit');
+      }
+
+      expect(row.title).toBe('A');
     });
   });
 
   describe('reset', () => {
     it('resets all state to initial values', () => {
-      useImportWizardStore.setState({
-        step: 3,
-        file: new File([''], 'test.csv'),
-        parsedData: {
-          headers: ['a'],
-          rows: [{ a: '1' }],
-          separator: ',',
-          encoding: 'utf-8',
+      const step: WizardStep = 3;
+      const parsedData: ParsedCsvData = {
+        headers: ['a'],
+        rows: [{ a: '1' }],
+        fileName: 'test.csv',
+        separator: ',',
+        encoding: 'utf-8',
+        rowCount: 1,
+      };
+      const rows: readonly TransactionRow[] = [
+        {
+          id: 'r1',
+          date: '',
+          title: '',
+          amount: 0,
+          currency: '',
+          status: 'ok',
         },
-        rows: [
-          {
-            id: 'r1',
-            date: '',
-            title: '',
-            amount: 0,
-            currency: '',
-            status: 'ok',
-          },
-        ],
-        columnMapping: { a: 'date' },
+      ];
+      const columnMapping: ColumnMapping = { a: 'date' };
+      const pendingEdit: PendingBatchEdit = {
+        editedRowId: 'r1',
+        field: 'title',
+        originalValue: '',
+        newValue: 'X',
+        similarRowIds: [],
+      };
+      useImportWizardStore.setState({
+        step,
+        file: new File([''], 'test.csv'),
+        parsedData,
+        rows,
+        columnMapping,
         isSubmitting: true,
         selectedRowIds: ['r1'],
         batchEditPanel: {
           isOpen: true,
-          pendingEdit: {
-            editedRowId: 'r1',
-            field: 'title',
-            originalValue: '',
-            newValue: 'X',
-            similarRowIds: [],
-          },
+          pendingEdit,
         },
-      } satisfies never);
+      });
 
       useImportWizardStore.getState().reset();
 

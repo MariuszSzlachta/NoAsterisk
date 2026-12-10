@@ -1,10 +1,9 @@
-import { hashTransaction } from '#features/csv-import/model/transformation/duplicate-detector/hash-transaction';
-import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
-
 import { FIRST_OCCURRENCE_COUNT } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch/constants/first-occurrence-count';
 import { NEAR_DUPLICATE_THRESHOLD } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch/constants/near-duplicate-threshold';
 import { STATUS_REASON_NEAR_DUPLICATE } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch/constants/status-reason-near-duplicate';
 import { STATUS_REASON_TRUE_DUPLICATE } from '#features/csv-import/model/transformation/duplicate-detector/detect-duplicates-in-batch/constants/status-reason-true-duplicate';
+import { hashTransaction } from '#features/csv-import/model/transformation/duplicate-detector/hash-transaction';
+import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 
 /**
  * Second occurrence = warning (same amount + same store + same day happens in real life).
@@ -13,7 +12,7 @@ import { STATUS_REASON_TRUE_DUPLICATE } from '#features/csv-import/model/transfo
  */
 export const detectDuplicatesInBatch = (
   rows: readonly TransactionRow[],
-): TransactionRow[] => {
+): readonly TransactionRow[] => {
   const seen = new Map<string, number>();
 
   return rows.map((row) => {

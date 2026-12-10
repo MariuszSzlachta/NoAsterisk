@@ -3,8 +3,10 @@ import { recoveryBackupFormat } from '#shared/adapters/vault-protocol/recovery-b
 export const computeRecoveryBackupChecksum = async (
   payload: Uint8Array,
 ): Promise<Uint8Array<ArrayBuffer>> => {
-  if (payload.length !== recoveryBackupFormat.payloadBytes)
+  if (payload.length !== recoveryBackupFormat.payloadBytes) {
     throw new Error('Invalid recovery backup');
+  }
+
   const domain = new TextEncoder().encode(recoveryBackupFormat.checksumDomain);
   const message = new Uint8Array(domain.length + payload.length);
   message.set(domain);

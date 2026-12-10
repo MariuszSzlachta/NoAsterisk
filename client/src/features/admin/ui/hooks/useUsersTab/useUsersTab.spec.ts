@@ -1,36 +1,74 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { UseUsersTabResult } from './useUsersTab';
-import { useUsersTab } from './useUsersTab';
+import type { AdminUserViewModel } from '#features/admin/model/types/admin-user-view-model';
+import type { UseUsersTabResult } from '#features/admin/ui/hooks/useUsersTab/use-users-tab-result';
+import { useUsersTab } from '#features/admin/ui/hooks/useUsersTab/useUsersTab';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
-const mockUsers = [
-  { id: '1', email: 'admin@test.pl', role: 'Superuser', createdAt: '2024-01-01', hasVault: true },
-  { id: '2', email: 'user@test.pl', role: 'Member', createdAt: '2026-08-01', hasVault: false },
-  { id: '3', email: 'blocked@test.pl', role: 'Blocked', createdAt: '2026-08-03', hasVault: true },
+const mockUsers: readonly AdminUserViewModel[] = [
+  {
+    id: '1',
+    email: 'admin@test.pl',
+    role: 'Superuser',
+    createdAt: '2024-01-01',
+    hasVault: true,
+  },
+  {
+    id: '2',
+    email: 'user@test.pl',
+    role: 'Member',
+    createdAt: '2026-08-01',
+    hasVault: false,
+  },
+  {
+    id: '3',
+    email: 'blocked@test.pl',
+    role: 'Blocked',
+    createdAt: '2026-08-03',
+    hasVault: true,
+  },
 ];
 
-const mockToggleBlock = vi.fn();
-const mockDeleteUser = vi.fn().mockResolvedValue({ id: '2', deleted: true });
+const mockToggleBlock = vi.fn<() => void>();
+const mockDeleteUser = vi
+  .fn<() => Promise<{ readonly id: string; readonly deleted: boolean }>>()
+  .mockResolvedValue({ id: '2', deleted: true });
 
 vi.mock('#features/admin/api/useAdminUsersQuery', () => ({
-  useAdminUsersQuery: () => ({ status: 'loaded', data: { users: mockUsers, total: 3 } }),
+  useAdminUsersQuery: () => ({
+    status: 'loaded',
+    data: { users: mockUsers, total: 3 },
+  }),
 }));
 
 vi.mock('#features/admin/api/useBlockUserMutation', () => ({
-  useBlockUserMutation: () => ({ toggleBlock: mockToggleBlock, isLoading: false, error: undefined }),
+  useBlockUserMutation: () => ({
+    toggleBlock: mockToggleBlock,
+    isLoading: false,
+    error: undefined,
+  }),
 }));
 
 vi.mock('#features/admin/api/useDeleteUserMutation', () => ({
-  useDeleteUserMutation: () => ({ deleteUser: mockDeleteUser, isLoading: false, error: undefined }),
+  useDeleteUserMutation: () => ({
+    deleteUser: mockDeleteUser,
+    isLoading: false,
+    error: undefined,
+  }),
 }));
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-const getLoaded = (result: UseUsersTabResult) => {
-  if (result.status !== 'loaded') throw new Error(`Expected loaded, got ${result.status}`);
+const getLoaded = (
+  result: UseUsersTabResult,
+): Extract<UseUsersTabResult, { readonly status: 'loaded' }> => {
+  if (result.status !== 'loaded') {
+    throw new Error(`Expected loaded, got ${result.status}`);
+  }
+
   return result;
 };
 
@@ -54,12 +92,14 @@ describe('useUsersTab', () => {
     const { result } = renderHook(() => useUsersTab());
 
     act(() => {
-      getLoaded(result.current).handleSearchChange({ target: { value: 'admin' } } satisfies React.ChangeEvent<HTMLInputElement>);
+      getLoaded(result.current).handleSearchChange({
+        target: { value: 'admin' },
+      });
     });
 
     const data = getLoaded(result.current);
     expect(data.users).toHaveLength(1);
-    expect(data.users[0].email).toBe('admin@test.pl');
+    expect(getArrayEntry(data.users, 0).email).toBe('admin@test.pl');
   });
 
   it('resets page to 1 on search', () => {
@@ -70,7 +110,9 @@ describe('useUsersTab', () => {
     });
 
     act(() => {
-      getLoaded(result.current).handleSearchChange({ target: { value: 'test' } } satisfies React.ChangeEvent<HTMLInputElement>);
+      getLoaded(result.current).handleSearchChange({
+        target: { value: 'test' },
+      });
     });
 
     expect(getLoaded(result.current).currentPage).toBe(1);
@@ -80,7 +122,9 @@ describe('useUsersTab', () => {
     const { result } = renderHook(() => useUsersTab());
 
     act(() => {
-      getLoaded(result.current).handleDeleteRequest(mockUsers[1]);
+      getLoaded(result.current).handleDeleteRequest(
+        getArrayEntry(mockUsers, 1),
+      );
     });
 
     expect(getLoaded(result.current).deleteTarget).toEqual(mockUsers[1]);
@@ -90,7 +134,9 @@ describe('useUsersTab', () => {
     const { result } = renderHook(() => useUsersTab());
 
     act(() => {
-      getLoaded(result.current).handleDeleteRequest(mockUsers[1]);
+      getLoaded(result.current).handleDeleteRequest(
+        getArrayEntry(mockUsers, 1),
+      );
     });
     act(() => {
       getLoaded(result.current).handleDeleteCancel();
@@ -103,11 +149,14 @@ describe('useUsersTab', () => {
     const { result } = renderHook(() => useUsersTab());
 
     act(() => {
-      getLoaded(result.current).handleDeleteRequest(mockUsers[1]);
+      getLoaded(result.current).handleDeleteRequest(
+        getArrayEntry(mockUsers, 1),
+      );
     });
 
     await act(async () => {
       getLoaded(result.current).handleDeleteConfirm();
+      await Promise.resolve();
     });
 
     expect(mockDeleteUser).toHaveBeenCalledWith('2');

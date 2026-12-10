@@ -1,3 +1,6 @@
+import type { CategoryInfo } from '#model/category/types';
+import type { StoredTransaction } from '#model/transaction/types';
+
 import type { ReactNode } from '#shared/types/react-node';
 
 // --- DTO types (API response shapes) ---
@@ -17,6 +20,21 @@ export interface BudgetDto {
   readonly label: string;
   readonly spent: number;
   readonly limit: number;
+  readonly color: string;
+}
+
+export interface BudgetProgressSources {
+  readonly budgets: ReadonlyArray<DashboardBudgetRecord>;
+  readonly categories: ReadonlyArray<CategoryInfo>;
+  readonly transactions: ReadonlyArray<StoredTransaction>;
+}
+
+export interface DashboardBudgetRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly budgetType: 'standard' | 'savings';
+  readonly isArchived: boolean;
+  readonly limitAmount: number;
   readonly color: string;
 }
 
@@ -41,6 +59,13 @@ export interface KpiItemVM {
   readonly tooltip?: string;
   readonly iconHref?: string;
   readonly iconTooltip?: string;
+}
+
+export interface KpiMapConfig {
+  readonly icon: ReactNode;
+  readonly iconHref?: string;
+  readonly iconTooltip?: string;
+  readonly invertColor?: boolean;
 }
 
 export interface RecentTransactionVM {

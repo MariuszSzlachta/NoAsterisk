@@ -1,18 +1,14 @@
-import { useBudgetsStore } from '#features/budgets/store';
-import type { BudgetDto } from '#features/dashboard-widgets/model/types';
-import { useTransactionsStore } from '#model/transaction';
+import type {
+  BudgetDto,
+  BudgetProgressSources,
+} from '#features/dashboard-widgets/model/types';
 import type { QueryState } from '#shared/api';
 
-export type { BudgetDto };
-
-// ARCH-EXCEPTION: cross-feature import — read-only access to useBudgetsStore + useTransactionsStore
-// public APIs. Planned resolution: migrate to TanStack Query when backend provides aggregation endpoints.
-
-export const useBudgetQuery = (): QueryState<BudgetDto[]> => {
-  const budgets = useBudgetsStore((s) => s.budgets);
-  const transactions = useTransactionsStore((s) => s.transactions);
-
-  const data: BudgetDto[] = budgets
+export const useBudgetQuery = (
+  sources: BudgetProgressSources,
+): QueryState<readonly BudgetDto[]> => {
+  const { budgets, transactions } = sources;
+  const data: readonly BudgetDto[] = budgets
     .filter((b) => !b.isArchived && b.budgetType === 'standard')
     .map((budget) => {
       const assigned = transactions.filter((tx) => tx.budgetId === budget.id);

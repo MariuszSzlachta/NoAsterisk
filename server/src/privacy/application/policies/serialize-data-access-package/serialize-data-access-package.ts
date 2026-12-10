@@ -14,6 +14,7 @@ export const serializeDataAccessPackage = (
   if (!canDiscloseDataAccessPackage(assessments, command)) {
     throw new PrivacyWorkflowError('Conflict');
   }
+
   return JSON.stringify(
     {
       title: 'NoAsterisk response to your request for access to personal data',

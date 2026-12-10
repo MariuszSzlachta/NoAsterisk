@@ -12,6 +12,7 @@ import { encodeRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-b
 import { signRotationTranscript } from '#shared/adapters/vault-protocol/rotation-transcript/sign';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { vaultProtocolConstants } from '#shared/adapters/vault-protocol/vault-protocol-constants';
+import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 import { vaultPasskeyCeremony } from '#shared/adapters/webauthn/vault-passkey-ceremony';
 import {
   finalizeDualRootRotation,
@@ -20,7 +21,6 @@ import {
 import { issueServerShare } from '#shared/api/vault-protocol/issue-server-share';
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
 import { bytesToHex } from '#shared/lib/bytes-to-hex';
-import { VaultRotationCancelledError } from '#shared/adapters/vault-protocol/vault-rotation-cancelled-error';
 
 export const rotateWithRecoveryAuthority = async ({
   recoveryBackup,
@@ -29,20 +29,21 @@ export const rotateWithRecoveryAuthority = async ({
   const material = encryptedPersistence.requireVaultSyncMaterial();
   const generation = encryptedPersistence.getGeneration();
   const bootstrap = await vaultBootstrap.get();
-  const assertCurrent = (): void =>
+  const assertCurrent = (): void => {
     assertVaultSessionCurrent(
       encryptedPersistence,
       generation,
       material.context,
     );
+  };
   assertCurrent();
   if (
     bootstrap.status !== 'available' ||
-    bootstrap.vaultId === undefined ||
-    bootstrap.keyId === undefined ||
     bootstrap.recoveryPublicKey === undefined
-  )
+  ) {
     throw new Error('Dual-root vault rotation is unavailable');
+  }
+
   const context = {
     ...material.context,
     vaultId: bootstrap.vaultId,
@@ -50,7 +51,7 @@ export const rotateWithRecoveryAuthority = async ({
   };
   const pending = await encryptedPersistence.getPendingVaultRotation();
   assertCurrent();
-  if (pending !== undefined)
+  if (pending !== undefined) {
     return resumeDualRootRotation({
       material,
       generation,
@@ -58,12 +59,16 @@ export const rotateWithRecoveryAuthority = async ({
       pending,
       recoveryBackup,
     });
+  }
+
   if (
     bootstrap.vaultId !== material.context.vaultId ||
     bootstrap.keyId !== material.context.keyId ||
     bootstrap.deviceId !== material.context.deviceId
-  )
+  ) {
     throw new Error('Dual-root rotation context mismatch');
+  }
+
   const current = await decodeRecoveryBackup(recoveryBackup);
   let nextVmk: Uint8Array | undefined;
   let nextRecoverySeed: Uint8Array | undefined;
@@ -80,8 +85,10 @@ export const rotateWithRecoveryAuthority = async ({
       recoverySeed: generatedRecoverySeed,
     });
     assertCurrent();
-    if (!(await confirmRecoveryBackup(nextRecoveryBackup)))
+    if (!(await confirmRecoveryBackup(nextRecoveryBackup))) {
       throw new VaultRotationCancelledError();
+    }
+
     assertCurrent();
     assertVaultSessionCurrent(
       encryptedPersistence,
@@ -94,25 +101,56 @@ export const rotateWithRecoveryAuthority = async ({
     const nextKeys = await vaultProtocol.deriveKeys(generatedVmk, nextContext);
     assertCurrent();
     const usePasskey = bootstrap.securityProfile === 'high-security';
-    let localShare: CryptoKey | undefined;
-    let passkeyEnvelope: string | undefined;
-    let envelopePurpose: 'device-wrap' | 'passkey-wrap' = 'device-wrap';
-    let envelope: string;
-    if (usePasskey) {
-      const passkey = await vaultPasskeyCeremony.run(context);
+    const envelopePurpose = usePasskey ? 'passkey-wrap' : 'device-wrap';
+    const localShare = usePasskey
+      ? undefined
+      : await encryptedPersistence.readVaultLocalShare(context);
+    if (!usePasskey) {
       assertCurrent();
-      const wrappingKey = await vaultProtocol.derivePrfKey(
-        passkey.prfKey,
-        serverShare,
-        {
-          ...nextContext,
-          deviceId: context.deviceId,
-          credentialId: passkey.credentialId,
-        },
-      );
-      assertCurrent();
-      envelope = JSON.stringify(
-        await vaultProtocol.wrapVmk(
+    }
+
+    // Preserve an existing optional passkey path or abort before journaling.
+    const passkeyEnvelope =
+      !usePasskey && bootstrap.passkeyEnvelope !== undefined
+        ? await (async (): Promise<string> => {
+            const passkey = await vaultPasskeyCeremony.run(context);
+            assertCurrent();
+            const passkeyContext = {
+              ...nextContext,
+              deviceId: context.deviceId,
+              credentialId: passkey.credentialId,
+            };
+            const passkeyWrappingKey = await vaultProtocol.derivePrfKey(
+              passkey.prfKey,
+              serverShare,
+              passkeyContext,
+            );
+            assertCurrent();
+            const envelope = await vaultProtocol.wrapVmk(
+              generatedVmk,
+              passkeyWrappingKey,
+              passkeyContext,
+              vaultProtocolConstants.passkeyWrapPurpose,
+            );
+            assertCurrent();
+            return JSON.stringify(envelope);
+          })()
+        : undefined;
+    const envelope = await (async (): Promise<string> => {
+      if (usePasskey) {
+        const passkey = await vaultPasskeyCeremony.run(context);
+        assertCurrent();
+        const wrappingKey = await vaultProtocol.derivePrfKey(
+          passkey.prfKey,
+          serverShare,
+          {
+            ...nextContext,
+            deviceId: context.deviceId,
+            credentialId: passkey.credentialId,
+          },
+        );
+        assertCurrent();
+        const passkeyEnvelope = await vaultProtocol.wrapVmk(
           generatedVmk,
           wrappingKey,
           {
@@ -121,57 +159,31 @@ export const rotateWithRecoveryAuthority = async ({
             credentialId: passkey.credentialId,
           },
           vaultProtocolConstants.passkeyWrapPurpose,
-        ),
-      );
-      assertCurrent();
-      envelopePurpose = 'passkey-wrap';
-    } else {
-      localShare = await encryptedPersistence.readVaultLocalShare(context);
-      assertCurrent();
-      if (bootstrap.passkeyEnvelope !== undefined) {
-        // Dual-root rotation replaces every envelope server-side. Preserve an
-        // existing optional passkey path or abort before journaling the new root.
-        const passkey = await vaultPasskeyCeremony.run(context);
-        assertCurrent();
-        const passkeyContext = {
-          ...nextContext,
-          deviceId: context.deviceId,
-          credentialId: passkey.credentialId,
-        };
-        const passkeyWrappingKey = await vaultProtocol.derivePrfKey(
-          passkey.prfKey,
-          serverShare,
-          passkeyContext,
         );
         assertCurrent();
-        passkeyEnvelope = JSON.stringify(
-          await vaultProtocol.wrapVmk(
-            generatedVmk,
-            passkeyWrappingKey,
-            passkeyContext,
-            vaultProtocolConstants.passkeyWrapPurpose,
-          ),
-        );
-        assertCurrent();
+        return JSON.stringify(passkeyEnvelope);
       }
-      if (localShare === undefined)
+
+      if (localShare === undefined) {
         throw new Error('LocalShare is unavailable');
+      }
+
       const wrappingKey = await vaultProtocol.deriveDeviceKey(
         localShare,
         serverShare,
         nextContext,
       );
       assertCurrent();
-      envelope = JSON.stringify(
-        await vaultProtocol.wrapVmk(
-          generatedVmk,
-          wrappingKey,
-          { ...nextContext, deviceId: context.deviceId },
-          vaultProtocolConstants.deviceWrapPurpose,
-        ),
+      const deviceEnvelope = await vaultProtocol.wrapVmk(
+        generatedVmk,
+        wrappingKey,
+        { ...nextContext, deviceId: context.deviceId },
+        vaultProtocolConstants.deviceWrapPurpose,
       );
       assertCurrent();
-    }
+      return JSON.stringify(deviceEnvelope);
+    })();
+
     const signingPublicKey = JSON.stringify(
       await deviceSigningKey.exportPublicJwk(material.verifyKey),
     );

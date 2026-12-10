@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { enrollmentChallengePattern } from '#shared/adapters/vault-protocol/enrollment-transcript/challenge.pattern';
+import { enrollmentChallengePattern } from '#shared/adapters/vault-protocol/enrollment-transcript/challenge';
 import { enrollmentTranscriptFormat } from '#shared/adapters/vault-protocol/enrollment-transcript/constants';
-import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex.pattern';
+import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex';
 
 export const recoveryRegistrationSchema = z.strictObject({
   accountId: z

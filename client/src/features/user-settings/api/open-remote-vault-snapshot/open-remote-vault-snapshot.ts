@@ -7,6 +7,7 @@ import type { encryptedPersistence } from '#shared/adapters/persistence';
 import { assertSnapshotBinding } from '#shared/adapters/vault-protocol/assert-snapshot-binding';
 import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing-key';
 import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
+import { parseJsonValue } from '#shared/lib/parse-json-value';
 
 export const openRemoteVaultSnapshot = async (
   snapshot: RemoteVaultSnapshot,
@@ -18,7 +19,7 @@ export const openRemoteVaultSnapshot = async (
   const envelope = mapRemoteSnapshotToEnvelope(snapshot);
   await assertSnapshotBinding(envelope, snapshot);
   assertCurrent();
-  const signingPublicKey: unknown = JSON.parse(snapshot.signingPublicKey);
+  const signingPublicKey = parseJsonValue(snapshot.signingPublicKey);
   const senderKey = await deviceSigningKey.importPublicJwk(signingPublicKey);
   assertCurrent();
   const plaintext = await opaqueSyncSnapshot.openEnvelope(

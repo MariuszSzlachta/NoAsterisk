@@ -8,16 +8,27 @@ export const hasCardPrefix = (digits: string): boolean => {
   if (first === CARD_BRAND_PREFIXES.visa) {
     return true;
   }
+
   if (
-    (firstTwo >= CARD_BRAND_PREFIXES.mastercardRangeStart && firstTwo <= CARD_BRAND_PREFIXES.mastercardRangeEnd) ||
-    (firstFour >= CARD_BRAND_PREFIXES.mastercard2RangeStart && firstFour <= CARD_BRAND_PREFIXES.mastercard2RangeEnd)
+    (firstTwo >= CARD_BRAND_PREFIXES.mastercardRangeStart &&
+      firstTwo <= CARD_BRAND_PREFIXES.mastercardRangeEnd) ||
+    (firstFour >= CARD_BRAND_PREFIXES.mastercard2RangeStart &&
+      firstFour <= CARD_BRAND_PREFIXES.mastercard2RangeEnd)
   ) {
     return true;
   }
-  if (first === CARD_BRAND_PREFIXES.maestro || firstTwo === CARD_BRAND_PREFIXES.maestro50) {
+
+  if (
+    first === CARD_BRAND_PREFIXES.maestro ||
+    firstTwo === CARD_BRAND_PREFIXES.maestro50
+  ) {
     return true;
   }
-  if (firstTwo === CARD_BRAND_PREFIXES.amex34 || firstTwo === CARD_BRAND_PREFIXES.amex37) {
+
+  if (
+    firstTwo === CARD_BRAND_PREFIXES.amex34 ||
+    firstTwo === CARD_BRAND_PREFIXES.amex37
+  ) {
     return true;
   }
 

@@ -1,1 +1,2 @@
-export { getMetricColors, getSeriesColors } from './getSeriesColors';
+export { getMetricColors } from './getMetricColors';
+export { getSeriesColors } from './getSeriesColors';

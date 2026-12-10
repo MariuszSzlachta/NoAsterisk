@@ -1,5 +1,4 @@
 import { LEADING_HASH_PATTERN } from '#features/csv-import/model/parsing/shared/patterns/leading-hash.pattern';
-
 import { OVERFLOW_COLUMN_KEYWORDS } from '#features/csv-import/model/parsing/strategies/helpers/detect-overflow-column-index/constants/overflow-column-keywords';
 
 export const detectOverflowColumnIndex = (

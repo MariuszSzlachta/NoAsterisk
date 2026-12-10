@@ -1,12 +1,25 @@
-import { MIN_PRIORITY } from '#features/admin-rules/model/min-priority';
-import type { RuleRecord } from '#features/admin-rules/model/rule-record';
-import { isMatcherType } from '#features/admin-rules/model/is-matcher-type';
+import { isMatcherType } from '#model/rules/is-matcher-type';
+import { MIN_PRIORITY } from '#model/rules/min-priority';
 
-export const isValidRulePayload = (
-  rule: Omit<RuleRecord, 'id' | 'createdAt'>,
-): boolean =>
-  rule.keyword.trim().length > 0 &&
-  rule.categoryId.trim().length > 0 &&
-  isMatcherType(rule.matcherType) &&
-  Number.isFinite(rule.priority) &&
-  rule.priority >= MIN_PRIORITY;
+import { isJsonObject } from '#shared/lib/is-json-object';
+import type { JsonValue } from '#shared/types/json-value';
+
+export const isValidRulePayload = (value: JsonValue | undefined): boolean => {
+  if (
+    !isJsonObject(value) ||
+    typeof value.keyword !== 'string' ||
+    typeof value.categoryId !== 'string' ||
+    typeof value.priority !== 'number' ||
+    typeof value.matcherType !== 'string' ||
+    !isMatcherType(value.matcherType)
+  ) {
+    return false;
+  }
+
+  return (
+    value.keyword.trim().length > 0 &&
+    value.categoryId.trim().length > 0 &&
+    Number.isFinite(value.priority) &&
+    value.priority >= MIN_PRIORITY
+  );
+};

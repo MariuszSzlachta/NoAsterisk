@@ -5,13 +5,20 @@
  */
 export { DomainError } from '#domain/shared/domain-error';
 export { generateId } from '#domain/shared/identifier';
-export { Transaction, TransactionType } from '#domain/transaction/transaction.entity';
+export {
+  Transaction,
+  TransactionType,
+} from '#domain/transaction/transaction.entity';
 export { Money } from '#domain/transaction/money.vo';
 export { isTransactionType } from '#domain/transaction/transaction-type.guard';
 export { computeContentHashInput } from '#domain/transaction/content-hash';
 export { CategorizationRule } from '#domain/categorization-rule/categorization-rule.entity';
 export { MatcherType } from '#domain/categorization-rule/matcher-type.enum';
-export { ContainsMatcher, ExactMatcher, MATCHERS } from '#domain/categorization-rule/matchers';
+export {
+  ContainsMatcher,
+  ExactMatcher,
+  MATCHERS,
+} from '#domain/categorization-rule/matchers';
 export type { CategorizationMatcher } from '#domain/categorization-rule/matchers';
 export { Category } from '#domain/category/category.entity';
 export { Account } from '#domain/account/account.entity';

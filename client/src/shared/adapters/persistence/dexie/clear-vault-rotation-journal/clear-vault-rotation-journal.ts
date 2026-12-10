@@ -1,4 +1,5 @@
 import type { VaultV2Database } from '#shared/adapters/persistence/dexie/vault-v2-database/vault-v2-database';
+import { omitProperty } from '#shared/lib/omit-property';
 
 export const clearVaultRotationJournal = async (
   database: VaultV2Database,
@@ -10,9 +11,11 @@ export const clearVaultRotationJournal = async (
     assertCurrent();
     const metadata = await database.metadata.get('vault');
     assertCurrent();
-    if (metadata?.pendingRotation?.idempotencyKey !== idempotencyKey) return;
-    const { pendingRotation: _pendingRotation, ...withoutPendingRotation } =
-      metadata;
+    if (metadata?.pendingRotation?.idempotencyKey !== idempotencyKey) {
+      return;
+    }
+
+    const withoutPendingRotation = omitProperty(metadata, 'pendingRotation');
     await database.metadata.put(withoutPendingRotation);
     assertCurrent();
   });

@@ -54,24 +54,26 @@ export const useInviteCodesTab = (): UseInviteCodesTabResult => {
     });
   };
 
-  const handleExpiryChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
+  const handleExpiryChange = (event: {
+    readonly target: { readonly value: string };
+  }): void => {
     setExpiryDate(event.target.value);
   };
 
   const handleCopy = (): void => {
-    if (!generatedCode) return;
+    if (!generatedCode) {
+      return;
+    }
 
-    if (navigator.clipboard === undefined) {
+    if (typeof navigator.clipboard.writeText !== 'function') {
       setCopyError(t('admin.codes.copyUnavailable'));
       return;
     }
 
     setCopyError(undefined);
-    void navigator.clipboard
-      .writeText(generatedCode)
-      .catch(() => setCopyError(t('admin.codes.copyUnavailable')));
+    void navigator.clipboard.writeText(generatedCode).catch(() => {
+      setCopyError(t('admin.codes.copyUnavailable'));
+    });
   };
 
   const handleDelete = (codeId: string): void => {

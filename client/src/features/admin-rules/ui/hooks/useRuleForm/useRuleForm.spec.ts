@@ -1,15 +1,24 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useRuleForm } from './useRuleForm';
+import type { RuleRecord } from '#features/admin-rules/model/types';
+import { useRulesStore } from '#features/admin-rules/store/useRulesStore';
+import { useRuleForm } from '#features/admin-rules/ui/hooks/useRuleForm/useRuleForm';
+
+type RulesState = Pick<
+  ReturnType<typeof useRulesStore.getState>,
+  'addRule' | 'updateRule'
+>;
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
-const mockAddRule = vi.fn();
-const mockUpdateRule = vi.fn();
+const mockAddRule = vi.fn<RulesState['addRule']>();
+const mockUpdateRule = vi.fn<RulesState['updateRule']>();
 
 vi.mock('#features/admin-rules/store/useRulesStore', () => ({
-  useRulesStore: (selector: (state: Record<string, unknown>) => unknown) =>
+  useRulesStore: <TSelected>(
+    selector: (state: RulesState) => TSelected,
+  ): TSelected =>
     selector({ addRule: mockAddRule, updateRule: mockUpdateRule }),
 }));
 
@@ -22,12 +31,12 @@ const EXISTING_RULE = {
   categoryId: 'cat-groceries',
   priority: 5,
   createdAt: '2026-01-01T00:00:00.000Z',
-};
+} satisfies RuleRecord;
 
 // ─── Tests ───────────────────────────────────────────────────────
 
 describe('useRuleForm', () => {
-  const mockOnClose = vi.fn();
+  const mockOnClose = vi.fn<() => void>();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,7 +56,9 @@ describe('useRuleForm', () => {
     });
 
     it('initializes with rule values when editing', () => {
-      const { result } = renderHook(() => useRuleForm(EXISTING_RULE, mockOnClose));
+      const { result } = renderHook(() =>
+        useRuleForm(EXISTING_RULE, mockOnClose),
+      );
 
       expect(result.current.formValues).toEqual({
         keyword: 'BIEDRONKA',
@@ -158,7 +169,9 @@ describe('useRuleForm', () => {
     });
 
     it('calls updateRule for existing rule and closes', () => {
-      const { result } = renderHook(() => useRuleForm(EXISTING_RULE, mockOnClose));
+      const { result } = renderHook(() =>
+        useRuleForm(EXISTING_RULE, mockOnClose),
+      );
 
       act(() => {
         result.current.handleFieldChange('keyword', 'UPDATED');

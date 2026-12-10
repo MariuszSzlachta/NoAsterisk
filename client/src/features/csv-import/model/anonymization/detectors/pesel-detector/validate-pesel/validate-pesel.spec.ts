@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validatePesel } from './validate-pesel';
+import { validatePesel } from '#features/csv-import/model/anonymization/detectors/pesel-detector/validate-pesel/validate-pesel';
 
 describe('validatePesel', () => {
   it('returns true for valid PESEL 44051401458', () => {

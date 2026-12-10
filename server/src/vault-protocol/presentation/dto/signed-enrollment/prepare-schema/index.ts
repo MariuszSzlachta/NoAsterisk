@@ -1,1 +1,1 @@
-export { prepareSignedEnrollmentSchema } from './prepare.schema';
+export { prepareSignedEnrollmentSchema } from './prepare-schema';

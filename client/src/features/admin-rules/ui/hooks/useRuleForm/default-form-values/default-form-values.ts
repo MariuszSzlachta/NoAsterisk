@@ -1,4 +1,4 @@
-import type { MatcherType } from '#features/admin-rules/model/matcher-type';
+import type { MatcherType } from '#model/rules/matcher-type';
 
 interface FormValues {
   readonly keyword: string;

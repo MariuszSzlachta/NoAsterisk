@@ -1,3 +1,6 @@
+import { vaultOperationQueue } from '#model/vault/lib/vault-operation-queue';
+
+import { vaultCollectionBridge } from '#app/lib/vault-collection-bridge';
 import {
   captureVaultRestoreScope,
   createVaultRestorePlan,
@@ -5,7 +8,6 @@ import {
   restoreVaultPayload,
 } from '#features/user-settings';
 import { VAULT_NETWORK_TIMEOUT_MS } from '#features/user-settings/api/constants/vault-network-timeout';
-import { vaultOperationQueue } from '#model/vault/lib/vault-operation-queue';
 import { persistenceSyncMetadata } from '#shared/adapters/persistence';
 import { VaultV2Database } from '#shared/adapters/persistence/dexie';
 import { assertSnapshotBinding } from '#shared/adapters/vault-protocol/assert-snapshot-binding';
@@ -13,6 +15,8 @@ import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing
 import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { syncSnapshotApi } from '#shared/api/vault-protocol/sync-snapshot-api';
+import { isJsonObject } from '#shared/lib/is-json-object';
+import { parseJsonValue } from '#shared/lib/parse-json-value';
 
 export const prepareEnrollmentRestore = async (
   context: {
@@ -43,8 +47,10 @@ export const prepareEnrollmentRestore = async (
         local.workspaceId !== context.workspaceId ||
         local.vaultId !== context.vaultId ||
         local.keyId !== context.keyId
-      )
+      ) {
         throw new Error('Local recovery metadata scope mismatch');
+      }
+
       await vaultProtocol.verifySentinel(local.sentinel, context, keys.check);
       assertCurrent();
       if (
@@ -64,18 +70,25 @@ export const prepareEnrollmentRestore = async (
     AbortSignal.timeout(VAULT_NETWORK_TIMEOUT_MS),
   );
   assertCurrent();
-  if (remote.status !== 'available' || remote.snapshot === undefined)
+  if (remote.status !== 'available' || remote.snapshot === undefined) {
     throw new Error('Remote vault snapshot unavailable');
+  }
+
   const snapshot = remote.snapshot;
+  const header = parseJsonValue(snapshot.header);
+  if (!isJsonObject(header)) {
+    throw new Error('Remote vault snapshot header is invalid');
+  }
+
   const envelope = {
-    header: JSON.parse(snapshot.header),
+    header,
     ciphertext: snapshot.ciphertext,
     signature: snapshot.signature,
   };
   await assertSnapshotBinding(envelope, snapshot);
   assertCurrent();
   const sender = await deviceSigningKey.importPublicJwk(
-    JSON.parse(snapshot.signingPublicKey),
+    parseJsonValue(snapshot.signingPublicKey),
   );
   assertCurrent();
   const plaintext = await opaqueSyncSnapshot.openEnvelope(
@@ -90,8 +103,10 @@ export const prepareEnrollmentRestore = async (
   );
   assertCurrent();
   const payload = parseVaultPayload(plaintext);
-  if (createVaultRestorePlan(payload) === undefined)
+  if (createVaultRestorePlan(payload) === undefined) {
     throw new Error('Remote financial payload failed validation');
+  }
+
   return async (): Promise<void> => {
     await vaultOperationQueue(async () => {
       assertCurrent();
@@ -101,11 +116,14 @@ export const prepareEnrollmentRestore = async (
         currentMetadata.highWaterEnvelopeHash !==
           metadata.highWaterEnvelopeHash ||
         currentMetadata.mutationVersion !== metadata.mutationVersion
-      )
+      ) {
         throw new Error('Vault changed while preparing enrollment restore');
-      const scope = captureVaultRestoreScope();
+      }
+
+      const scope = captureVaultRestoreScope(vaultCollectionBridge);
       await restoreVaultPayload(
         payload,
+        vaultCollectionBridge,
         {
           generation: scope.generation,
           mutationVersion: scope.mutationVersion,

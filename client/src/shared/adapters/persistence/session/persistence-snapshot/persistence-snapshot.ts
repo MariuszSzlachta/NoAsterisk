@@ -1,23 +1,29 @@
+import { createStore } from 'zustand/vanilla';
+
 import {
   INITIAL_PERSISTENCE_SNAPSHOT,
   type PersistenceSessionSnapshot,
 } from '#shared/adapters/persistence/session/session-types';
 
-export const createPersistenceSnapshot = () => {
-  const listeners = new Set<() => void>();
-  let snapshot: PersistenceSessionSnapshot = INITIAL_PERSISTENCE_SNAPSHOT;
+export const createPersistenceSnapshot = (): {
+  readonly getSnapshot: () => PersistenceSessionSnapshot;
+  readonly setSnapshot: (update: Partial<PersistenceSessionSnapshot>) => void;
+  readonly subscribe: (listener: () => void) => () => void;
+} => {
+  const store = createStore<PersistenceSessionSnapshot>()(
+    () => INITIAL_PERSISTENCE_SNAPSHOT,
+  );
 
-  const getSnapshot = (): PersistenceSessionSnapshot => snapshot;
+  const getSnapshot = (): PersistenceSessionSnapshot => store.getState();
 
   const setSnapshot = (update: Partial<PersistenceSessionSnapshot>): void => {
-    snapshot = { ...snapshot, ...update };
-    listeners.forEach((listener) => listener());
+    store.setState(update);
   };
 
-  const subscribe = (listener: () => void): (() => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  };
+  const subscribe = (listener: () => void): (() => void) =>
+    store.subscribe(() => {
+      listener();
+    });
 
   return { getSnapshot, setSnapshot, subscribe };
 };

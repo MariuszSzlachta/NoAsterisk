@@ -2,10 +2,9 @@
 // Transactions Feature — useTransactionForm Hook
 // ═══════════════════════════════════════════════════════════════════
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { useToast } from '#shared/hooks/useToast';
+import type { RuleRecord } from '#model/rules/rule-record';
 
 import type {
   CreateTransactionErrors,
@@ -16,6 +15,9 @@ import {
   validateCreateTransaction,
 } from '#features/transactions/model/create-transaction/validate-transaction';
 import { useTransactionsStore } from '#features/transactions/store/useTransactionsStore';
+import { getInitialValues } from '#features/transactions/ui/hooks/useTransactionForm/get-initial-values';
+import { isErrorField } from '#features/transactions/ui/hooks/useTransactionForm/is-error-field';
+import { useToast } from '#shared/hooks/useToast';
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -29,42 +31,35 @@ interface UseTransactionFormResult {
   readonly handleSubmit: () => void;
 }
 
-// ─── Constants ───────────────────────────────────────────────────
-
-const getInitialValues = (): CreateTransactionFormValues => ({
-  title: '',
-  amount: '',
-  date: new Date().toISOString().slice(0, 10),
-  type: 'expense',
-  categoryId: '',
-});
-
-const isErrorField = (
-  field: keyof CreateTransactionFormValues,
-): field is keyof CreateTransactionErrors => field !== 'categoryId';
-
 // ─── Hook ────────────────────────────────────────────────────────
 
-export const useTransactionForm = (onClose: () => void): UseTransactionFormResult => {
+export const useTransactionForm = (
+  onClose: () => void,
+  rules: ReadonlyArray<RuleRecord> = [],
+): UseTransactionFormResult => {
   const { t } = useTranslation();
   const addTransaction = useTransactionsStore((s) => s.addTransaction);
   const addToast = useToast((s) => s.addToast);
 
-  const [formValues, setFormValues] = useState<CreateTransactionFormValues>(getInitialValues);
+  const [formValues, setFormValues] =
+    useState<CreateTransactionFormValues>(getInitialValues);
   const [errors, setErrors] = useState<CreateTransactionErrors>({});
 
-  const handleChange = <TKey extends keyof CreateTransactionFormValues>(
-    field: TKey,
-    value: CreateTransactionFormValues[TKey],
-  ): void => {
-    setFormValues((prev) => ({ ...prev, [field]: value }));
-    // Clear error for field on change
-    if (isErrorField(field) && errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
+  const handleChange = useCallback(
+    <TKey extends keyof CreateTransactionFormValues>(
+      field: TKey,
+      value: CreateTransactionFormValues[TKey],
+    ): void => {
+      setFormValues((prev) => ({ ...prev, [field]: value }));
+      // Clear error for field on change
+      if (isErrorField(field) && errors[field]) {
+        setErrors((prev) => ({ ...prev, [field]: undefined }));
+      }
+    },
+    [errors],
+  );
 
-  const handleSubmit = (): void => {
+  const handleSubmit = useCallback((): void => {
     const validationErrors = validateCreateTransaction(formValues);
 
     if (hasErrors(validationErrors)) {
@@ -72,12 +67,12 @@ export const useTransactionForm = (onClose: () => void): UseTransactionFormResul
       return;
     }
 
-    addTransaction(formValues);
+    addTransaction(formValues, rules);
     addToast(t('transactions.form.successToast'), 'success');
     setFormValues(getInitialValues());
     setErrors({});
     onClose();
-  };
+  }, [addTransaction, addToast, formValues, onClose, rules, t]);
 
   return {
     formValues,

@@ -1,1 +1,7 @@
-export type BudgetStatus = 'awaitingClosure' | 'overBudget' | 'warning' | 'onTrack' | 'surplus' | 'newPeriod';
+export type BudgetStatus =
+  | 'awaitingClosure'
+  | 'overBudget'
+  | 'warning'
+  | 'onTrack'
+  | 'surplus'
+  | 'newPeriod';

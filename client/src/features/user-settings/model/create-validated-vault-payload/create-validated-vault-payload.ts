@@ -12,5 +12,6 @@ export const createValidatedVaultPayload = (
   if (!isVaultPayload(payload)) {
     throw new Error('Local vault data failed validation');
   }
+
   return payload;
 };

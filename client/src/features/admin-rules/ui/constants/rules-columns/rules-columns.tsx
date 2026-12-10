@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { RuleViewModel } from '#features/admin-rules/model/types';
+import { getCategoryColorStyle } from '#features/admin-rules/ui/constants/rules-columns/get-category-color-style';
 import { RuleActionButtons } from '#features/admin-rules/ui/constants/rules-columns/RuleActionButtons';
 import type { DataTableColumn } from '#shared/ui/DataTable';
 
@@ -30,7 +31,7 @@ export const buildRulesColumns = (
       <span className="flex items-center gap-2">
         <span
           className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: row.categoryColor }}
+          style={getCategoryColorStyle(row.categoryColor)}
         />
         <span className="text-foreground">{row.categoryLabel}</span>
       </span>

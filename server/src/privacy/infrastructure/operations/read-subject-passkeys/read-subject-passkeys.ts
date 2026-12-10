@@ -1,5 +1,5 @@
 import { and, asc, eq, lte } from 'drizzle-orm';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   webauthnChallenges,
   webauthnCredentials,
@@ -52,5 +52,6 @@ export const readSubjectPasskeys = async (
   if (credentials.length + operations.length === 0) {
     return [];
   }
+
   return [{ credentials, operations }];
 };

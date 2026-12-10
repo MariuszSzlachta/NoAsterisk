@@ -30,13 +30,13 @@ describe('browser enrollment finalize parity', () => {
     ).not.toEqual(original);
     expect(() =>
       encodeEnrollmentFinalize({ ...input, expiresAt: 61_001 }),
-    ).toThrow();
+    ).toThrow('Invalid enrollment transcript');
     expect(() =>
       encodeEnrollmentFinalize({
         ...input,
         deviceEnvelope: '\\'.repeat(20_000),
         passkeyEnvelope: '\\'.repeat(20_000),
       }),
-    ).toThrow();
+    ).toThrow('Invalid enrollment transcript');
   });
 });

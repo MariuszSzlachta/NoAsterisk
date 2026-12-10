@@ -1,34 +1,45 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useAnalyticsPageData } from './useAnalyticsPageData';
+import { useAnalyticsPageData } from '#pages/AnalyticsPage/useAnalyticsPageData/useAnalyticsPageData';
+import {
+  useAnalyticsFilters,
+  useAnalyticsQuery,
+  type AnalyticsFilters,
+} from '#features/analytics';
 
-// ─── Mocks ───────────────────────────────────────────────────────
-
-const mockSetFilters = vi.fn();
-const mockFilters = {
+const DEFAULT_FILTERS: AnalyticsFilters = {
   metrics: ['expenses', 'income'],
-  period: '30d',
+  period: '1m',
   chartType: 'line',
   granularity: 'daily',
 };
 
-vi.mock('#features/analytics', () => ({
-  useAnalyticsFilters: () => ({
-    filters: mockFilters,
-    setFilters: mockSetFilters,
-  }),
-  useAnalyticsQuery: () => ({ status: 'loading' }),
+const mocks = vi.hoisted(() => ({
+  setFilters: vi.fn<(filters: AnalyticsFilters) => void>(),
+  useFilters: vi.fn<typeof useAnalyticsFilters>(),
+  useQuery: vi.fn<typeof useAnalyticsQuery>(),
 }));
 
-// ─── Tests ───────────────────────────────────────────────────────
+vi.mock('#features/analytics', () => ({
+  useAnalyticsFilters: mocks.useFilters,
+  useAnalyticsQuery: mocks.useQuery,
+}));
 
 describe('useAnalyticsPageData', () => {
+  beforeEach(() => {
+    mocks.useFilters.mockReturnValue({
+      filters: DEFAULT_FILTERS,
+      setFilters: mocks.setFilters,
+    });
+    mocks.useQuery.mockReturnValue({ status: 'loading' });
+  });
+
   it('returns filters from useAnalyticsFilters', () => {
     const { result } = renderHook(() => useAnalyticsPageData());
 
     expect(result.current.filters.metrics).toEqual(['expenses', 'income']);
-    expect(result.current.filters.period).toBe('30d');
+    expect(result.current.filters.period).toBe('1m');
     expect(result.current.filters.chartType).toBe('line');
     expect(result.current.filters.granularity).toBe('daily');
   });
@@ -36,7 +47,7 @@ describe('useAnalyticsPageData', () => {
   it('returns setFilters function', () => {
     const { result } = renderHook(() => useAnalyticsPageData());
 
-    expect(result.current.setFilters).toBe(mockSetFilters);
+    expect(result.current.setFilters).toBe(mocks.setFilters);
   });
 
   it('returns query state from useAnalyticsQuery', () => {
@@ -50,7 +61,7 @@ describe('useAnalyticsPageData', () => {
 
     expect(result.current.breakdownFilters).toEqual({
       metric: 'expenses',
-      period: '30d',
+      period: '1m',
       granularity: 'daily',
     });
   });
@@ -63,15 +74,13 @@ describe('useAnalyticsPageData', () => {
   });
 
   it('returns undefined breakdownFilters when no expenses/income metric', () => {
-    // Temporarily override metrics to have no breakdown candidates
-    const originalMetrics = mockFilters.metrics;
-    mockFilters.metrics = ['balance', 'savings'];
+    mocks.useFilters.mockReturnValue({
+      filters: { ...DEFAULT_FILTERS, metrics: ['balance', 'savings'] },
+      setFilters: mocks.setFilters,
+    });
 
     const { result } = renderHook(() => useAnalyticsPageData());
 
     expect(result.current.breakdownFilters).toBeUndefined();
-
-    // Restore
-    mockFilters.metrics = originalMetrics;
   });
 });

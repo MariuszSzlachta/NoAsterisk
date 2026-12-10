@@ -12,6 +12,7 @@ export interface UseVaultSectionResult {
   readonly isHighSecurity: boolean;
   readonly isPasskeyUnlock: boolean;
   readonly importError: string | undefined;
+  readonly fileInputKey: number;
   readonly fileInputRef: React.RefObject<HTMLInputElement | null>;
   readonly handleSync: () => void;
   readonly handleRestore: () => void;

@@ -1,19 +1,22 @@
+import type { StoredTransaction } from '#model/transaction/types';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useKpiQuery } from '#features/dashboard-widgets/api/useKpiQuery';
 import { useKpiWidget } from '#features/dashboard-widgets/ui/hooks/useKpiWidget';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 vi.mock('#features/dashboard-widgets/api/useKpiQuery', () => ({
-  useKpiQuery: vi.fn(),
+  useKpiQuery: vi.fn<typeof useKpiQuery>(),
 }));
 
 const mockUseKpiQuery = vi.mocked(useKpiQuery);
+const transactions: readonly StoredTransaction[] = [];
 
 describe('useKpiWidget', () => {
   it('returns loading state when query is loading', () => {
     mockUseKpiQuery.mockReturnValue({ status: 'loading' });
 
-    const result = useKpiWidget();
+    const result = useKpiWidget(transactions);
 
     expect(result).toEqual({ status: 'loading' });
   });
@@ -32,16 +35,16 @@ describe('useKpiWidget', () => {
       ],
     });
 
-    const result = useKpiWidget();
-
+    const result = useKpiWidget(transactions);
     expect(result.status).toBe('loaded');
-    if (result.status === 'loaded') {
-      expect(result.data).toHaveLength(1);
-      expect(result.data[0].label).toBe('Saldo');
-      expect(result.data[0].delta).toBe('+5%');
-      expect(result.data[0].icon).toBeDefined();
-      expect(result.data[0].iconHref).toBe('/analytics?metric=balance');
-    }
+    const data = result.status === 'loaded' ? result.data : [];
+    const item = getArrayEntry(data, 0);
+
+    expect(data).toHaveLength(1);
+    expect(item.label).toBe('Saldo');
+    expect(item.delta).toBe('+5%');
+    expect(item.icon).toBeDefined();
+    expect(item.iconHref).toBe('/analytics?metric=balance');
   });
 
   it('returns loaded with fallback icon for unknown id', () => {
@@ -50,11 +53,12 @@ describe('useKpiWidget', () => {
       data: [{ id: 'balance', label: 'Unknown', value: '0 zł' }],
     });
 
-    const result = useKpiWidget();
+    const result = useKpiWidget(transactions);
+    expect(result.status).toBe('loaded');
+    const data = result.status === 'loaded' ? result.data : [];
+    const item = getArrayEntry(data, 0);
 
-    if (result.status === 'loaded') {
-      expect(result.data[0].icon).toBeDefined();
-      expect(result.data[0].iconHref).toBe('/analytics?metric=balance');
-    }
+    expect(item.icon).toBeDefined();
+    expect(item.iconHref).toBe('/analytics?metric=balance');
   });
 });

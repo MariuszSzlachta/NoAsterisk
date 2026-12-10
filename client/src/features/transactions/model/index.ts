@@ -23,4 +23,5 @@ export type {
   CreateTransactionErrors,
   CreateTransactionFormValues,
 } from './create-transaction';
-export { hasErrors, mapFormValuesToStored, validateCreateTransaction } from './create-transaction';
+export { mapFormValuesToStored } from '#model/transaction';
+export { hasErrors, validateCreateTransaction } from './create-transaction';

@@ -1,22 +1,17 @@
-import { useState } from 'react';
+import { useReducer } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { StoredTransaction } from '#model/transaction';
 
-import { AdminDashboard, DemoTransactionsTab, DictionariesTab, InviteCodesTab, UsersTab } from '#features/admin';
+import { isAdminTabId } from '#pages/AdminPage/useAdminTabs/is-admin-tab-id';
+import { reduceAdminTab } from '#pages/AdminPage/useAdminTabs/reduce-admin-tab';
+import {
+  AdminDashboard,
+  DemoTransactionsTab,
+  DictionariesTab,
+  InviteCodesTab,
+  UsersTab,
+} from '#features/admin';
 import type { FilterTab } from '#shared/ui/FilterTabs';
-
-// ─── Types ───────────────────────────────────────────────────────
-
-type AdminTabId = 'overview' | 'users' | 'codes' | 'dictionaries' | 'demo';
-const ADMIN_TAB_IDS: readonly AdminTabId[] = [
-  'overview',
-  'users',
-  'codes',
-  'dictionaries',
-  'demo',
-];
-
-const isAdminTabId = (value: string): value is AdminTabId =>
-  ADMIN_TAB_IDS.some((tabId) => tabId === value);
 
 interface UseAdminTabsResult {
   readonly tabs: readonly FilterTab[];
@@ -27,9 +22,17 @@ interface UseAdminTabsResult {
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export const useAdminTabs = (initialTab = 'overview'): UseAdminTabsResult => {
+export const useAdminTabs = (
+  initialTab: string | undefined = 'overview',
+  saveTransactions: (
+    transactions: ReadonlyArray<StoredTransaction>,
+  ) => Promise<void>,
+): UseAdminTabsResult => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<AdminTabId>(() => isAdminTabId(initialTab) ? initialTab : 'overview');
+  const [activeTab, handleTabChange] = useReducer(
+    reduceAdminTab,
+    isAdminTabId(initialTab) ? initialTab : 'overview',
+  );
 
   const tabs: readonly FilterTab[] = [
     { id: 'overview', label: t('admin.tabs.overview') },
@@ -39,28 +42,26 @@ export const useAdminTabs = (initialTab = 'overview'): UseAdminTabsResult => {
     { id: 'demo', label: t('admin.tabs.demo') },
   ];
 
-  const handleTabChange = (id: string): void => {
-    if (isAdminTabId(id)) {
-      setActiveTab(id);
-    }
-  };
-
   // ─── Tab Content Renderer ──────────────────────────────────────
 
   const renderTab = (): React.JSX.Element => {
     if (activeTab === 'overview') {
       return <AdminDashboard onNavigateToTab={handleTabChange} />;
     }
+
     if (activeTab === 'users') {
       return <UsersTab />;
     }
+
     if (activeTab === 'codes') {
       return <InviteCodesTab />;
     }
+
     if (activeTab === 'dictionaries') {
       return <DictionariesTab />;
     }
-    return <DemoTransactionsTab />;
+
+    return <DemoTransactionsTab saveTransactions={saveTransactions} />;
   };
 
   return { tabs, activeTab, handleTabChange, ActiveTabContent: renderTab };

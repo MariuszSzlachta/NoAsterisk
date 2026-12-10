@@ -78,9 +78,10 @@ describe('mapRowToSignedEnrollment', () => {
       { confirmedAt: new Date(1_999) },
       { confirmedAt: new Date(intent.expiresAt) },
       { confirmedAt: null },
-    ])
+    ]) {
       expect(() =>
         mapRowToSignedEnrollment({ ...active, ...substitution }),
       ).toThrow(DomainError);
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { createVaultCollectionWrites } from '#features/user-settings/model/create-vault-collection-writes';
 import { createVaultRestorePlan } from '#features/user-settings/model/create-vault-restore-plan';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
 import type { DecryptedVaultPayload } from '#features/user-settings/model/vault-payload';
 import { VaultPayloadError } from '#features/user-settings/model/vault-payload-error';
 import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
@@ -7,7 +8,6 @@ import type {
   VaultRestoreAcknowledgement,
   VaultRestoreScope,
 } from '#features/user-settings/ui/hooks/capture-vault-restore-scope/types';
-import { publishRestoredVault } from '#features/user-settings/ui/hooks/publish-restored-vault';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
@@ -15,7 +15,8 @@ import {
 
 export const restoreVaultPayload = async (
   payload: DecryptedVaultPayload,
-  scope: VaultRestoreScope = captureVaultRestoreScope(),
+  collections: VaultCollectionBridge,
+  scope: VaultRestoreScope = captureVaultRestoreScope(collections),
   acknowledgement?: VaultRestoreAcknowledgement,
 ): Promise<void> => {
   const plan = createVaultRestorePlan(payload);
@@ -36,23 +37,28 @@ export const restoreVaultPayload = async (
           committedMutationVersion !== scope.mutationVersion + 1 ||
           persistenceSyncMetadata.get().mutationVersion !==
             committedMutationVersion
-        )
+        ) {
           throw new Error('Vault restore publication scope changed');
-        publishRestoredVault(plan.payload);
+        }
+
+        collections.publish(plan.payload);
         if (
           !encryptedPersistence.isUnlocked() ||
           encryptedPersistence.getGeneration() !== scope.generation ||
           persistenceSyncMetadata.get().mutationVersion !==
             committedMutationVersion
-        )
+        ) {
           throw new Error('Vault restore publication scope changed');
-        if (acknowledgement !== undefined)
+        }
+
+        if (acknowledgement !== undefined) {
           persistenceSyncMetadata.markSynced(
             acknowledgement.revision,
             acknowledgement.createdAt,
             acknowledgement.envelopeHash,
             committedMutationVersion,
           );
+        }
       },
     },
   );

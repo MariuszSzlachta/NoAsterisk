@@ -1,6 +1,6 @@
 import { enrollmentTranscriptFormat } from '#shared/adapters/vault-protocol/enrollment-transcript/constants';
 import { encodeEnrollmentBytes } from '#shared/adapters/vault-protocol/enrollment-transcript/encode-bytes';
-import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex.pattern';
+import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex';
 import { enrollmentTranscriptSchema } from '#shared/adapters/vault-protocol/enrollment-transcript/schema';
 import type { EnrollmentTranscriptSnapshot } from '#shared/adapters/vault-protocol/enrollment-transcript/types';
 
@@ -13,8 +13,10 @@ export const encodeEnrollmentConfirmation = (
     !parsed.success ||
     digest.length !== enrollmentTranscriptFormat.digestLength ||
     !enrollmentHexPattern.test(digest)
-  )
+  ) {
     throw new Error('Invalid enrollment confirmation');
+  }
+
   const snapshot = parsed.data;
   return encodeEnrollmentBytes([
     enrollmentTranscriptFormat.confirmationDomain,

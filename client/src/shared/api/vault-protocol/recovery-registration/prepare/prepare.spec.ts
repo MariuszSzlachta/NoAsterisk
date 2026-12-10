@@ -8,7 +8,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('prepareRecoveryRegistration', () => {
   it('should send only public scope and acknowledged backup possession', async () => {
     const intent = buildRecoveryRegistrationIntent();
-    const post = vi.spyOn(apiClient, 'post').mockResolvedValue(intent);
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ ...intent });
     const signal = new AbortController().signal;
     expect(await prepareRecoveryRegistration(intent, signal)).toEqual(intent);
     expect(post).toHaveBeenCalledWith(
@@ -27,16 +27,24 @@ describe('prepareRecoveryRegistration', () => {
     'should reject %s before signing',
     async (failure) => {
       const intent = buildRecoveryRegistrationIntent();
-      vi.spyOn(apiClient, 'post').mockResolvedValue(
-        failure === 'foreign-context'
-          ? { ...intent, workspaceId: 'foreign' }
-          : failure === 'expired'
-            ? { ...intent, expiresAt: new Date(0).toISOString() }
-            : { ...intent, vmk: 'secret' },
-      );
+      const response = (() => {
+        switch (failure) {
+          case 'foreign-context':
+            return { ...intent, workspaceId: 'foreign' };
+          case 'expired':
+            return { ...intent, expiresAt: new Date(0).toISOString() };
+          case 'private-field':
+            return { ...intent, vmk: 'secret' };
+        }
+      })();
+      vi.spyOn(apiClient, 'post').mockResolvedValue(response);
       await expect(
         prepareRecoveryRegistration(intent, new AbortController().signal),
-      ).rejects.toThrow();
+      ).rejects.toThrow(
+        failure === 'private-field'
+          ? 'Invalid recovery registration response'
+          : 'Recovery registration context mismatch',
+      );
     },
   );
 });

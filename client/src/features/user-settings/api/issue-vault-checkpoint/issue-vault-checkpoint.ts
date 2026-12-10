@@ -28,8 +28,9 @@ export const issueVaultCheckpoint = async (
     request.vaultId !== context.vaultId ||
     request.keyId !== context.keyId ||
     request.destinationDeviceId === context.deviceId
-  )
+  ) {
     throw new Error('Vault checkpoint request is out of scope');
+  }
 
   const scope = createVaultAbortScope(
     encryptedPersistence,
@@ -56,8 +57,9 @@ export const issueVaultCheckpoint = async (
     if (
       !enrolledDeviceIds.has(context.deviceId) ||
       !enrolledDeviceIds.has(request.destinationDeviceId)
-    )
+    ) {
       throw new Error('Vault checkpoint devices must be enrolled');
+    }
 
     const remote = await syncSnapshotApi.get(context.vaultId, scope.signal);
     assertCurrent();
@@ -67,18 +69,24 @@ export const issueVaultCheckpoint = async (
       remote.status !== 'available' ||
       snapshot === undefined ||
       !isRemoteAtHighWater(snapshot, metadata)
-    )
+    ) {
       throw new Error('Remote snapshot has not been verified by this device');
+    }
+
     const plaintext = await openRemoteVaultSnapshot(
       snapshot,
       material,
       metadata,
       assertCurrent,
     );
-    if (createVaultRestorePlan(parseVaultPayload(plaintext)) === undefined)
+    if (createVaultRestorePlan(parseVaultPayload(plaintext)) === undefined) {
       throw new Error('Remote vault payload failed validation');
-    if (!isRemoteAtHighWater(snapshot, persistenceSyncMetadata.get()))
+    }
+
+    if (!isRemoteAtHighWater(snapshot, persistenceSyncMetadata.get())) {
       throw new Error('Vault checkpoint changed');
+    }
+
     return {
       ...request,
       kind: 'vault-checkpoint-response',

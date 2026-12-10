@@ -1,4 +1,7 @@
-import type { AnonymizationEntry, TransactionRow } from '#features/csv-import/model/types';
+import type {
+  AnonymizationEntry,
+  TransactionRow,
+} from '#features/csv-import/model/types';
 import type { AnonymizationGridRow } from '#features/csv-import/ui/hooks/useAnonymizationGrid/types';
 
 export const buildGridRows = (
@@ -7,7 +10,7 @@ export const buildGridRows = (
     'id' | 'date' | 'title' | 'amount' | 'currency' | 'balance' | 'category'
   >[],
   entries: readonly AnonymizationEntry[],
-): AnonymizationGridRow[] =>
+): readonly AnonymizationGridRow[] =>
   rows.map((row, idx) => {
     const entry = entries[idx];
     return {

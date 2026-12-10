@@ -38,7 +38,10 @@ export const replaceExpiredPendingEnrollmentDevice = async (
     )
     .limit(1);
   const binding = previous[0];
-  if (binding === undefined) return;
+  if (binding === undefined) {
+    return;
+  }
+
   const live = await transaction
     .select({ id: signedEnrollmentChallenges.id })
     .from(signedEnrollmentChallenges)
@@ -69,5 +72,7 @@ export const replaceExpiredPendingEnrollmentDevice = async (
       ),
     )
     .returning({ id: vaultDevices.id });
-  if (removed.length !== 1) throw new DomainError('Enrollment unavailable');
+  if (removed.length !== 1) {
+    throw new DomainError('Enrollment unavailable');
+  }
 };

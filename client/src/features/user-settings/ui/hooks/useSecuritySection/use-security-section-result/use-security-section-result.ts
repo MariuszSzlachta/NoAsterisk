@@ -8,7 +8,10 @@ export interface UseSecuritySectionResult {
   readonly isValid: boolean;
   readonly isLoading: boolean;
   readonly error: string | undefined;
-  readonly handleFieldChange: (field: keyof PasswordFormValues, value: string) => void;
+  readonly handleFieldChange: (
+    field: keyof PasswordFormValues,
+    value: string,
+  ) => void;
   readonly handleToggleShowPasswords: () => void;
   readonly handleSubmit: () => Promise<boolean>;
 }

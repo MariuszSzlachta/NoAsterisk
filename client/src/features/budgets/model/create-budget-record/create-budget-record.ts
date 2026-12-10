@@ -1,5 +1,5 @@
-import type { BudgetRecordBase } from '#features/budgets/model/types/budget-record-base';
 import type { BudgetRecord } from '#features/budgets/model/types/budget-record';
+import type { BudgetRecordBase } from '#features/budgets/model/types/budget-record-base';
 import type { CreateBudgetProps } from '#features/budgets/model/types/create-budget-props';
 
 export const createBudgetRecord = (props: CreateBudgetProps): BudgetRecord => {
@@ -23,10 +23,13 @@ export const createBudgetRecord = (props: CreateBudgetProps): BudgetRecord => {
     if (props.period === null) {
       throw new Error('Standard budget must have a period');
     }
+
     return { ...base, budgetType: 'standard', period: props.period };
   }
+
   if (props.period !== null) {
     throw new Error('Savings budget must not have a period');
   }
+
   return { ...base, budgetType: 'savings', period: null };
 };

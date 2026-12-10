@@ -3,7 +3,7 @@ import { DomainError } from '@budget/domain';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { and, eq, isNull, gt, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   signedEnrollmentChallenges,
   vaultDevices,
@@ -16,8 +16,8 @@ import type {
   SignedEnrollmentFinalization,
   SignedEnrollmentConfirmation,
 } from '@vault-protocol/domain/entities/signed-enrollment';
-import { signedEnrollmentFormat } from '@vault-protocol/domain/entities/signed-enrollment/constants';
-import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/constants';
+import { signedEnrollmentFormat } from '@vault-protocol/domain/entities/signed-enrollment/signed-enrollment-format';
+import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/enrollment-transcript-format';
 import type { SignedEnrollmentRepositoryPort } from '@vault-protocol/domain/ports/signed-enrollment';
 import { ENROLLMENT_PROOF_VERIFIER } from '@vault-protocol/domain/ports/enrollment-proof-verifier';
 import type {
@@ -50,7 +50,11 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
     authDeadline: number,
   ): Promise<SignedEnrollment> {
     validateEnrollmentPublicKeys(input);
-    let prepared: SignedEnrollment | undefined;
+    // Keep the copied share owner reachable if the transaction or its commit fails.
+    // The operation holder bridges the callback and the commit boundary without changing
+    // the transaction's required serial execution.
+    const operation = { kind: 'prepare-signed-enrollment' };
+    const preparedByOperation = new WeakMap<object, SignedEnrollment>();
     try {
       return await this.db.transaction(async (transaction) => {
         await lockSignedEnrollment(transaction, input);
@@ -79,7 +83,7 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
             { intent, state: { kind: 'pending' } },
             serverShare,
           );
-          prepared = enrollment;
+          preparedByOperation.set(operation, enrollment);
           enrollment.assertLive(Date.now(), authDeadline);
           enrollment.assertAuthority(
             await loadSignedEnrollmentAuthority(transaction, enrollment),
@@ -113,7 +117,7 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
         }
       });
     } catch (error) {
-      prepared?.disposePreparedShare();
+      preparedByOperation.get(operation)?.disposePreparedShare();
       throw error;
     }
   }
@@ -147,8 +151,10 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
               deviceSignature: request.deviceSignature,
               recoverySignature: request.recoverySignature,
             };
-      if (!(await this.proofs.verify(transcript, proof)))
+      if (!(await this.proofs.verify(transcript, proof))) {
         throw new DomainError('Enrollment unavailable');
+      }
+
       enrollment.assertLive(Date.now(), request.authDeadline);
       const rechecked = await loadSignedEnrollmentAuthority(
         transaction,
@@ -161,8 +167,10 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
           rechecked.kind !== 'existing' ||
           authority.approver?.signingPublicKey !==
             rechecked.approver?.signingPublicKey)
-      )
+      ) {
         throw new DomainError('Enrollment unavailable');
+      }
+
       const share = decryptSignedEnrollmentShare(row.encryptedShare);
       try {
         await saveSignedEnrollmentDevice(
@@ -193,7 +201,9 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
           ),
         )
         .returning({ id: signedEnrollmentChallenges.id });
-      if (updated.length !== 1) throw new DomainError('Enrollment unavailable');
+      if (updated.length !== 1) {
+        throw new DomainError('Enrollment unavailable');
+      }
     });
   }
 
@@ -234,8 +244,10 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
           enrollment.confirmationBytes(request.digest),
           request.signature,
         ))
-      )
+      ) {
         throw new DomainError('Enrollment confirmation unavailable');
+      }
+
       enrollment.assertLive(Date.now(), request.authDeadline);
       const activated = enrollment.activate(request.digest);
       const changed = await transaction
@@ -266,8 +278,9 @@ export class PostgresSignedEnrollmentRepository implements SignedEnrollmentRepos
           ),
         )
         .returning({ id: signedEnrollmentChallenges.id });
-      if (changed.length !== 1 || updated.length !== 1)
+      if (changed.length !== 1 || updated.length !== 1) {
         throw new DomainError('Enrollment confirmation unavailable');
+      }
     });
   }
 }

@@ -1,5 +1,5 @@
-import { autoCategorize } from '#model/rule/auto-categorize';
-import type { RuleRecord } from '#model/rule/types';
+import { autoCategorize } from '#model/rules/auto-categorize';
+import type { RuleRecord } from '#model/rules/rule-record';
 import type { StoredTransaction } from '#model/transaction/types';
 
 /** Applies rules only to records without an imported category. */
@@ -23,6 +23,7 @@ export const categorizeImportedTransactions = (
     if (record.categoryId !== undefined) {
       return record;
     }
+
     const categoryId = categoriesById.get(record.id);
     return categoryId === undefined ? record : { ...record, categoryId };
   });

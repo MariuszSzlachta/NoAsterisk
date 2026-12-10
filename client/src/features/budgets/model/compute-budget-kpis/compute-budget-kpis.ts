@@ -32,7 +32,7 @@ export const computeBudgetKpis = (
   if (hasMixedCurrencies) {
     throw new Error(
       `computeBudgetKpis: mixed currencies detected. All budgets must have the same currency for aggregation. ` +
-      `Found "${currency}" and others. Pre-filter by currency before calling.`,
+        `Found "${currency}" and others. Pre-filter by currency before calling.`,
     );
   }
 

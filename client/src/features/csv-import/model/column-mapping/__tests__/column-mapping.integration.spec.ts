@@ -101,9 +101,9 @@ describe('column-mapping integration', () => {
         displayName: 'MyBank',
         headerPatterns: [['my_date', 'my_amount', 'my_title']],
       });
-      expect(
-        customRegistry.detect(['my_date', 'my_amount', 'my_title']),
-      ).toBe('MyBank');
+      expect(customRegistry.detect(['my_date', 'my_amount', 'my_title'])).toBe(
+        'MyBank',
+      );
     });
   });
 });

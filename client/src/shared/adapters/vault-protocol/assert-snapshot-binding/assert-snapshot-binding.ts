@@ -3,11 +3,13 @@ import { vaultProtocolConstants } from '#shared/adapters/vault-protocol/vault-pr
 import { vaultProtocolUtils } from '#shared/adapters/vault-protocol/vault-protocol-utils';
 
 export const assertSnapshotBinding = async (
-  envelope: unknown,
+  envelope: object,
   metadata: SnapshotTransportMetadata,
 ): Promise<void> => {
-  if (!vaultProtocolUtils.validateSnapshot(envelope))
+  if (!vaultProtocolUtils.validateSnapshot(envelope)) {
     throw new Error('Invalid snapshot envelope');
+  }
+
   const header = envelope.header;
   if (
     header.vaultId !== metadata.vaultId ||
@@ -16,8 +18,10 @@ export const assertSnapshotBinding = async (
     header.revision !== metadata.revision ||
     header.previousEnvelopeHash !== metadata.previousEnvelopeHash ||
     header.createdAt !== metadata.createdAt
-  )
+  ) {
     throw new Error('Snapshot transport metadata mismatch');
+  }
+
   const digest = await crypto.subtle.digest(
     vaultProtocolConstants.sha256Algorithm,
     vaultProtocolUtils.asBuffer(
@@ -27,6 +31,7 @@ export const assertSnapshotBinding = async (
   if (
     vaultProtocolUtils.toBase64(new Uint8Array(digest)) !==
     metadata.envelopeHash
-  )
+  ) {
     throw new Error('Snapshot transport hash mismatch');
+  }
 };

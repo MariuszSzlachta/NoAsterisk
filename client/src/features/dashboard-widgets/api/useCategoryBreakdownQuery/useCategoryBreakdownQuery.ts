@@ -1,20 +1,17 @@
-import { useCategoriesStore } from '#model/category';
-import { useTransactionsStore } from '#model/transaction';
-import type { ChartDataPoint } from '#shared/adapters/charts';
-import type { QueryState } from '#shared/api';
+import type { CategoryInfo } from '#model/category/types';
+import type { StoredTransaction } from '#model/transaction/types';
 
 import {
   createCategoryLabelMap,
   getDashboardCategoryLabel,
 } from '#features/dashboard-widgets/model/category-label';
+import type { ChartDataPoint } from '#shared/adapters/charts';
+import type { QueryState } from '#shared/api';
 
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Planned resolution: migrate to TanStack Query when backend provides aggregation endpoints.
-
-export const useCategoryBreakdownQuery = (): QueryState<ChartDataPoint[]> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-  const categories = useCategoriesStore((s) => s.categories);
-
+export const useCategoryBreakdownQuery = (
+  transactions: ReadonlyArray<StoredTransaction>,
+  categories: ReadonlyArray<CategoryInfo>,
+): QueryState<readonly ChartDataPoint[]> => {
   const categoryLabels = createCategoryLabelMap(categories);
 
   const now = new Date();
@@ -36,7 +33,7 @@ export const useCategoryBreakdownQuery = (): QueryState<ChartDataPoint[]> => {
     categoryMap.set(label, current + Math.abs(tx.amount));
   }
 
-  const data: ChartDataPoint[] = [...categoryMap.entries()].map(
+  const data: readonly ChartDataPoint[] = [...categoryMap.entries()].map(
     ([label, value]) => ({ label, value }),
   );
 

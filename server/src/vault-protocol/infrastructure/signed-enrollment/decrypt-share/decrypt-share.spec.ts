@@ -3,17 +3,14 @@ import { ServerShareEncryptionAdapter } from '@vault-protocol/infrastructure/ser
 import { decryptSignedEnrollmentShare } from '@vault-protocol/infrastructure/signed-enrollment/decrypt-share';
 
 describe('decryptSignedEnrollmentShare', () => {
-  const previousKey = process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'];
   beforeEach(() => {
-    process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'] = Buffer.alloc(
-      32,
-      37,
-    ).toString('base64');
+    jest.replaceProperty(
+      process.env,
+      'VAULT_INFRASTRUCTURE_KEY_BASE64',
+      Buffer.alloc(32, 37).toString('base64'),
+    );
   });
   afterEach(() => {
-    if (previousKey === undefined)
-      delete process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'];
-    else process.env['VAULT_INFRASTRUCTURE_KEY_BASE64'] = previousKey;
     jest.clearAllMocks();
     jest.restoreAllMocks();
   });

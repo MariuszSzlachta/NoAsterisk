@@ -1,6 +1,6 @@
 import type { CategoryInfo } from '#model/category';
+import type { RuleRecord } from '#model/rules/rule-record';
 
-import type { RuleRecord } from '#features/admin-rules/model/rule-record';
 import type { RuleViewModel } from '#features/admin-rules/model/rule-view-model';
 import { FALLBACK_CATEGORY_COLOR } from '#features/admin-rules/model/transformers/fallback-category-color';
 import { FALLBACK_CATEGORY_KEY } from '#features/admin-rules/model/transformers/fallback-category-key';
@@ -18,7 +18,7 @@ export const mapRuleToViewModel = (
     id: record.id,
     keyword: record.keyword,
     matcherType: record.matcherType,
-    matcherLabel: t(MATCHER_LABEL_KEYS[record.matcherType]) ?? record.matcherType,
+    matcherLabel: t(MATCHER_LABEL_KEYS[record.matcherType]),
     categoryId: record.categoryId,
     categoryLabel: category?.label ?? t(FALLBACK_CATEGORY_KEY),
     categoryColor: category?.color ?? FALLBACK_CATEGORY_COLOR,

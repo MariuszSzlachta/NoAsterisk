@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex.pattern';
+import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex';
 
 export const rotationProofSchema = z
   .object({

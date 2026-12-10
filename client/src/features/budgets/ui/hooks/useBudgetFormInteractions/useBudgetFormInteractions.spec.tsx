@@ -6,9 +6,10 @@ import { useBudgetFormInteractions } from '#features/budgets/ui/hooks/useBudgetF
 
 describe('useBudgetFormInteractions', () => {
   it('maps submitted values and selected options to form operations', () => {
-    const change = vi.fn();
-    const submit = vi.fn();
-    const type = vi.fn();
+    const change = vi.fn<ReturnType<typeof useBudgetForm>['handleChange']>();
+    const submit = vi.fn<ReturnType<typeof useBudgetForm>['handleSubmit']>();
+    const type =
+      vi.fn<ReturnType<typeof useBudgetForm>['handleBudgetTypeChange']>();
     const form: ReturnType<typeof useBudgetForm> = {
       values: {
         budgetType: 'standard',

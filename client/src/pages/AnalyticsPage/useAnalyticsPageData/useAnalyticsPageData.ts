@@ -4,27 +4,25 @@ import {
   useAnalyticsFilters,
   useAnalyticsQuery,
   type AnalyticsFilters,
+  type AnalyticsKpi,
+  type AnalyticsSeries,
   type CategoryBreakdownFilters,
 } from '#features/analytics';
-import type {
-  AnalyticsKpi,
-  AnalyticsSeries,
-} from '#features/analytics/model/types';
+import {
+  useTransactionsStore,
+  type StoredTransaction,
+} from '#features/transactions';
 import type { QueryState } from '#shared/api';
-
-// ─── Constants ───────────────────────────────────────────────────
-
-const isBreakdownMetric = (value: string): value is 'expenses' | 'income' =>
-  value === 'expenses' || value === 'income';
 
 // ─── Types ───────────────────────────────────────────────────────
 
 interface AnalyticsQueryData {
-  readonly series: AnalyticsSeries[];
-  readonly kpis: AnalyticsKpi[];
+  readonly series: readonly AnalyticsSeries[];
+  readonly kpis: readonly AnalyticsKpi[];
 }
 
 interface UseAnalyticsPageDataResult {
+  readonly transactions: ReadonlyArray<StoredTransaction>;
   readonly filters: AnalyticsFilters;
   readonly setFilters: (filters: AnalyticsFilters) => void;
   readonly state: QueryState<AnalyticsQueryData>;
@@ -35,10 +33,12 @@ interface UseAnalyticsPageDataResult {
 
 export const useAnalyticsPageData = (): UseAnalyticsPageDataResult => {
   const { filters, setFilters } = useAnalyticsFilters();
-  const state = useAnalyticsQuery(filters);
+  const transactions = useTransactionsStore((state) => state.transactions);
+  const state = useAnalyticsQuery(filters, transactions);
 
   const breakdownMetric = filters.metrics.find(
-    isBreakdownMetric,
+    (value): value is 'expenses' | 'income' =>
+      value === 'expenses' || value === 'income',
   );
 
   const breakdownFilters: CategoryBreakdownFilters | undefined = useMemo(
@@ -55,6 +55,7 @@ export const useAnalyticsPageData = (): UseAnalyticsPageDataResult => {
 
   return {
     filters,
+    transactions,
     setFilters,
     state,
     breakdownFilters,

@@ -1,1 +1,2 @@
-export { computeDelta, computeTrend } from './compute-delta';
+export { computeDelta } from './compute-delta';
+export { computeTrend } from './compute-trend';

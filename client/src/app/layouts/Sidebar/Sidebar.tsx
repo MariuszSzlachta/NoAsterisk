@@ -21,7 +21,11 @@ interface SidebarProps {
   readonly isAdminArea: boolean;
 }
 
-export const Sidebar = ({ onNavigate, mobile = false, isAdminArea }: SidebarProps): React.JSX.Element => {
+export const Sidebar = ({
+  onNavigate,
+  mobile = false,
+  isAdminArea,
+}: SidebarProps): React.JSX.Element => {
   const { t } = useTranslation();
   const sectionLabel = t(isAdminArea ? 'nav.admin' : 'nav.overview');
 
@@ -38,12 +42,22 @@ export const Sidebar = ({ onNavigate, mobile = false, isAdminArea }: SidebarProp
         className="flex flex-col gap-0.5 px-3 pt-1.5"
       >
         {isAdminArea ? (
-          <SidebarNavLink mobile={mobile} icon={Shield} to="/admin" onClick={onNavigate}>
+          <SidebarNavLink
+            mobile={mobile}
+            icon={Shield}
+            to="/admin"
+            onClick={onNavigate}
+          >
             {t('admin.pageTitle')}
           </SidebarNavLink>
         ) : (
           <>
-            <SidebarNavLink mobile={mobile} icon={LayoutGrid} to="/dashboard" onClick={onNavigate}>
+            <SidebarNavLink
+              mobile={mobile}
+              icon={LayoutGrid}
+              to="/dashboard"
+              onClick={onNavigate}
+            >
               {t('nav.dashboard')}
             </SidebarNavLink>
 
@@ -56,7 +70,12 @@ export const Sidebar = ({ onNavigate, mobile = false, isAdminArea }: SidebarProp
               {t('nav.transactions')}
             </SidebarNavLink>
 
-            <SidebarNavLink mobile={mobile} icon={Upload} to="/import" onClick={onNavigate}>
+            <SidebarNavLink
+              mobile={mobile}
+              icon={Upload}
+              to="/import"
+              onClick={onNavigate}
+            >
               {t('nav.import')}
             </SidebarNavLink>
 
@@ -69,11 +88,21 @@ export const Sidebar = ({ onNavigate, mobile = false, isAdminArea }: SidebarProp
               {t('nav.importHistory')}
             </SidebarNavLink>
 
-            <SidebarNavLink mobile={mobile} icon={Wallet} to="/budgets" onClick={onNavigate}>
+            <SidebarNavLink
+              mobile={mobile}
+              icon={Wallet}
+              to="/budgets"
+              onClick={onNavigate}
+            >
               {t('nav.budgets')}
             </SidebarNavLink>
 
-            <SidebarNavLink mobile={mobile} icon={BarChart3} to="/analytics" onClick={onNavigate}>
+            <SidebarNavLink
+              mobile={mobile}
+              icon={BarChart3}
+              to="/analytics"
+              onClick={onNavigate}
+            >
               {t('nav.analytics')}
             </SidebarNavLink>
 

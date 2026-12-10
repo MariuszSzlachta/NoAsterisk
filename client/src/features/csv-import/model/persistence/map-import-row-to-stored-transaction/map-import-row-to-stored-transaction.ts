@@ -1,7 +1,8 @@
-import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 import type { StoredTransaction } from '#model/transaction/types';
-import type { ImportMappingContext } from '#features/csv-import/model/persistence/types';
+
 import { INVALID_IMPORT_ROW } from '#features/csv-import/model/persistence/map-import-row-to-stored-transaction/constants/invalid-import-row';
+import type { ImportMappingContext } from '#features/csv-import/model/persistence/types';
+import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 import { isSha256Hex } from '#shared/adapters/persistence/crypto';
 
 /**
@@ -21,9 +22,15 @@ export const mapImportRowToStoredTransaction = (
     row.date,
     row.currency,
   ];
-  const containsBlankValue = requiredValues.some((value) => value.trim().length === 0);
+  const containsBlankValue = requiredValues.some(
+    (value) => value.trim().length === 0,
+  );
 
-  if (containsBlankValue || !Number.isFinite(row.amount) || !isSha256Hex(context.contentHash)) {
+  if (
+    containsBlankValue ||
+    !Number.isFinite(row.amount) ||
+    !isSha256Hex(context.contentHash)
+  ) {
     throw new Error(INVALID_IMPORT_ROW);
   }
 

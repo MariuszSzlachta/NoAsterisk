@@ -2,22 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 
 import { Button } from '#shared/ui/Button';
-
-type DropzoneStatus = 'idle' | 'dragover' | 'error';
-
-interface DropzoneProps {
-  readonly accept?: string;
-  readonly maxSizeMb?: number;
-  readonly onFileSelect: (file: File) => void;
-  readonly error?: string;
-  readonly className?: string;
-}
-
-const STATUS_CLASSES: Record<DropzoneStatus, string> = {
-  idle: 'border-border-strong bg-surface-2',
-  dragover: 'border-primary bg-primary/5',
-  error: 'border-expense bg-expense-soft/10',
-};
+import { DROPZONE_STATUS_CLASSES } from '#shared/ui/Dropzone/status-classes';
+import type { DropzoneProps, DropzoneStatus } from '#shared/ui/Dropzone/types';
 
 export const Dropzone = ({
   accept = '.csv',
@@ -34,11 +20,13 @@ export const Dropzone = ({
   const validate = useCallback(
     (file: File): string | null => {
       if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) {
-        return `Plik przekracza ${maxSizeMb} MB`;
+        return `Plik przekracza ${String(maxSizeMb)} MB`;
       }
+
       if (accept && !file.name.toLowerCase().endsWith('.csv')) {
         return 'Dozwolone tylko pliki .csv';
       }
+
       return null;
     },
     [accept, maxSizeMb],
@@ -51,6 +39,7 @@ export const Dropzone = ({
         setStatus('error');
         return;
       }
+
       setStatus('idle');
       onFileSelect(file);
     },
@@ -99,7 +88,7 @@ export const Dropzone = ({
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
-      className={`flex flex-col items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed px-6 py-11 transition-colors ${STATUS_CLASSES[currentStatus]} ${className}`}
+      className={`flex flex-col items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed px-6 py-11 transition-colors ${DROPZONE_STATUS_CLASSES[currentStatus]} ${className}`}
       role="button"
       tabIndex={0}
       aria-label="Upuść plik CSV lub kliknij aby wybrać"

@@ -10,8 +10,10 @@ export const isRemoteAtHighWater = (
   if (
     metadata.observedRevision === undefined ||
     metadata.highWaterEnvelopeHash === undefined
-  )
+  ) {
     return false;
+  }
+
   return (
     remote.revision === metadata.observedRevision &&
     remote.envelopeHash === metadata.highWaterEnvelopeHash

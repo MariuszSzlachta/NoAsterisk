@@ -1,7 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { StoredTransaction } from '#model/transaction/types';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CategoryDrilldown } from './CategoryDrilldown';
+import type { CategoryBreakdownFilters } from '#features/analytics/model/types';
+import { CategoryDrilldown } from '#features/analytics/ui/CategoryDrilldown/CategoryDrilldown';
+
+const transactions: readonly StoredTransaction[] = [];
+const filters: CategoryBreakdownFilters = {
+  metric: 'expenses',
+  period: '1m',
+  granularity: 'monthly',
+};
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -23,13 +32,15 @@ vi.mock('#shared/adapters/charts', () => ({
 
 describe('CategoryDrilldown', () => {
   it('renders trend and transactions and allows closing the drilldown', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     render(
       <CategoryDrilldown
         id="food-details"
-        category="Food"
+        categoryId="cat-food"
+        categoryLabel="Food"
         color="#123456"
-        filters={{ metric: 'expenses', period: '1m', granularity: 'monthly' }}
+        filters={filters}
+        transactions={transactions}
         onClose={onClose}
       />,
     );

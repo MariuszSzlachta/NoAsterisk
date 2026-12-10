@@ -26,13 +26,13 @@
  *   --no-headless        Show browser (debug)
  */
 
-import { chromium } from 'playwright';
-import { mkdirSync, existsSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { chromium } from "playwright";
+import { mkdirSync, existsSync } from "node:fs";
+import { resolve, join } from "node:path";
 
 const args = process.argv.slice(2);
 
-if (args.length === 0 || args[0] === '--help') {
+if (args.length === 0 || args[0] === "--help") {
   console.log(`
 Usage: node scripts/playwright-screenshot.mjs <path> [options]
 
@@ -51,7 +51,7 @@ Usage: node scripts/playwright-screenshot.mjs <path> [options]
 }
 
 // Parse arguments
-const urlPath = args[0].startsWith('/') ? args[0] : `/${args[0]}`;
+const urlPath = args[0].startsWith("/") ? args[0] : `/${args[0]}`;
 
 const getArg = (flag) => {
   const idx = args.indexOf(flag);
@@ -59,28 +59,37 @@ const getArg = (flag) => {
 };
 const hasFlag = (flag) => args.includes(flag);
 
-const name = getArg('--name') || urlPath.replace(/\//g, '-').replace(/^-/, '') || 'page';
-const viewportStr = getArg('--viewport') || '1280x720';
-const [width, height] = viewportStr.split('x').map(Number);
-const waitMs = parseInt(getArg('--wait') || '500', 10);
-const selector = getArg('--selector');
-const fullPage = hasFlag('--full-page');
-const baseUrl = getArg('--base-url') || 'http://localhost:5173';
-const headless = !hasFlag('--no-headless');
+const name =
+  getArg("--name") || urlPath.replace(/\//g, "-").replace(/^-/, "") || "page";
+const viewportStr = getArg("--viewport") || "1280x720";
+const [width, height] = viewportStr.split("x").map(Number);
+const waitMs = parseInt(getArg("--wait") || "500", 10);
+const selector = getArg("--selector");
+const fullPage = hasFlag("--full-page");
+const baseUrl = getArg("--base-url") || "http://localhost:5173";
+const headless = !hasFlag("--no-headless");
 
 // Determine which themes to capture
-const wantDark = hasFlag('--dark');
-const wantLight = hasFlag('--light');
+const wantDark = hasFlag("--dark");
+const wantLight = hasFlag("--light");
 const themes = [];
-if (wantDark) themes.push('dark');
-if (wantLight) themes.push('light');
-if (themes.length === 0) themes.push('dark'); // default
+if (wantDark) {
+  themes.push("dark");
+}
+
+if (wantLight) {
+  themes.push("light");
+}
+
+if (themes.length === 0) {
+  themes.push("dark");
+} // default
 
 // Ensure output directory
-const outDir = resolve(process.cwd(), 'temp/screenshots');
+const outDir = resolve(process.cwd(), "temp/screenshots");
 mkdirSync(outDir, { recursive: true });
 
-async function takeScreenshot() {
+const takeScreenshot = async () => {
   const browser = await chromium.launch({ headless });
   const context = await browser.newContext({ viewport: { width, height } });
   const page = await context.newPage();
@@ -89,11 +98,11 @@ async function takeScreenshot() {
   console.log(`→ Navigating to ${url}`);
 
   try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 15000 });
+    await page.goto(url, { waitUntil: "networkidle", timeout: 15000 });
   } catch (e) {
     // Fallback: try domcontentloaded if networkidle times out
     console.warn(`  networkidle timed out, falling back to domcontentloaded`);
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 10000 });
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 10000 });
   }
 
   if (waitMs > 0) {
@@ -105,14 +114,14 @@ async function takeScreenshot() {
   for (const theme of themes) {
     // Set theme class on <html>
     await page.evaluate((t) => {
-      document.documentElement.classList.remove('dark', 'light');
+      document.documentElement.classList.remove("dark", "light");
       document.documentElement.classList.add(t);
     }, theme);
 
     // Brief wait for CSS variables to apply
     await page.waitForTimeout(100);
 
-    const suffix = themes.length > 1 ? `-${theme}` : '';
+    const suffix = themes.length > 1 ? `-${theme}` : "";
     const filename = `${name}${suffix}.png`;
     const filepath = join(outDir, filename);
 
@@ -122,6 +131,7 @@ async function takeScreenshot() {
         console.error(`  ✗ Selector "${selector}" not found on page`);
         continue;
       }
+
       await element.screenshot({ path: filepath });
     } else {
       await page.screenshot({ path: filepath, fullPage });
@@ -134,16 +144,18 @@ async function takeScreenshot() {
   await browser.close();
 
   if (results.length === 0) {
-    console.error('\n✗ No screenshots captured');
+    console.error("\n✗ No screenshots captured");
     process.exit(1);
   }
 
-  console.log(`\n✓ Done. ${results.length} screenshot(s) saved to temp/screenshots/`);
-  console.log('  To verify: read the image file(s) above');
-}
+  console.log(
+    `\n✓ Done. ${results.length} screenshot(s) saved to temp/screenshots/`,
+  );
+  console.log("  To verify: read the image file(s) above");
+};
 
 takeScreenshot().catch((err) => {
   console.error(`\n✗ Screenshot failed: ${err.message}`);
-  console.error('  Is the dev server running? Try: cd client && npx vite &');
+  console.error("  Is the dev server running? Try: cd client && npx vite &");
   process.exit(1);
 });

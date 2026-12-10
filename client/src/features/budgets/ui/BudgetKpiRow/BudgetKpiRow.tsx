@@ -1,16 +1,22 @@
 import { useTranslation } from 'react-i18next';
-import { PiggyBank, Receipt, Wallet, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, PiggyBank, Receipt, Wallet } from 'lucide-react';
 
+import type { BudgetTransactionInput } from '#features/budgets/model/types/budget-transaction-input';
+import { useBudgetKpi } from '#features/budgets/ui/hooks/useBudgetKpi';
 import { formatAmount } from '#shared/lib';
 import { KpiCard } from '#shared/ui/KpiCard';
 
-import { useBudgetKpi } from '../hooks/useBudgetKpi';
-
 // ─── Component ───────────────────────────────────────────────────
 
-export const BudgetKpiRow = (): React.JSX.Element => {
+interface BudgetKpiRowProps {
+  readonly transactions?: readonly BudgetTransactionInput[];
+}
+
+export const BudgetKpiRow = ({
+  transactions = [],
+}: BudgetKpiRowProps): React.JSX.Element => {
   const { t } = useTranslation();
-  const kpi = useBudgetKpi();
+  const kpi = useBudgetKpi(transactions);
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,5 +1,5 @@
 import { and, asc, eq, lte, or, sql } from 'drizzle-orm';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import { inviteCodes } from '@shared/infrastructure/database/schema';
 import type { SubjectReadScope } from '@privacy/infrastructure/repositories/postgres-subject-data/types';
 

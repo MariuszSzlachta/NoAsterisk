@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   users,
   vaultDeviceEnvelopes,

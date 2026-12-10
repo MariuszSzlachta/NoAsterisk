@@ -34,7 +34,7 @@ export const parseCsvFile = (file: File): Promise<ParsedCsvData> =>
       const boundaries = detectDataBoundaries(rawText, separator);
       const dataSeparator = detectSeparator(boundaries.dataText);
 
-      const result = parseCsv<string[]>(boundaries.dataText, {
+      const result = parseCsv<readonly string[]>(boundaries.dataText, {
         header: false,
         delimiter: dataSeparator,
         skipEmptyLines: true,
@@ -57,6 +57,7 @@ export const parseCsvFile = (file: File): Promise<ParsedCsvData> =>
                   ERROR_CODE_NO_HEADERS,
                 );
               }
+
               return {
                 headers: [...headerTokens],
                 dataRows: rest.map((row) => [...row]),
@@ -70,6 +71,7 @@ export const parseCsvFile = (file: File): Promise<ParsedCsvData> =>
                   ERROR_CODE_NO_DATA,
                 );
               }
+
               return {
                 headers: generatePositionalHeaders(firstRow),
                 dataRows: result.data.map((row) => [...row]),

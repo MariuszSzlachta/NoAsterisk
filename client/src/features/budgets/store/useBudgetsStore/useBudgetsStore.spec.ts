@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useBudgetsStore } from './useBudgetsStore';
+import type { CloseBudgetPeriodParams } from '#features/budgets/model/types/close-budget-period-params';
+import type { CreateBudgetProps } from '#features/budgets/model/types/create-budget-props';
+import { CREATED_AT_ISO_PREFIX_PATTERN } from '#features/budgets/store/useBudgetsStore/created-at-iso';
+import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore/useBudgetsStore';
 import { usePeriodHistoryStore } from '#features/budgets/store/usePeriodHistoryStore';
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-const createStandardBudget = (overrides?: Record<string, unknown>): void => {
+const createStandardBudget = (overrides?: Partial<CreateBudgetProps>): void => {
   useBudgetsStore.getState().createBudget({
     workspaceId: 'ws-test',
     name: 'Groceries',
@@ -18,7 +21,7 @@ const createStandardBudget = (overrides?: Record<string, unknown>): void => {
   });
 };
 
-const createSavingsBudget = (overrides?: Record<string, unknown>): void => {
+const createSavingsBudget = (overrides?: Partial<CreateBudgetProps>): void => {
   useBudgetsStore.getState().createBudget({
     workspaceId: 'ws-test',
     name: 'Savings Fund',
@@ -37,6 +40,7 @@ const getFirstBudgetId = (): string => {
   if (!first) {
     throw new Error('No budgets in store');
   }
+
   return first.id;
 };
 
@@ -63,7 +67,11 @@ describe('useBudgetsStore', () => {
         color: '#34d399',
         limitAmount: 2000,
         limitCurrency: 'PLN',
-        period: { type: 'custom', dateFrom: '2026-07-01', dateTo: '2026-07-31' },
+        period: {
+          type: 'custom',
+          dateFrom: '2026-07-01',
+          dateTo: '2026-07-31',
+        },
         categoryIds: [],
         isArchived: false,
       });
@@ -104,7 +112,7 @@ describe('useBudgetsStore', () => {
       createStandardBudget();
 
       const budget = useBudgetsStore.getState().budgets[0];
-      expect(budget?.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      expect(budget?.createdAt).toMatch(CREATED_AT_ISO_PREFIX_PATTERN);
     });
 
     it('throws when standard budget has null period', () => {
@@ -157,7 +165,9 @@ describe('useBudgetsStore', () => {
 
       useBudgetsStore.getState().updateBudget(id, { name: 'Updated' });
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === id);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === id);
       expect(budget?.name).toBe('Updated');
     });
 
@@ -167,7 +177,9 @@ describe('useBudgetsStore', () => {
 
       useBudgetsStore.getState().updateBudget(id, { limitAmount: 5000 });
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === id);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === id);
       expect(budget?.limitAmount).toBe(5000);
     });
 
@@ -193,7 +205,9 @@ describe('useBudgetsStore', () => {
       const id = getFirstBudgetId();
 
       expect(() => {
-        useBudgetsStore.getState().updateBudget(id, { period: { type: 'monthly' } });
+        useBudgetsStore
+          .getState()
+          .updateBudget(id, { period: { type: 'monthly' } });
       }).toThrow('Cannot add period to savings budget');
     });
 
@@ -212,10 +226,16 @@ describe('useBudgetsStore', () => {
 
       useBudgetsStore.getState().updateBudget(id, { name: 'New Name' });
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === id);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === id);
       expect(budget?.limitAmount).toBe(2000);
       expect(budget?.color).toBe('#34d399');
-      expect(budget?.period).toEqual({ type: 'custom', dateFrom: '2026-07-01', dateTo: '2026-07-31' });
+      expect(budget?.period).toEqual({
+        type: 'custom',
+        dateFrom: '2026-07-01',
+        dateTo: '2026-07-31',
+      });
     });
   });
 
@@ -228,7 +248,9 @@ describe('useBudgetsStore', () => {
 
       useBudgetsStore.getState().archiveBudget(id);
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === id);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === id);
       expect(budget?.isArchived).toBe(true);
     });
 
@@ -251,7 +273,9 @@ describe('useBudgetsStore', () => {
 
       useBudgetsStore.getState().deleteBudget(id);
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === id);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === id);
       expect(budget?.isArchived).toBe(true);
     });
   });
@@ -270,7 +294,11 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'carry_forward' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
       const history = usePeriodHistoryStore.getState().history;
@@ -293,10 +321,16 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'carry_forward' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === budgetId);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === budgetId);
       expect(budget?.limitAmount).toBe(2500);
     });
 
@@ -314,7 +348,11 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'savings', targetBudgetId: savingsId },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
       const history = usePeriodHistoryStore.getState().history;
@@ -339,10 +377,16 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'savings', targetBudgetId: savingsId },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === budgetId);
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === budgetId);
       expect(budget?.limitAmount).toBe(2000);
     });
 
@@ -357,7 +401,11 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'discard' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
       const history = usePeriodHistoryStore.getState().history;
@@ -375,11 +423,21 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'discard' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
-      const budget = useBudgetsStore.getState().budgets.find((b) => b.id === budgetId);
-      expect(budget?.period).toEqual({ type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' });
+      const budget = useBudgetsStore
+        .getState()
+        .budgets.find((b) => b.id === budgetId);
+      expect(budget?.period).toEqual({
+        type: 'custom',
+        dateFrom: '2026-08-01',
+        dateTo: '2026-08-31',
+      });
     });
 
     it('does nothing when budget not found', () => {
@@ -390,7 +448,11 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'discard' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
       const history = usePeriodHistoryStore.getState().history;
@@ -408,7 +470,11 @@ describe('useBudgetsStore', () => {
         rolloverOption: { type: 'discard' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       });
 
       const history = usePeriodHistoryStore.getState().history;
@@ -419,14 +485,18 @@ describe('useBudgetsStore', () => {
       createStandardBudget();
       const budgetId = getFirstBudgetId();
 
-      const params = {
+      const params: CloseBudgetPeriodParams = {
         budgetId,
         spentAmount: 1500,
         remainingAmount: 500,
         rolloverOption: { type: 'carry_forward' },
         periodFrom: '2026-07-01',
         periodTo: '2026-07-31',
-        nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+        nextPeriod: {
+          type: 'custom',
+          dateFrom: '2026-08-01',
+          dateTo: '2026-08-31',
+        },
       };
 
       useBudgetsStore.getState().closeBudgetPeriod(params);
@@ -448,7 +518,11 @@ describe('useBudgetsStore', () => {
           rolloverOption: { type: 'savings', targetBudgetId: 'non-existent' },
           periodFrom: '2026-07-01',
           periodTo: '2026-07-31',
-          nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+          nextPeriod: {
+            type: 'custom',
+            dateFrom: '2026-08-01',
+            dateTo: '2026-08-31',
+          },
         });
       }).toThrow('Savings target budget not found');
     });
@@ -465,7 +539,11 @@ describe('useBudgetsStore', () => {
           rolloverOption: { type: 'discard' },
           periodFrom: '2026-07-01',
           periodTo: '2026-07-31',
-          nextPeriod: { type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' },
+          nextPeriod: {
+            type: 'custom',
+            dateFrom: '2026-08-01',
+            dateTo: '2026-08-31',
+          },
         });
       }).toThrow('spentAmount must be a non-negative finite number');
     });

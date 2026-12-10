@@ -1,7 +1,6 @@
 import { DomainError } from '@budget/domain';
 import { and, eq } from 'drizzle-orm';
-import type { Pool } from 'pg';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   vaultKeysets,
   vaultRecoveryAuthorityChallenges,
@@ -19,6 +18,7 @@ import { recoveryRegistrationFormat } from '@vault-protocol/domain/recovery-regi
 
 describe('PostgresRecoveryRegistrationRepository', () => {
   it('should expose public recovery metadata and reject legacy rotation without losing its authority', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     const registration = await repository.prepare({
@@ -74,23 +74,20 @@ describe('PostgresRecoveryRegistrationRepository', () => {
       fixture.signature.recoveryPublicKey,
     );
   });
-  let pool: Pool | undefined;
-  let database: DrizzleDatabase;
-
-  beforeAll(async () => {
-    const connection = await createPostgresTestConnection();
-    pool = connection.pool;
-    database = connection.database;
-  });
+  const connectionPromise = createPostgresTestConnection();
+  const databasePromise = connectionPromise.then(
+    (connection): DrizzleDatabase => connection.database,
+  );
   afterEach(() => {
     jest.clearAllMocks();
     jest.restoreAllMocks();
   });
   afterAll(async () => {
-    await pool?.end();
+    await (await connectionPromise).pool.end();
   });
 
   it('should register independent public authority without changing encrypted financial data', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     const registration = await repository.prepare({
@@ -135,6 +132,7 @@ describe('PostgresRecoveryRegistrationRepository', () => {
   it.each(['device', 'recovery'])(
     'should reject a wrong %s proof without consuming the legitimate challenge',
     async (proof) => {
+      const database = await databasePromise;
       const fixture = await buildPostgresRecoveryFixture(database);
       const repository = new PostgresRecoveryRegistrationRepository(database);
       const registration = await repository.prepare({
@@ -165,6 +163,7 @@ describe('PostgresRecoveryRegistrationRepository', () => {
   );
 
   it('should reject an old signature replayed against a different challenge', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     const first = await repository.prepare({
@@ -188,6 +187,7 @@ describe('PostgresRecoveryRegistrationRepository', () => {
   });
 
   it('should reject another workspace, key or device before issuing authority', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     await expect(
@@ -214,6 +214,8 @@ describe('PostgresRecoveryRegistrationRepository', () => {
   });
 
   it('should recheck revocation under the common lock after actual signature verification', async () => {
+    const database = await databasePromise;
+    const pool = (await connectionPromise).pool;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     const registration = await repository.prepare({
@@ -223,18 +225,15 @@ describe('PostgresRecoveryRegistrationRepository', () => {
     const command = signRecoveryRegistration(registration, fixture.signature);
     const verifier = new VaultSignatureVerifierAdapter();
     const originalVerify = verifier.verifyRecovery.bind(verifier);
-    if (pool === undefined) throw new Error('Test pool is unavailable');
-    let signalProofVerified: () => void = () => undefined;
     const proofVerified = new Promise<void>((resolve) => {
-      signalProofVerified = resolve;
+      jest
+        .spyOn(verifier, 'verifyRecovery')
+        .mockImplementation(async (...args) => {
+          const valid = await originalVerify(...args);
+          resolve();
+          return valid;
+        });
     });
-    jest
-      .spyOn(verifier, 'verifyRecovery')
-      .mockImplementation(async (...args) => {
-        const valid = await originalVerify(...args);
-        signalProofVerified();
-        return valid;
-      });
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -246,7 +245,9 @@ describe('PostgresRecoveryRegistrationRepository', () => {
         repository,
         verifier,
       ).execute(command);
-      const expectedFailure = expect(confirming).rejects.toThrow(DomainError);
+      const expectedFailure = (async (): Promise<void> => {
+        await expect(confirming).rejects.toThrow(DomainError);
+      })();
       await proofVerified;
       await client.query(
         'UPDATE vault_devices SET revoked = true, status = $1 WHERE id = $2',
@@ -272,6 +273,7 @@ describe('PostgresRecoveryRegistrationRepository', () => {
   });
 
   it('should allow only one concurrent registration of a challenge', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     const registration = await repository.prepare({
@@ -304,6 +306,7 @@ describe('PostgresRecoveryRegistrationRepository', () => {
   });
 
   it('should roll back registration when the database auth deadline has passed even if the application clock lags', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const repository = new PostgresRecoveryRegistrationRepository(database);
     const laggingClock = Date.now() - recoveryRegistrationFormat.ttlMs / 2;

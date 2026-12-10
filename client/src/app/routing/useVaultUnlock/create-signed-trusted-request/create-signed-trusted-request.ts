@@ -36,8 +36,10 @@ export const createSignedTrustedRequest = async (
   if (
     prepared.intent.accountId !== context.accountId ||
     prepared.intent.workspaceId !== context.workspaceId
-  )
+  ) {
     throw new Error('Enrollment account context mismatch');
+  }
+
   return {
     request: parseSignedTrustedRequest({
       kind: signedTrustedQrFormat.kind,

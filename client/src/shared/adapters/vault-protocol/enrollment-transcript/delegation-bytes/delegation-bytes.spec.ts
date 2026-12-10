@@ -15,6 +15,6 @@ describe('browser enrollment delegation parity', () => {
     );
     expect(() =>
       encodeEnrollmentDelegation(buildEnrollmentTranscript()),
-    ).toThrow();
+    ).toThrow('Invalid enrollment delegation');
   });
 });

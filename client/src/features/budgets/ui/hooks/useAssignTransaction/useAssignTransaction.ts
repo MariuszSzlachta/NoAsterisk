@@ -1,20 +1,20 @@
-import { type ChangeEvent, useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { parseISO } from 'date-fns';
 
-// ARCH-EXCEPTION: cross-feature import — budgets needs to assign budgetId on transactions.
-// Transactions feature exports useTransactionsStore via its public API (index.ts).
-// Event-driven decoupling planned in Phase 4.
-import { useTransactionsStore } from '#model/transaction';
-
-import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { getPeriodRange } from '#features/budgets/model/get-period-range';
 import type { BudgetTransactionInput } from '#features/budgets/model/types/budget-transaction-input';
+import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 
 // ─── Hook Interface ──────────────────────────────────────────────
 
 interface UseAssignTransactionProps {
   readonly budgetId: string;
   readonly onClose: () => void;
+  readonly transactions: readonly BudgetTransactionInput[];
+  readonly onAssignTransactions: (
+    transactionIds: readonly string[],
+    budgetId: string,
+  ) => void;
 }
 
 interface UseAssignTransactionReturn {
@@ -32,12 +32,17 @@ interface UseAssignTransactionReturn {
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export const useAssignTransaction = ({ budgetId, onClose }: UseAssignTransactionProps): UseAssignTransactionReturn => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-  const assignBudget = useTransactionsStore((s) => s.assignBudget);
+export const useAssignTransaction = ({
+  budgetId,
+  onClose,
+  transactions,
+  onAssignTransactions,
+}: UseAssignTransactionProps): UseAssignTransactionReturn => {
   const budgets = useBudgetsStore((s) => s.budgets);
 
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
   const [searchQuery, setSearchQuery] = useState('');
 
   const budget = budgets.find((b) => b.id === budgetId);
@@ -48,11 +53,13 @@ export const useAssignTransaction = ({ budgetId, onClose }: UseAssignTransaction
     if (!budget || budget.period === null) {
       return [];
     }
+
     const { from, to } = getPeriodRange(budget.period, now);
     return transactions.filter((tx) => {
       if (tx.budgetId !== undefined) {
         return false;
       }
+
       const txDate = parseISO(tx.date);
       return txDate >= from && txDate <= to;
     });
@@ -80,6 +87,7 @@ export const useAssignTransaction = ({ budgetId, onClose }: UseAssignTransaction
       } else {
         next.add(txId);
       }
+
       return next;
     });
   };
@@ -111,7 +119,7 @@ export const useAssignTransaction = ({ budgetId, onClose }: UseAssignTransaction
       return;
     }
 
-    assignBudget(validIds, budgetId);
+    onAssignTransactions(validIds, budgetId);
     setSelectedIds(new Set());
     onClose();
   };

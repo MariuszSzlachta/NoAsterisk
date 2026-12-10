@@ -20,10 +20,19 @@ echo "🔍 Frontend quality gate — checking $CLIENT_DIR..."
 # ═══════════════════════════════════════════════════════════════
 echo ""
 echo "── TypeScript compilation ──"
-if (cd client && npx tsc --noEmit 2>&1); then
+if (cd client && npx tsc --noEmit --project tsconfig.app.json 2>&1); then
   echo "✅ tsc --noEmit passed"
 else
   echo "❌ TypeScript compilation failed"
+  ERRORS=$((ERRORS + 1))
+fi
+
+echo ""
+echo "── Oxlint and type-aware ESLint ──"
+if npm run lint --workspace=client; then
+  echo "✅ Frontend lint passed"
+else
+  echo "❌ Frontend lint failed"
   ERRORS=$((ERRORS + 1))
 fi
 

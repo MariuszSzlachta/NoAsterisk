@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useCallback, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -22,6 +22,14 @@ export const Modal = ({
   placement = 'center',
 }: ModalProps): React.JSX.Element | null => {
   const titleId = useId();
+  const handleBackdropMouseDown = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>): void => {
+      if (event.target === event.currentTarget) {
+        onClose();
+      }
+    },
+    [onClose],
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -35,7 +43,9 @@ export const Modal = ({
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) {
@@ -50,11 +60,7 @@ export const Modal = ({
           : 'items-center justify-center p-4'
       }`}
       role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
+      onMouseDown={handleBackdropMouseDown}
     >
       <div
         className={`relative w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-card ${className}`}

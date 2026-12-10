@@ -1,30 +1,26 @@
+import type { CategoryInfo } from '#model/category/types';
+import type { StoredTransaction } from '#model/transaction/types';
+
+import { RECENT_LIMIT } from '#features/dashboard-widgets/api/useRecentTransactionsQuery/recent-limit';
+import type { RecentTransactionDto } from '#features/dashboard-widgets/api/useRecentTransactionsQuery/types';
 import {
   createCategoryLabelMap,
   getDashboardCategoryLabel,
 } from '#features/dashboard-widgets/model/category-label';
 import { formatAmount } from '#features/dashboard-widgets/model/transformers';
-import type { RecentTransactionDto } from '#features/dashboard-widgets/model/types';
-import { useCategoriesStore } from '#model/category';
-import { useTransactionsStore } from '#model/transaction';
 import type { QueryState } from '#shared/api';
 
-export type { RecentTransactionDto };
-
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Planned resolution: migrate to TanStack Query when backend provides aggregation endpoints.
-
-const RECENT_LIMIT = 5;
-
-export const useRecentTransactionsQuery = (): QueryState<
-  RecentTransactionDto[]
-> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-  const categories = useCategoriesStore((s) => s.categories);
+export const useRecentTransactionsQuery = (
+  transactions: ReadonlyArray<StoredTransaction>,
+  categories: ReadonlyArray<CategoryInfo>,
+): QueryState<readonly RecentTransactionDto[]> => {
   const categoryLabels = createCategoryLabelMap(categories);
 
-  const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...transactions].toSorted((a, b) =>
+    b.date.localeCompare(a.date),
+  );
 
-  const data: RecentTransactionDto[] = sorted
+  const data: readonly RecentTransactionDto[] = sorted
     .slice(0, RECENT_LIMIT)
     .map((tx) => {
       const lines = tx.description.split('\n');

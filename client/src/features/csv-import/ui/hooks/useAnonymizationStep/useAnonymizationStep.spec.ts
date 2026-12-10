@@ -1,10 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { AnonymizationEntry } from '#features/csv-import/model/types';
+import type {
+  AnonymizationEntry,
+  TransactionRow,
+} from '#features/csv-import/model/types';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-
-import { useAnonymizationStep } from './useAnonymizationStep';
+import { useAnonymizationStep } from '#features/csv-import/ui/hooks/useAnonymizationStep/useAnonymizationStep';
 
 // ─── Test Data ───────────────────────────────────────────────────
 
@@ -37,7 +39,7 @@ const buildEntry = (
   ...overrides,
 });
 
-const buildEntries = (): AnonymizationEntry[] => [
+const buildEntries = (): readonly AnonymizationEntry[] => [
   buildEntry({ rowIndex: 0, status: 'anonymized', accepted: true }),
   buildEntry({
     rowIndex: 1,
@@ -74,7 +76,7 @@ const buildEntries = (): AnonymizationEntry[] => [
   }),
 ];
 
-const buildRows = () => [
+const buildRows = (): ReadonlyArray<TransactionRow> => [
   {
     id: 'r0',
     date: '2026-06-26',

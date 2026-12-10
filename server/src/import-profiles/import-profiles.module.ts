@@ -9,7 +9,7 @@ import { GetImportProfilesHandler } from '@import-profiles/application/queries/g
 import { GetImportProfileByIdHandler } from '@import-profiles/application/queries/get-import-profile-by-id.handler';
 import { DetectImportProfileHandler } from '@import-profiles/application/queries/detect-import-profile.handler';
 import { ImportProfilesController } from '@import-profiles/presentation/import-profiles.controller';
-import { createRepositoryProvider } from '@shared/infrastructure/database/persistence.provider';
+import { createRepositoryProvider } from '@shared/infrastructure/database/persistence-provider';
 
 @Module({
   controllers: [ImportProfilesController],

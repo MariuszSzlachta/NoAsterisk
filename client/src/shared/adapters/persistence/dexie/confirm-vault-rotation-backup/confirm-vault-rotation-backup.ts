@@ -15,8 +15,10 @@ export const confirmVaultRotationBackup = async (
     if (
       metadata?.pendingRotation?.idempotencyKey !== idempotencyKey ||
       metadata.pendingRotation.nextKeyId !== nextKeyId
-    )
+    ) {
       throw createPersistenceCryptoError('Pending rotation context changed');
+    }
+
     await database.metadata.put({
       ...metadata,
       pendingRotation: {

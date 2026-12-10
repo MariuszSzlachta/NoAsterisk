@@ -20,13 +20,10 @@ export const verifySentinel = async (
     SENTINEL_COLLECTION,
     key,
     (candidate): candidate is { readonly value: string } => {
-      if (
-        typeof candidate !== 'object' ||
-        candidate === null ||
-        Array.isArray(candidate)
-      ) {
+      if (Array.isArray(candidate)) {
         return false;
       }
+
       return 'value' in candidate && typeof candidate.value === 'string';
     },
   );

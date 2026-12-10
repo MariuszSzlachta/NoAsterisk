@@ -1,6 +1,6 @@
 import { DomainError } from '@budget/domain';
 import { assertEnrollmentTranscriptSnapshot } from '@vault-protocol/domain/value-objects/enrollment-transcript/assert-snapshot';
-import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/constants';
+import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/enrollment-transcript-format';
 import { encodeEnrollmentTranscript } from '@vault-protocol/domain/value-objects/enrollment-transcript/encode-transcript';
 import type {
   EnrollmentTranscriptScope,
@@ -24,8 +24,9 @@ export class EnrollmentTranscript {
       scope.vaultId !== this.snapshot.vaultId ||
       scope.keyId !== this.snapshot.keyId ||
       scope.deviceId !== this.snapshot.deviceId
-    )
+    ) {
       throw new DomainError('Enrollment authorization context mismatch');
+    }
   }
 
   assertLive(now: number): void {
@@ -33,13 +34,16 @@ export class EnrollmentTranscript {
       !Number.isSafeInteger(now) ||
       now < this.snapshot.createdAt ||
       now >= this.snapshot.expiresAt
-    )
+    ) {
       throw new DomainError('Enrollment authorization expired');
+    }
   }
 
   toDelegationSigningBytes(): Uint8Array<ArrayBuffer> {
-    if (this.snapshot.purpose !== 'trusted')
+    if (this.snapshot.purpose !== 'trusted') {
       throw new DomainError('Enrollment does not accept device delegation');
+    }
+
     return encodeEnrollmentTranscript([
       enrollmentTranscriptFormat.delegationDomain,
       enrollmentTranscriptFormat.version,

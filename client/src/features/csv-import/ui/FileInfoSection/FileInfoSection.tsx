@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { File, Hash, Landmark, List, Type } from 'lucide-react';
 
-import { Button } from '#shared/ui/Button';
-
 import { DetectionChip } from '#features/csv-import/ui/DetectionChip';
-
 import { useFileInfoSection } from '#features/csv-import/ui/FileInfoSection/useFileInfoSection';
+import { Button } from '#shared/ui/Button';
 
 export const FileInfoSection = (): React.JSX.Element => {
   const { t } = useTranslation();

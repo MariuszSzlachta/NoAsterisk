@@ -1,13 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { computeNextPeriod } from '#features/budgets/model/compute-next-period';
+import { MAP_BUDGET_RECORD_SAVINGS_ERROR_PATTERN } from '#features/budgets/model/map-budget-record-error-pattern';
 import { mapBudgetRecordToViewModel } from '#features/budgets/model/map-budget-record-to-view-model';
 import { mapSavingsBudgetToViewModel } from '#features/budgets/model/map-savings-budget-to-view-model';
-import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
-import type { BudgetRecord } from '#features/budgets/model/types/budget-record';
 import type { BudgetTransactionInput } from '#features/budgets/model/types/budget-transaction-input';
+import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
+import type { SavingsBudgetRecord } from '#features/budgets/model/types/savings-budget-record';
+import type { StandardBudgetRecord } from '#features/budgets/model/types/standard-budget-record';
 
-const buildBudgetRecord = (overrides?: Partial<BudgetRecord>): BudgetRecord => ({
+const buildBudgetRecord = (
+  overrides?: Partial<StandardBudgetRecord>,
+): StandardBudgetRecord => ({
   id: 'budget-1',
   workspaceId: 'ws-1',
   budgetType: 'standard',
@@ -22,7 +26,26 @@ const buildBudgetRecord = (overrides?: Partial<BudgetRecord>): BudgetRecord => (
   ...overrides,
 });
 
-const buildTransaction = (overrides?: Partial<BudgetTransactionInput>): BudgetTransactionInput => ({
+const buildSavingsBudgetRecord = (
+  overrides?: Partial<SavingsBudgetRecord>,
+): SavingsBudgetRecord => ({
+  id: 'savings-1',
+  workspaceId: 'ws-1',
+  budgetType: 'savings',
+  name: 'Fundusz awaryjny',
+  color: '#10b981',
+  limitAmount: 10000,
+  limitCurrency: 'PLN',
+  period: null,
+  categoryIds: [],
+  createdAt: '2026-06-01T00:00:00.000Z',
+  isArchived: false,
+  ...overrides,
+});
+
+const buildTransaction = (
+  overrides?: Partial<BudgetTransactionInput>,
+): BudgetTransactionInput => ({
   id: 'tx-1',
   date: '2026-06-15',
   description: 'BIEDRONKA',
@@ -149,7 +172,9 @@ describe('mapBudgetRecordToViewModel', () => {
     const budget = buildBudgetRecord({
       period: { type: 'custom', dateFrom: '2026-06-01', dateTo: '2026-06-30' },
     });
-    const transactions = [buildTransaction({ date: '2026-06-10', amount: -300 })];
+    const transactions = [
+      buildTransaction({ date: '2026-06-10', amount: -300 }),
+    ];
 
     const vm = mapBudgetRecordToViewModel(budget, transactions, now);
 
@@ -160,7 +185,9 @@ describe('mapBudgetRecordToViewModel', () => {
 
   it('handles yearly period', () => {
     const budget = buildBudgetRecord({ period: { type: 'yearly' } });
-    const transactions = [buildTransaction({ date: '2026-06-10', amount: -1000 })];
+    const transactions = [
+      buildTransaction({ date: '2026-06-10', amount: -1000 }),
+    ];
 
     const vm = mapBudgetRecordToViewModel(budget, transactions, now);
 
@@ -190,7 +217,9 @@ describe('mapBudgetRecordToViewModel — awaitingClosure', () => {
     });
     // now is July 15 — past the period end
     const now = new Date('2026-07-15T12:00:00.000Z');
-    const transactions = [buildTransaction({ date: '2026-06-10', amount: -500 })];
+    const transactions = [
+      buildTransaction({ date: '2026-06-10', amount: -500 }),
+    ];
 
     const vm = mapBudgetRecordToViewModel(budget, transactions, now);
 
@@ -202,7 +231,9 @@ describe('mapBudgetRecordToViewModel — awaitingClosure', () => {
       period: { type: 'custom', dateFrom: '2026-06-01', dateTo: '2026-06-30' },
     });
     const now = new Date('2026-06-15T12:00:00.000Z');
-    const transactions = [buildTransaction({ date: '2026-06-10', amount: -500 })];
+    const transactions = [
+      buildTransaction({ date: '2026-06-10', amount: -500 }),
+    ];
 
     const vm = mapBudgetRecordToViewModel(budget, transactions, now);
 
@@ -214,18 +245,22 @@ describe('mapBudgetRecordToViewModel — awaitingClosure', () => {
       period: { type: 'custom', dateFrom: '2026-06-01', dateTo: '2026-06-30' },
     });
     const now = new Date('2026-07-15T12:00:00.000Z');
-    const transactions = [buildTransaction({ date: '2026-06-10', amount: -500 })];
-    const history: readonly PeriodHistoryRecord[] = [{
-      id: 'ph-1',
-      budgetId: 'budget-1',
-      periodFrom: '2026-06-01',
-      periodTo: '2026-06-30',
-      limitAmount: 2000,
-      spentAmount: 500,
-      remainingAmount: 1500,
-      closedAt: '2026-07-01T10:00:00.000Z',
-      rollover: null,
-    }];
+    const transactions = [
+      buildTransaction({ date: '2026-06-10', amount: -500 }),
+    ];
+    const history: readonly PeriodHistoryRecord[] = [
+      {
+        id: 'ph-1',
+        budgetId: 'budget-1',
+        periodFrom: '2026-06-01',
+        periodTo: '2026-06-30',
+        limitAmount: 2000,
+        spentAmount: 500,
+        remainingAmount: 1500,
+        closedAt: '2026-07-01T10:00:00.000Z',
+        rollover: null,
+      },
+    ];
 
     const vm = mapBudgetRecordToViewModel(budget, transactions, now, history);
 
@@ -233,22 +268,17 @@ describe('mapBudgetRecordToViewModel — awaitingClosure', () => {
   });
 
   it('throws when called on savings budget (period: null)', () => {
-    const budget = buildBudgetRecord({ period: null, budgetType: 'savings' });
+    const budget = buildSavingsBudgetRecord();
     const now = new Date('2026-06-15T12:00:00.000Z');
 
-    expect(() => mapBudgetRecordToViewModel(budget, [], now)).toThrow(/savings budget/);
+    expect(() => mapBudgetRecordToViewModel(budget, [], now)).toThrow(
+      MAP_BUDGET_RECORD_SAVINGS_ERROR_PATTERN,
+    );
   });
 });
 
 describe('mapSavingsBudgetToViewModel', () => {
-  const savingsBudget = buildBudgetRecord({
-    id: 'savings-1',
-    budgetType: 'savings',
-    name: 'Fundusz awaryjny',
-    color: '#10b981',
-    limitAmount: 10000,
-    period: null,
-  });
+  const savingsBudget = buildSavingsBudgetRecord();
 
   const allBudgets = [
     buildBudgetRecord({ id: 'budget-groceries', name: 'Zakupy spożywcze' }),
@@ -266,7 +296,11 @@ describe('mapSavingsBudgetToViewModel', () => {
         spentAmount: 1800,
         remainingAmount: 700,
         closedAt: '2026-07-01T10:00:00.000Z',
-        rollover: { amount: 700, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 700,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       },
     ];
 
@@ -310,7 +344,11 @@ describe('mapSavingsBudgetToViewModel', () => {
         spentAmount: 0,
         remainingAmount: 2500,
         closedAt: '2026-07-01T10:00:00.000Z',
-        rollover: { amount: 15000, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 15000,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       },
     ];
 
@@ -340,14 +378,30 @@ describe('computeNextPeriod', () => {
   });
 
   it('computes next custom period starting day after current end with same duration', () => {
-    const result = computeNextPeriod({ type: 'custom', dateFrom: '2026-07-01', dateTo: '2026-07-31' });
+    const result = computeNextPeriod({
+      type: 'custom',
+      dateFrom: '2026-07-01',
+      dateTo: '2026-07-31',
+    });
 
-    expect(result).toEqual({ type: 'custom', dateFrom: '2026-08-01', dateTo: '2026-08-31' });
+    expect(result).toEqual({
+      type: 'custom',
+      dateFrom: '2026-08-01',
+      dateTo: '2026-08-31',
+    });
   });
 
   it('handles custom period spanning month boundary', () => {
-    const result = computeNextPeriod({ type: 'custom', dateFrom: '2026-06-15', dateTo: '2026-07-14' });
+    const result = computeNextPeriod({
+      type: 'custom',
+      dateFrom: '2026-06-15',
+      dateTo: '2026-07-14',
+    });
 
-    expect(result).toEqual({ type: 'custom', dateFrom: '2026-07-15', dateTo: '2026-08-13' });
+    expect(result).toEqual({
+      type: 'custom',
+      dateFrom: '2026-07-15',
+      dateTo: '2026-08-13',
+    });
   });
 });

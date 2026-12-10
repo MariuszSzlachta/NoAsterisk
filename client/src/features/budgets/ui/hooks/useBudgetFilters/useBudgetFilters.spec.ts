@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { useBudgetFilters } from './useBudgetFilters';
+import { useBudgetFilters } from '#features/budgets/ui/hooks/useBudgetFilters/useBudgetFilters';
 
 describe('useBudgetFilters', () => {
   it('initializes with monthly period', () => {

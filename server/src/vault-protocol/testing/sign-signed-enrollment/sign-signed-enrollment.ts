@@ -44,7 +44,7 @@ export const signSignedEnrollment = (
       dsaEncoding: 'ieee-p1363',
     }).toString('hex'),
   };
-  if (transcript.snapshot.purpose !== 'trusted')
+  if (transcript.snapshot.purpose !== 'trusted') {
     return {
       ...common,
       purpose: transcript.snapshot.purpose,
@@ -52,8 +52,12 @@ export const signSignedEnrollment = (
         ed25519.sign(bytes, device.recoverySeed),
       ).toString('hex'),
     };
-  if (delegation === undefined || approver === undefined)
+  }
+
+  if (delegation === undefined || approver === undefined) {
     throw new Error('Test delegation signer unavailable');
+  }
+
   return {
     ...common,
     purpose: 'trusted',

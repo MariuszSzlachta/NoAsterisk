@@ -23,7 +23,10 @@ export const upgradeRecoveryBackup = async (
     AbortSignal.timeout(VAULT_NETWORK_TIMEOUT_MS),
     assertCurrent,
   );
-  if (bootstrap.recoveryPublicKey !== undefined) return 'already-registered';
+  if (bootstrap.recoveryPublicKey !== undefined) {
+    return 'already-registered';
+  }
+
   const owned = encryptedPersistence.getVaultTransferMaterial(context);
   const recoverySeed = new Uint8Array(recoveryBackupFormat.secretBytes);
   const vmk = new Uint8Array(owned.vmk);
@@ -31,7 +34,10 @@ export const upgradeRecoveryBackup = async (
     crypto.getRandomValues(recoverySeed);
     const code = await encodeRecoveryBackup({ vmk, recoverySeed });
     assertCurrent();
-    if (!(await confirmBackup(code))) return 'cancelled';
+    if (!(await confirmBackup(code))) {
+      return 'cancelled';
+    }
+
     assertCurrent();
     await registerRecoveryAuthority({
       context,

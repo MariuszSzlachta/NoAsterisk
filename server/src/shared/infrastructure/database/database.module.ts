@@ -1,7 +1,10 @@
 import { Module, Inject, OnApplicationShutdown, Global } from '@nestjs/common';
 import { Pool } from 'pg';
-import { databaseProviders } from './database.providers';
-import { DATABASE_POOL, DRIZZLE } from './database.tokens';
+import { databaseProviders } from '@shared/infrastructure/database/database-providers';
+import {
+  DATABASE_POOL,
+  DRIZZLE,
+} from '@shared/infrastructure/database/database.tokens';
 
 @Global()
 @Module({

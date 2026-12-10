@@ -1,18 +1,21 @@
-import { CalendarDays, Check, X } from 'lucide-react';
+import type { DateRange } from 'react-day-picker';
 import {
+  Popover,
   PopoverContent,
   PopoverPortal,
-  Popover,
   PopoverTrigger,
 } from '@radix-ui/react-popover';
-import { useState } from 'react';
-import type { DateRange } from 'react-day-picker';
+import { CalendarDays, Check, X } from 'lucide-react';
 
 import { Button } from '#shared/ui/Button';
 import { Calendar } from '#shared/ui/Calendar';
-
-import { formatRange } from './formatRange';
-import { DEFAULT_PRESETS, type DateRangePreset } from './presets';
+import { DATE_RANGE_PICKER_DEFAULT_PLACEHOLDER } from '#shared/ui/DateRangePicker/date-range-picker-default-placeholder';
+import { formatRange } from '#shared/ui/DateRangePicker/formatRange';
+import {
+  DEFAULT_PRESETS,
+  type DateRangePreset,
+} from '#shared/ui/DateRangePicker/presets';
+import { useDateRangePicker } from '#shared/ui/DateRangePicker/use-date-range-picker';
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -25,10 +28,6 @@ interface DateRangePickerProps {
   readonly className?: string;
 }
 
-// ─── Constants ───────────────────────────────────────────────────
-
-const DEFAULT_PLACEHOLDER = 'Wybierz zakres dat';
-
 // ─── Component ───────────────────────────────────────────────────
 
 export const DateRangePicker = ({
@@ -36,42 +35,22 @@ export const DateRangePicker = ({
   onSelect,
   presets = DEFAULT_PRESETS,
   disabled = false,
-  placeholder = DEFAULT_PLACEHOLDER,
+  placeholder = DATE_RANGE_PICKER_DEFAULT_PLACEHOLDER,
   className,
 }: DateRangePickerProps): React.JSX.Element => {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<DateRange | undefined>(selected);
+  const {
+    open,
+    draft,
+    hasDraft,
+    isRangeComplete,
+    presetActions,
+    handleOpenChange,
+    handleCalendarSelect,
+    handleConfirm,
+    handleClear,
+  } = useDateRangePicker({ selected, onSelect, presets });
 
   const displayValue = formatRange(selected);
-  const hasDraft = draft?.from !== undefined;
-  const isRangeComplete = draft?.from !== undefined && draft.to !== undefined;
-
-  const handleOpenChange = (nextOpen: boolean): void => {
-    if (nextOpen) {
-      setDraft(selected);
-    }
-    setOpen(nextOpen);
-  };
-
-  const handlePresetClick = (preset: DateRangePreset): void => {
-    onSelect(preset.range());
-    setOpen(false);
-  };
-
-  const handleCalendarSelect = (range: DateRange | undefined): void => {
-    setDraft(range);
-  };
-
-  const handleConfirm = (): void => {
-    onSelect(draft);
-    setOpen(false);
-  };
-
-  const handleClear = (): void => {
-    onSelect(undefined);
-    setDraft(undefined);
-    setOpen(false);
-  };
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -86,7 +65,9 @@ export const DateRangePicker = ({
             'disabled:cursor-not-allowed disabled:opacity-50',
             displayValue ? 'text-foreground' : 'text-muted-foreground',
             className,
-          ].filter(Boolean).join(' ')}
+          ]
+            .filter(Boolean)
+            .join(' ')}
         >
           <CalendarDays size={14} className="shrink-0 text-muted-foreground" />
           <span className="truncate">{displayValue ?? placeholder}</span>
@@ -101,16 +82,16 @@ export const DateRangePicker = ({
         >
           <div className="flex w-full">
             {/* Presets sidebar */}
-            {presets.length > 0 && (
+            {presetActions.length > 0 && (
               <div className="hidden flex-col gap-1 border-r border-border p-3 lg:flex">
-                {presets.map((preset) => (
+                {presetActions.map((presetAction) => (
                   <button
-                    key={preset.label}
+                    key={presetAction.label}
                     type="button"
-                    onClick={() => handlePresetClick(preset)}
+                    onClick={presetAction.onClick}
                     className="whitespace-nowrap rounded-md px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                   >
-                    {preset.label}
+                    {presetAction.label}
                   </button>
                 ))}
               </div>
@@ -137,7 +118,11 @@ export const DateRangePicker = ({
                       <X size={14} />
                     </Button>
                   )}
-                  <Button size="sm" onClick={handleConfirm} disabled={!isRangeComplete}>
+                  <Button
+                    size="sm"
+                    onClick={handleConfirm}
+                    disabled={!isRangeComplete}
+                  >
                     <Check size={14} />
                     Zastosuj
                   </Button>

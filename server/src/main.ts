@@ -1,4 +1,5 @@
 import 'dotenv/config';
-import { createApp } from './app-bootstrap';
+import { AppModule } from '@server/app.module';
+import { createApp } from '@server/app-bootstrap';
 
-void createApp().then((app) => app.listen(process.env.PORT ?? 3000));
+void createApp(AppModule).then((app) => app.listen(process.env.PORT ?? 3000));

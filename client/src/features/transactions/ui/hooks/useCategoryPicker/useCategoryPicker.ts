@@ -1,6 +1,4 @@
-import type { ChangeEvent } from 'react';
-import { useState } from 'react';
-
+import { useState, type ChangeEvent } from 'react';
 import type { CategoryInfo } from '#model/category';
 
 // ─── Types ───────────────────────────────────────────────────────
@@ -29,7 +27,9 @@ export const useCategoryPicker = ({
   const [search, setSearch] = useState('');
 
   const filtered = search
-    ? categories.filter((c) => c.label.toLowerCase().includes(search.toLowerCase()))
+    ? categories.filter((c) =>
+        c.label.toLowerCase().includes(search.toLowerCase()),
+      )
     : categories;
 
   const handleOpenChange = (nextOpen: boolean): void => {

@@ -33,26 +33,28 @@ describe('createVaultAbortScope', () => {
     scope.dispose();
   });
   it('should abort the request when the central session locks', () => {
-    let notify: (() => void) | undefined;
-    let unlocked = true;
+    const sessionAbort = new AbortController();
     const scope = createVaultAbortScope(
       buildSession({
-        isUnlocked: () => unlocked,
+        isUnlocked: () => !sessionAbort.signal.aborted,
         subscribe: (listener) => {
-          notify = listener;
-          return () => undefined;
+          sessionAbort.signal.addEventListener('abort', listener, {
+            once: true,
+          });
+          return () => {
+            sessionAbort.signal.removeEventListener('abort', listener);
+          };
         },
       }),
       1000,
     );
-    unlocked = false;
-    notify?.();
+    sessionAbort.abort();
     expect(scope.signal.aborted).toBe(true);
     scope.dispose();
   });
   it('should unsubscribe and cancel the timer when the operation finishes', () => {
     vi.useFakeTimers();
-    const unsubscribe = vi.fn();
+    const unsubscribe = vi.fn<() => void>();
     const scope = createVaultAbortScope(
       buildSession({ subscribe: () => unsubscribe }),
       100,

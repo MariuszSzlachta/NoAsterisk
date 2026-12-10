@@ -23,7 +23,7 @@ export const InviteCodesPanel = ({
     <Card>
       <CardHeader
         title={t('admin.dashboard.codes')}
-        subtitle={`${stats.availableCodes} ${t('admin.dashboard.codesAvailable')} · ${stats.usedCodes} ${t('admin.dashboard.codesUsed')}`}
+        subtitle={`${String(stats.availableCodes)} ${t('admin.dashboard.codesAvailable')} · ${String(stats.usedCodes)} ${t('admin.dashboard.codesUsed')}`}
       />
 
       <div className="mb-4">

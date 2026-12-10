@@ -3,7 +3,9 @@
 // ═══════════════════════════════════════════════════════════════════
 
 // ─── Stored Transaction (persistence shape) ──────────────────────
-export type { StoredTransaction } from '#model/transaction';
+import type { StoredTransaction as SharedStoredTransaction } from '#model/transaction';
+
+export type StoredTransaction = SharedStoredTransaction;
 
 // ─── Category Lookup ─────────────────────────────────────────────
 // Shared category records live in the cross-feature client model.

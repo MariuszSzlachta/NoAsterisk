@@ -1,11 +1,14 @@
 interface SkeletonProps {
-  className?: string;
+  readonly className?: string;
 }
 
 export const Skeleton = ({
   className = '',
 }: SkeletonProps): React.JSX.Element => {
   return (
-    <div className={`animate-pulse rounded-md bg-surface-3 ${className}`} />
+    <div
+      aria-hidden="true"
+      className={`animate-pulse rounded-md bg-surface-3 ${className}`}
+    />
   );
 };

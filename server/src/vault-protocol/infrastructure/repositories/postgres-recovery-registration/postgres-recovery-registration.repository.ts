@@ -2,7 +2,7 @@ import { DomainError } from '@budget/domain';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
 import {
   vaultKeysets,
@@ -31,8 +31,10 @@ export class PostgresRecoveryRegistrationRepository implements RecoveryRegistrat
         sql`select pg_advisory_xact_lock(hashtextextended(${request.vaultId}, 0))`,
       );
       const row = await loadRecoveryRegistrationAuthority(transaction, request);
-      if (row === undefined)
+      if (row === undefined) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       const authority = mapRecoveryAuthorityRowToDomain(row);
       const now = Date.now();
       const registration = new RecoveryAuthorityRegistration({
@@ -74,8 +76,10 @@ export class PostgresRecoveryRegistrationRepository implements RecoveryRegistrat
         })
         .returning();
       const insertedRow = inserted[0];
-      if (insertedRow === undefined)
+      if (insertedRow === undefined) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       return mapRecoveryRegistrationRowToDomain(insertedRow);
     });
   }
@@ -137,29 +141,37 @@ export class PostgresRecoveryRegistrationRepository implements RecoveryRegistrat
         )
         .limit(1);
       const pending = rows[0];
-      if (pending === undefined)
+      if (pending === undefined) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       const stored = mapRecoveryRegistrationRowToDomain(pending);
       stored.assertAuthorizationLive(Date.now(), authDeadline);
       if (
         !Buffer.from(stored.toSigningBytes()).equals(
           Buffer.from(registration.toSigningBytes()),
         )
-      )
+      ) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       const authorityRow = await loadRecoveryRegistrationAuthority(
         transaction,
         snapshot,
       );
-      if (authorityRow === undefined)
+      if (authorityRow === undefined) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       const consumed = stored.consume(
         mapRecoveryAuthorityRowToDomain(authorityRow),
         Date.now(),
       );
       const consumedAt = consumed.snapshot.consumedAt;
-      if (consumedAt === undefined)
+      if (consumedAt === undefined) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       const consumedRows = await transaction
         .update(vaultRecoveryAuthorityChallenges)
         .set({ consumedAt: new Date(consumedAt) })
@@ -175,8 +187,10 @@ export class PostgresRecoveryRegistrationRepository implements RecoveryRegistrat
           ),
         )
         .returning({ id: vaultRecoveryAuthorityChallenges.id });
-      if (consumedRows.length !== 1)
+      if (consumedRows.length !== 1) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
+
       const registered = await transaction
         .update(vaultKeysets)
         .set({
@@ -198,8 +212,9 @@ export class PostgresRecoveryRegistrationRepository implements RecoveryRegistrat
           ),
         )
         .returning({ id: vaultKeysets.id });
-      if (registered.length !== 1)
+      if (registered.length !== 1) {
         throw new DomainError('Recovery authority registration is unavailable');
+      }
     });
   }
 }

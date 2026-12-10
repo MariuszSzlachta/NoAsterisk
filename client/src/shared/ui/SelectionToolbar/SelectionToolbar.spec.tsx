@@ -2,16 +2,28 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SelectionToolbar } from '#shared/ui/SelectionToolbar';
+import {
+  SelectionToolbar,
+  type SelectionAction,
+} from '#shared/ui/SelectionToolbar';
+
+const ACTION_CLICK = vi.fn<() => void>();
+const DISABLED_ACTION_CLICK = vi.fn<() => void>();
+const ACTIONS_WITH_EXPORT: readonly SelectionAction[] = [
+  { label: 'Export', onClick: ACTION_CLICK },
+];
+const DISABLED_ACTIONS: readonly SelectionAction[] = [
+  { label: 'Disabled', onClick: DISABLED_ACTION_CLICK, disabled: true },
+];
 
 describe('SelectionToolbar', () => {
   const defaultProps = {
     count: 3,
-    onClear: vi.fn(),
+    onClear: vi.fn<() => void>(),
     actions: [
-      { label: 'Export', onClick: vi.fn() },
-      { label: 'Delete', onClick: vi.fn(), variant: 'danger' },
-    ],
+      { label: 'Export', onClick: vi.fn<() => void>() },
+      { label: 'Delete', onClick: vi.fn<() => void>(), variant: 'danger' },
+    ] satisfies readonly SelectionAction[],
   };
 
   describe('rendering', () => {
@@ -46,7 +58,7 @@ describe('SelectionToolbar', () => {
 
   describe('interaction', () => {
     it('calls onClear when close button clicked', async () => {
-      const onClear = vi.fn();
+      const onClear = vi.fn<() => void>();
       render(<SelectionToolbar {...defaultProps} onClear={onClear} />);
 
       const closeBtn = screen.getByRole('button', { name: '' });
@@ -56,31 +68,21 @@ describe('SelectionToolbar', () => {
     });
 
     it('calls action onClick when action clicked', async () => {
-      const onClick = vi.fn();
       render(
-        <SelectionToolbar
-          {...defaultProps}
-          actions={[{ label: 'Export', onClick }]}
-        />,
+        <SelectionToolbar {...defaultProps} actions={ACTIONS_WITH_EXPORT} />,
       );
 
       await userEvent.click(screen.getByText('Export'));
 
-      expect(onClick).toHaveBeenCalledOnce();
+      expect(ACTION_CLICK).toHaveBeenCalledOnce();
     });
 
     it('does not call onClick on disabled action', async () => {
-      const onClick = vi.fn();
-      render(
-        <SelectionToolbar
-          {...defaultProps}
-          actions={[{ label: 'Disabled', onClick, disabled: true }]}
-        />,
-      );
+      render(<SelectionToolbar {...defaultProps} actions={DISABLED_ACTIONS} />);
 
       await userEvent.click(screen.getByText('Disabled'));
 
-      expect(onClick).not.toHaveBeenCalled();
+      expect(DISABLED_ACTION_CLICK).not.toHaveBeenCalled();
     });
   });
 });

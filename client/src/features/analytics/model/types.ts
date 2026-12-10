@@ -14,7 +14,7 @@ export type Granularity = 'daily' | 'weekly' | 'monthly';
 export type AnalyticsKpiValueTone = 'income' | 'expense' | 'neutral';
 
 export interface AnalyticsFilters {
-  readonly metrics: MetricType[];
+  readonly metrics: readonly MetricType[];
   readonly period: Period;
   readonly chartType: ChartType;
   readonly granularity: Granularity;
@@ -34,7 +34,7 @@ export interface AnalyticsKpi {
 
 export interface CategoryBreakdownItem {
   readonly categoryId: string;
-  readonly category: string;
+  readonly categoryLabelKey: string;
   readonly amount: number;
   readonly percentage: number;
 }
@@ -48,7 +48,7 @@ export interface CategoryDrilldownTransaction {
 
 export interface CategoryDrilldownData {
   readonly trend: ChartSeries;
-  readonly transactions: CategoryDrilldownTransaction[];
+  readonly transactions: readonly CategoryDrilldownTransaction[];
 }
 
 export interface CategoryBreakdownFilters {

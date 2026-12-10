@@ -3,21 +3,25 @@
 import { useState } from 'react';
 
 import { useChangePasswordMutation } from '#features/user-settings/api/useChangePasswordMutation';
-import type { PasswordFormValues } from '#features/user-settings/model/types/password-form-values';
 import { isPasswordFormValid } from '#features/user-settings/model/is-password-form-valid';
+import type { PasswordFormValues } from '#features/user-settings/model/types/password-form-values';
 import { validatePasswordForm } from '#features/user-settings/model/validate-password-form';
 import { INITIAL_FORM } from '#features/user-settings/ui/hooks/useSecuritySection/constants/initial-form';
 import type { UseSecuritySectionResult } from '#features/user-settings/ui/hooks/useSecuritySection/use-security-section-result';
 
 export const useSecuritySection = (): UseSecuritySectionResult => {
   const { state, mutateAsync } = useChangePasswordMutation();
-  const [formValues, setFormValues] = useState<PasswordFormValues>(INITIAL_FORM);
+  const [formValues, setFormValues] =
+    useState<PasswordFormValues>(INITIAL_FORM);
   const [showPasswords, setShowPasswords] = useState(false);
 
   const validationRules = validatePasswordForm(formValues);
   const isValid = isPasswordFormValid(validationRules);
 
-  const handleFieldChange = (field: keyof PasswordFormValues, value: string): void => {
+  const handleFieldChange = (
+    field: keyof PasswordFormValues,
+    value: string,
+  ): void => {
     setFormValues((prev) => ({ ...prev, [field]: value }));
   };
 

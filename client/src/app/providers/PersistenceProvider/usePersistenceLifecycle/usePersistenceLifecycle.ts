@@ -1,19 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { clearHydratedFinancialStores } from '#app/providers/hydrate-financial-stores';
+import { createAutoLockConfig } from '#app/providers/PersistenceProvider/usePersistenceLifecycle/auto-lock-config';
 import { encryptedPersistence } from '#shared/adapters/persistence';
-import { isAutoLockEnabled } from './auto-lock-config';
-
-const AUTO_LOCK_AFTER_MS = 15 * 60 * 1000;
-const AUTO_LOCK_ENABLED = isAutoLockEnabled(
-  import.meta.env.DEV,
-  import.meta.env.VITE_AUTO_LOCK_ENABLED,
-);
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'touchstart'];
 
 export const usePersistenceLifecycle = (): void => {
-  const autoLockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
+  const [activityVersion, setActivityVersion] = useState(0);
+  const configuredValue =
+    typeof import.meta.env.VITE_AUTO_LOCK_ENABLED === 'string'
+      ? import.meta.env.VITE_AUTO_LOCK_ENABLED
+      : undefined;
+  const autoLockConfig = useMemo(
+    () => createAutoLockConfig(import.meta.env.DEV, configuredValue),
+    [configuredValue],
   );
 
   useEffect(() => {
@@ -27,54 +26,60 @@ export const usePersistenceLifecycle = (): void => {
   }, []);
 
   useEffect(() => {
-    const clearAutoLockTimer = (): void => {
-      if (autoLockTimer.current !== undefined) {
-        clearTimeout(autoLockTimer.current);
-        autoLockTimer.current = undefined;
-      }
-    };
-    const scheduleAutoLock = (): void => {
-      clearAutoLockTimer();
-      if (!AUTO_LOCK_ENABLED || !encryptedPersistence.isUnlocked()) return;
-      autoLockTimer.current = setTimeout(
-        () => encryptedPersistence.lock(),
-        AUTO_LOCK_AFTER_MS,
-      );
-    };
     const handleActivity = (): void => {
-      if (document.visibilityState === 'visible') scheduleAutoLock();
+      if (document.visibilityState === 'visible') {
+        setActivityVersion((version) => version + 1);
+      }
     };
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === 'visible') {
-        scheduleAutoLock();
+        setActivityVersion((version) => version + 1);
       }
     };
     const handlePageHide = (): void => {
-      clearAutoLockTimer();
-      if (!AUTO_LOCK_ENABLED) return;
+      if (!autoLockConfig.enabled) {
+        return;
+      }
+
       encryptedPersistence.lock();
     };
 
-    ACTIVITY_EVENTS.forEach((event) =>
-      window.addEventListener(event, handleActivity),
-    );
+    autoLockConfig.activityEvents.forEach((event) => {
+      window.addEventListener(event, handleActivity);
+    });
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', handlePageHide);
     const unsubscribe = encryptedPersistence.subscribe(() => {
-      if (encryptedPersistence.getSnapshot().status !== 'unlocked')
+      if (encryptedPersistence.getSnapshot().status !== 'unlocked') {
         clearHydratedFinancialStores();
-      scheduleAutoLock();
+      }
+
+      setActivityVersion((version) => version + 1);
     });
-    scheduleAutoLock();
 
     return () => {
-      clearAutoLockTimer();
-      ACTIVITY_EVENTS.forEach((event) =>
-        window.removeEventListener(event, handleActivity),
-      );
+      autoLockConfig.activityEvents.forEach((event) => {
+        window.removeEventListener(event, handleActivity);
+      });
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
       unsubscribe();
     };
-  }, []);
+  }, [autoLockConfig]);
+
+  useEffect(() => {
+    if (!autoLockConfig.enabled || !encryptedPersistence.isUnlocked()) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (encryptedPersistence.isUnlocked()) {
+        encryptedPersistence.lock();
+      }
+    }, autoLockConfig.afterMs);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [activityVersion, autoLockConfig]);
 };

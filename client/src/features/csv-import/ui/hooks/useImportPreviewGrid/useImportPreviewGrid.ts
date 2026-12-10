@@ -3,14 +3,14 @@ import { useImportWizardStore } from '#features/csv-import/store/useImportWizard
 
 interface ImportPreviewGridResult {
   readonly rows: ReadonlyArray<TransactionRow>;
-  readonly handleSelectionChange: (ids: string[]) => void;
+  readonly handleSelectionChange: (ids: readonly string[]) => void;
 }
 
 export const useImportPreviewGrid = (): ImportPreviewGridResult => {
   const rows = useImportWizardStore((s) => s.rows);
   const setSelectedRowIds = useImportWizardStore((s) => s.setSelectedRowIds);
 
-  const handleSelectionChange = (ids: string[]): void => {
+  const handleSelectionChange = (ids: readonly string[]): void => {
     setSelectedRowIds(ids);
   };
 

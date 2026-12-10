@@ -1,18 +1,21 @@
 import { act, renderHook } from '@testing-library/react';
+import type { StoredTransaction } from '#model/transaction';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'zustand/vanilla';
 
+import { deleteImportHistoryBatch } from '#features/csv-import/api/persistence';
 import type { ImportHistoryRecord } from '#features/csv-import/model/history/types';
 import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 import { useImportHistory } from '#features/csv-import/ui/hooks/useImportHistory';
-import { useTransactionsStore } from '#model/transaction';
 
 const deleteImportHistoryBatchMock = vi.hoisted(() =>
-  vi.fn<() => Promise<void>>(),
+  vi.fn<typeof deleteImportHistoryBatch>(),
 );
 
-vi.mock('#features/csv-import/model/persistence', () => ({
-  deleteImportHistoryBatch: (...args: unknown[]) =>
-    deleteImportHistoryBatchMock(...args),
+vi.mock('#features/csv-import/api/persistence', () => ({
+  deleteImportHistoryBatch: (
+    ...args: Parameters<typeof deleteImportHistoryBatch>
+  ) => deleteImportHistoryBatchMock(...args),
 }));
 
 const RECORD: ImportHistoryRecord = {
@@ -24,7 +27,27 @@ const RECORD: ImportHistoryRecord = {
   rejectedCount: 0,
 };
 
+interface TransactionTestState {
+  readonly transactions: ReadonlyArray<StoredTransaction>;
+  readonly removeTransactionsByBatchId: (batchId: string) => void;
+}
+
+const useTransactionsStore = createStore<TransactionTestState>()((set) => ({
+  transactions: [],
+  removeTransactionsByBatchId: (batchId) => {
+    set((state) => ({
+      transactions: state.transactions.filter(
+        (transaction) => transaction.batchId !== batchId,
+      ),
+    }));
+  },
+}));
+
 describe('useImportHistory', () => {
+  const removeTransactionsByBatchId = (batchId: string): void => {
+    useTransactionsStore.getState().removeTransactionsByBatchId(batchId);
+  };
+
   afterEach(() => {
     vi.clearAllMocks();
     useImportHistoryStore.setState({ history: [] });
@@ -33,7 +56,9 @@ describe('useImportHistory', () => {
 
   it('requires confirmation before deleting a batch', () => {
     useImportHistoryStore.setState({ history: [RECORD] });
-    const { result } = renderHook(() => useImportHistory());
+    const { result } = renderHook(() =>
+      useImportHistory(removeTransactionsByBatchId),
+    );
 
     act(() => {
       result.current.requestDelete(RECORD);
@@ -75,7 +100,9 @@ describe('useImportHistory', () => {
       ],
     });
     deleteImportHistoryBatchMock.mockResolvedValue(undefined);
-    const { result } = renderHook(() => useImportHistory());
+    const { result } = renderHook(() =>
+      useImportHistory(removeTransactionsByBatchId),
+    );
 
     act(() => {
       result.current.requestDelete(RECORD);

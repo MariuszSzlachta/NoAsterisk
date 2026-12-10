@@ -1,9 +1,10 @@
-import type { ComponentProps } from 'react';
+import { useCallback, type ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FilterToolbar } from '#features/csv-import/ui/FilterToolbar/FilterToolbar';
+import type { DateRange } from '#shared/ui/DateRangePicker';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -31,14 +32,16 @@ vi.mock('#shared/ui/DateRangePicker', () => ({
     onSelect,
     selected,
   }: {
-    placeholder?: string;
-    onSelect: (range: unknown) => void;
-    selected?: { from?: Date; to?: Date };
+    readonly placeholder?: string;
+    readonly onSelect: (range: DateRange | undefined) => void;
+    readonly selected?: { readonly from?: Date; readonly to?: Date };
   }) => {
-    const handleApply = (): void => {
+    const handleApply = useCallback((): void => {
       onSelect({ from: new Date('2026-03-01'), to: new Date('2026-03-31') });
-    };
-    const handleClear = (): void => onSelect(undefined);
+    }, [onSelect]);
+    const handleClear = useCallback((): void => {
+      onSelect(undefined);
+    }, [onSelect]);
 
     return (
       <div data-testid="date-range-picker">
@@ -66,9 +69,9 @@ const defaultProps: ComponentProps<typeof FilterToolbar> = {
   typeFilter: 'all',
   dateFrom: '',
   dateTo: '',
-  onTypeChange: vi.fn(),
-  onDateFromChange: vi.fn(),
-  onDateToChange: vi.fn(),
+  onTypeChange: vi.fn<() => void>(),
+  onDateFromChange: vi.fn<() => void>(),
+  onDateToChange: vi.fn<() => void>(),
   incomeCount: 10,
   expenseCount: 25,
   totalCount: 35,
@@ -94,7 +97,7 @@ describe('FilterToolbar', () => {
 
   it('calls onTypeChange when tab is clicked', async () => {
     const user = userEvent.setup();
-    const onTypeChange = vi.fn();
+    const onTypeChange = vi.fn<() => void>();
 
     render(<FilterToolbar {...defaultProps} onTypeChange={onTypeChange} />);
 
@@ -105,8 +108,8 @@ describe('FilterToolbar', () => {
 
   it('calls onDateFromChange and onDateToChange when date range is selected', async () => {
     const user = userEvent.setup();
-    const onDateFromChange = vi.fn();
-    const onDateToChange = vi.fn();
+    const onDateFromChange = vi.fn<() => void>();
+    const onDateToChange = vi.fn<() => void>();
 
     render(
       <FilterToolbar
@@ -124,8 +127,8 @@ describe('FilterToolbar', () => {
 
   it('calls with empty strings when date range is cleared', async () => {
     const user = userEvent.setup();
-    const onDateFromChange = vi.fn();
-    const onDateToChange = vi.fn();
+    const onDateFromChange = vi.fn<() => void>();
+    const onDateToChange = vi.fn<() => void>();
 
     render(
       <FilterToolbar

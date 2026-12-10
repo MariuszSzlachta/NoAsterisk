@@ -27,14 +27,14 @@ export interface SubjectDeviceReader {
     workspaceId: string,
   ): Promise<
     ReadonlyArray<{
-      deviceId: string;
-      vaultId: string;
-      keyId: string;
-      status: string;
-      createdAt: string;
-      lastSeenAt: string;
-      signingPublicKey?: string;
-      revokedAt?: string;
+      readonly deviceId: string;
+      readonly vaultId: string;
+      readonly keyId: string;
+      readonly status: string;
+      readonly createdAt: string;
+      readonly lastSeenAt: string;
+      readonly signingPublicKey?: string;
+      readonly revokedAt?: string;
     }>
   >;
 }

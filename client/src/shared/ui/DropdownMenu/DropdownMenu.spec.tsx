@@ -2,13 +2,18 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DropdownMenu } from '#shared/ui/DropdownMenu';
+import { DropdownMenu, type DropdownMenuEntry } from '#shared/ui/DropdownMenu';
 
 describe('DropdownMenu', () => {
   const defaultItems = [
-    { label: 'Edit', onClick: vi.fn() },
-    { label: 'Delete', onClick: vi.fn(), variant: 'danger' },
-  ];
+    { label: 'Edit', onClick: vi.fn<() => void>() },
+    { label: 'Delete', onClick: vi.fn<() => void>(), variant: 'danger' },
+  ] satisfies readonly DropdownMenuEntry[];
+  const separatorItems = [
+    { label: 'Edit', onClick: vi.fn<() => void>() },
+    { type: 'separator' },
+    { label: 'Delete', onClick: vi.fn<() => void>(), variant: 'danger' },
+  ] satisfies readonly DropdownMenuEntry[];
 
   describe('rendering', () => {
     it('renders trigger button', () => {
@@ -35,8 +40,11 @@ describe('DropdownMenu', () => {
     });
 
     it('calls onClick and closes menu when item clicked', async () => {
-      const onClick = vi.fn();
-      render(<DropdownMenu items={[{ label: 'Edit', onClick }]} />);
+      const onClick = vi.fn<() => void>();
+      const items = [
+        { label: 'Edit', onClick },
+      ] satisfies readonly DropdownMenuEntry[];
+      render(<DropdownMenu items={items} />);
 
       await userEvent.click(screen.getByRole('button'));
       await userEvent.click(screen.getByText('Edit'));
@@ -46,12 +54,11 @@ describe('DropdownMenu', () => {
     });
 
     it('does not call onClick on disabled item', async () => {
-      const onClick = vi.fn();
-      render(
-        <DropdownMenu
-          items={[{ label: 'Disabled', onClick, disabled: true }]}
-        />,
-      );
+      const onClick = vi.fn<() => void>();
+      const items = [
+        { label: 'Disabled', onClick, disabled: true },
+      ] satisfies readonly DropdownMenuEntry[];
+      render(<DropdownMenu items={items} />);
 
       await userEvent.click(screen.getByRole('button'));
       await userEvent.click(screen.getByText('Disabled'));
@@ -73,15 +80,7 @@ describe('DropdownMenu', () => {
 
   describe('separators', () => {
     it('renders separator between items', async () => {
-      render(
-        <DropdownMenu
-          items={[
-            { label: 'Edit', onClick: vi.fn() },
-            { type: 'separator' },
-            { label: 'Delete', onClick: vi.fn(), variant: 'danger' },
-          ]}
-        />,
-      );
+      render(<DropdownMenu items={separatorItems} />);
 
       await userEvent.click(screen.getByRole('button'));
 

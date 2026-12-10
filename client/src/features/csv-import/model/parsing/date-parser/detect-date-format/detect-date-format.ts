@@ -1,7 +1,6 @@
-import type { DateFormat } from '#features/csv-import/model/parsing/types/date-format';
-
 import { ALL_FORMATS } from '#features/csv-import/model/parsing/date-parser/formats/all-formats';
 import { isValidDate } from '#features/csv-import/model/parsing/date-parser/formats/is-valid-date';
+import type { DateFormat } from '#features/csv-import/model/parsing/types/date-format';
 
 export const detectDateFormat = (
   samples: readonly string[],
@@ -17,6 +16,7 @@ export const detectDateFormat = (
       if (!m) {
         return false;
       }
+
       const parsed = fmt.parse(m);
       return (
         parsed !== null && isValidDate(parsed.year, parsed.month, parsed.day)

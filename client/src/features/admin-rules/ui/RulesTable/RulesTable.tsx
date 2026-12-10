@@ -21,12 +21,13 @@ export const RulesTable = ({ onEdit }: RulesTableProps): React.JSX.Element => {
     cancelDelete,
     getRowKey,
   } = useRulesTablePresentation(onEdit);
-  if (rules.length === 0)
+  if (rules.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
         {t('rules.emptyState')}
       </p>
     );
+  }
 
   return (
     <>

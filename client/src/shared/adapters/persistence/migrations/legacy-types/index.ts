@@ -1,6 +1,15 @@
 export type {
   EncryptedLegacySource,
+  LegacyBudgetPeriodRecord,
+  LegacyBudgetRecord,
+  LegacyBudgetRecordBase,
+  LegacyCategoryInfo,
   LegacyMigrationResult,
+  LegacyPeriodHistoryRecord,
+  LegacyRecord,
+  LegacyRolloverRecord,
+  LegacyRuleRecord,
   LegacySource,
+  LegacyStoredTransaction,
   ValidatedLegacySource,
-} from '#shared/adapters/persistence/migrations/legacy-types/legacy-types';
+} from './types';

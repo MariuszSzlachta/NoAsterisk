@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseMetricsParam } from './parseMetricsParam';
+import { parseMetricsParam } from '#features/analytics/model/parseMetricsParam/parseMetricsParam';
 
 describe('parseMetricsParam', () => {
   it('returns default when param is null', () => {

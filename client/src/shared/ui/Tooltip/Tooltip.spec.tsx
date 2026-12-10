@@ -66,6 +66,10 @@ describe('Tooltip', () => {
       );
 
       const trigger = screen.getByText('icon').parentElement;
+      if (trigger === null) {
+        throw new Error('Expected tooltip trigger wrapper');
+      }
+
       await user.hover(trigger);
 
       const tooltip = screen.getByRole('tooltip');

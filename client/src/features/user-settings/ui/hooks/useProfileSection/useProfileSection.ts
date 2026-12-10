@@ -13,7 +13,9 @@ export const useProfileSection = (): UseProfileSectionResult => {
   const { state: saveState, mutateAsync } = useUpdateProfileMutation();
 
   const [editedName, setEditedName] = useState('');
-  const [nameError, setNameError] = useState<DisplayNameError | undefined>(undefined);
+  const [nameError, setNameError] = useState<DisplayNameError | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     if (data?.displayName !== undefined) {
@@ -32,10 +34,12 @@ export const useProfileSection = (): UseProfileSectionResult => {
     if (nameError !== undefined) {
       return false;
     }
+
     const success = await mutateAsync({ displayName: editedName });
     if (success) {
       void refetch();
     }
+
     return success;
   };
 

@@ -1,16 +1,19 @@
 // User Settings — ProfileSection Component
 
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Lock } from 'lucide-react';
 
 import { useProfileSection } from '#features/user-settings/ui/hooks/useProfileSection';
 import { useWorkspaceClipboard } from '#features/user-settings/ui/hooks/useWorkspaceClipboard';
+import { useToast } from '#shared/hooks/useToast';
 import { Button } from '#shared/ui/Button';
 import { Card } from '#shared/ui/Card';
 import { Input } from '#shared/ui/Input';
 
 export const ProfileSection = (): React.JSX.Element => {
   const { t } = useTranslation();
+  const addToast = useToast((state) => state.addToast);
   const {
     profile,
     isLoading,
@@ -26,6 +29,23 @@ export const ProfileSection = (): React.JSX.Element => {
   const { handleCopyWorkspaceId } = useWorkspaceClipboard(
     profile?.workspaceId ?? '',
   );
+
+  const handleNameInputChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      handleNameChange(event.target.value);
+    },
+    [handleNameChange],
+  );
+
+  const handleSaveFromClick = useCallback((): void => {
+    void handleSave();
+  }, [handleSave]);
+
+  const handleCopyWorkspaceIdFromClick = useCallback((): void => {
+    void handleCopyWorkspaceId().catch(() => {
+      addToast(t('settings.profile.copyWorkspaceIdFailed'), 'error');
+    });
+  }, [addToast, handleCopyWorkspaceId, t]);
 
   if (isLoading || !profile) {
     return (
@@ -84,7 +104,7 @@ export const ProfileSection = (): React.JSX.Element => {
         <Input
           label={t('settings.profile.displayName')}
           value={editedName}
-          onChange={(e) => handleNameChange(e.target.value)}
+          onChange={handleNameInputChange}
           error={nameErrorMessage}
           placeholder={t('settings.profile.displayNamePlaceholder')}
         />
@@ -106,7 +126,7 @@ export const ProfileSection = (): React.JSX.Element => {
             <Button
               size="icon"
               variant="ghost"
-              onClick={handleCopyWorkspaceId}
+              onClick={handleCopyWorkspaceIdFromClick}
               aria-label={t('settings.profile.copyWorkspaceId')}
             >
               <Copy size={14} />
@@ -127,7 +147,7 @@ export const ProfileSection = (): React.JSX.Element => {
 
       <div className="mt-4 flex items-center gap-2">
         <Button
-          onClick={handleSave}
+          onClick={handleSaveFromClick}
           disabled={!isDirty || nameError !== undefined || isSaving}
         >
           {isSaving ? t('settings.profile.saving') : t('settings.profile.save')}

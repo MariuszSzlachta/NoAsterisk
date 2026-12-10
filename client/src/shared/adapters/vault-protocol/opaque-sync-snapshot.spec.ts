@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
 import { vaultProtocol } from '#shared/adapters/vault-protocol';
+import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
 
 const context = {
   accountId: 'account-1',
@@ -16,7 +16,10 @@ const createMaterial = async (): Promise<{
   readonly signingKey: CryptoKey;
   readonly verifyKey: CryptoKey;
 }> => {
-  const keys = await vaultProtocol.deriveKeys(vaultProtocol.generateVmk(), context);
+  const keys = await vaultProtocol.deriveKeys(
+    vaultProtocol.generateVmk(),
+    context,
+  );
   const signingKeys = await crypto.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
@@ -69,7 +72,7 @@ describe('opaque sync snapshot', () => {
         material.verifyKey,
         { revision: 0, envelopeHash: '' },
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid sync snapshot');
     await expect(
       opaqueSyncSnapshot.open(
         created.transport,
@@ -87,7 +90,7 @@ describe('opaque sync snapshot', () => {
         material.verifyKey,
         { revision: 0, envelopeHash: '' },
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid sync snapshot');
   });
 
   it('verifies a snapshot from another device with the sender public key', async () => {

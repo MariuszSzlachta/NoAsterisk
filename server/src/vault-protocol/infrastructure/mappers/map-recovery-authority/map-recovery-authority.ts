@@ -5,8 +5,10 @@ import type { RecoveryRegistrationAuthorityRow } from '@vault-protocol/infrastru
 export const mapRecoveryAuthorityRowToDomain = (
   row: RecoveryRegistrationAuthorityRow,
 ): CurrentRecoveryRegistrationAuthority => {
-  if (row.signingPublicKey === null)
+  if (row.signingPublicKey === null) {
     throw new DomainError('Recovery authority registration is unavailable');
+  }
+
   return {
     protocolVersion: row.protocolVersion,
     cryptoSuite: row.cryptoSuite,

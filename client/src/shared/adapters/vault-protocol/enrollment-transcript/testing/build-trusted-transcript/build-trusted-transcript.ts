@@ -2,7 +2,7 @@ import type { EnrollmentTranscriptSnapshot } from '#shared/adapters/vault-protoc
 
 export const buildTrustedEnrollmentTranscript = (): Extract<
   EnrollmentTranscriptSnapshot,
-  { purpose: 'trusted' }
+  { readonly purpose: 'trusted' }
 > => ({
   purpose: 'trusted',
   accountId: 'account',

@@ -1,7 +1,9 @@
 import { PERSISTENCE_EVENTS } from '#shared/adapters/persistence/session/persistence-events';
 import { isRecord } from '#shared/lib/is-record';
 
-export const createPersistenceChannel = (onInvalidation: () => void) => {
+export const createPersistenceChannel = (
+  onInvalidation: () => void,
+): { readonly broadcast: (type: string) => void } => {
   if (typeof BroadcastChannel === 'undefined') {
     return { broadcast: (_type: string): void => undefined };
   }
@@ -11,11 +13,13 @@ export const createPersistenceChannel = (onInvalidation: () => void) => {
     if (!isRecord(event.data) || typeof event.data.type !== 'string') {
       return;
     }
+
     if (
       !PERSISTENCE_EVENTS.invalidatingMessageTypes.includes(event.data.type)
     ) {
       return;
     }
+
     onInvalidation();
   });
 

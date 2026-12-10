@@ -22,6 +22,7 @@ export const useLayeredOverlayDismiss = (
       setChildOpen(false);
       return;
     }
+
     handleClose();
   }, [handleClose, isChildOpen]);
 

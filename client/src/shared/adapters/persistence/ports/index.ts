@@ -5,6 +5,7 @@ export type { EncryptedCollectionWriteIfAbsent } from '#shared/adapters/persiste
 export type { EncryptedRelatedWrite } from '#shared/adapters/persistence/ports/encrypted-related-write';
 export { IMPORT_HISTORY_COLLECTION } from '#shared/adapters/persistence/ports/constants/import-history-collection';
 export { TRANSACTIONS_COLLECTION } from '#shared/adapters/persistence/ports/constants/transactions-collection';
+export { RULES_COLLECTION } from '#shared/adapters/persistence/ports/constants/rules-collection';
 export {
   PERSISTENCE_CRYPTO_VERSION,
   PERSISTENCE_SCHEMA_VERSION,

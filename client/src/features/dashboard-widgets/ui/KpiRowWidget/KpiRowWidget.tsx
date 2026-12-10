@@ -2,7 +2,7 @@ import type { KpiItemVM } from '#features/dashboard-widgets/model/types';
 import { KpiCard } from '#shared/ui/KpiCard';
 
 interface KpiRowWidgetProps {
-  readonly items: KpiItemVM[];
+  readonly items: readonly KpiItemVM[];
 }
 
 export const KpiRowWidget = ({

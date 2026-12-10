@@ -1,3 +1,3 @@
-export { CATEGORY_SELECT_OPTIONS, STUB_CATEGORIES } from '#model/category/constants';
+export { CATEGORY_SELECT_OPTIONS } from '#model/category/category-select-options';
+export { STUB_CATEGORIES } from '#model/category/stub-categories';
 export type { CategoryInfo } from '#model/category/types';
-export { useCategoriesStore } from '#model/category/useCategoriesStore';

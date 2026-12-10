@@ -10,30 +10,58 @@ describe('parseSignedTrustedRequest', () => {
       expect(parseSignedTrustedRequest(fixture.request)).toEqual(
         fixture.request,
       );
-      for (const substitution of [
-        { accountId: 'other' },
-        { workspaceId: 'other' },
-        { vaultId: 'other' },
-        { keyId: 'other' },
-        { oldDeviceId: 'other' },
-        { newDeviceId: 'other' },
-        { requestId: 'other' },
+      const substitutions: ReadonlyArray<{
+        readonly patch: object;
+        readonly message: string;
+      }> = [
         {
-          newEphemeralPublicKey: {
-            ...fixture.request.transferRequest.newEphemeralPublicKey,
-            x: 'other',
-          },
+          patch: { accountId: 'other' },
+          message: 'Trusted-device request context mismatch',
         },
-      ]) {
+        {
+          patch: { workspaceId: 'other' },
+          message: 'Trusted-device request context mismatch',
+        },
+        {
+          patch: { vaultId: 'other' },
+          message: 'Trusted-device request context mismatch',
+        },
+        {
+          patch: { keyId: 'other' },
+          message: 'Trusted-device request context mismatch',
+        },
+        {
+          patch: { oldDeviceId: 'other' },
+          message: 'Trusted-device request context mismatch',
+        },
+        {
+          patch: { newDeviceId: 'other' },
+          message: 'Trusted-device request context mismatch',
+        },
+        {
+          patch: { requestId: 'other' },
+          message: 'Trusted-device request context mismatch',
+        },
+        {
+          patch: {
+            newEphemeralPublicKey: {
+              ...fixture.request.transferRequest.newEphemeralPublicKey,
+              x: 'other',
+            },
+          },
+          message: 'Invalid trusted-device request',
+        },
+      ];
+      for (const { patch, message } of substitutions) {
         expect(() =>
           parseSignedTrustedRequest({
             ...fixture.request,
             transferRequest: {
               ...fixture.request.transferRequest,
-              ...substitution,
+              ...patch,
             },
           }),
-        ).toThrow();
+        ).toThrow(message);
       }
     } finally {
       fixture.vmk.fill(0);
@@ -58,7 +86,9 @@ describe('parseSignedTrustedRequest', () => {
           },
         },
       ]) {
-        expect(() => parseSignedTrustedRequest(value)).toThrow();
+        expect(() => parseSignedTrustedRequest(value)).toThrow(
+          'Invalid trusted-device request',
+        );
       }
     } finally {
       fixture.vmk.fill(0);

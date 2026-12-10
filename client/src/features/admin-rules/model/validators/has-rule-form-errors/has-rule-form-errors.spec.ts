@@ -20,6 +20,12 @@ describe('hasRuleFormErrors', () => {
   });
 
   it('returns false when all fields are undefined', () => {
-    expect(hasRuleFormErrors({ keyword: undefined, categoryId: undefined, priority: undefined })).toBe(false);
+    expect(
+      hasRuleFormErrors({
+        keyword: undefined,
+        categoryId: undefined,
+        priority: undefined,
+      }),
+    ).toBe(false);
   });
 });

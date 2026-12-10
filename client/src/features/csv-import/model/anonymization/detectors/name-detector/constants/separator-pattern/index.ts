@@ -1,1 +1,1 @@
-export { SEPARATOR_PATTERN } from './separator-pattern';
+export { SEPARATOR_PATTERN } from './separator-pattern.pattern';

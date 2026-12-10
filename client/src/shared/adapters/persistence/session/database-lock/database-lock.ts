@@ -1,4 +1,4 @@
-const DATABASE_LOCK_NAME = 'budgetflow-encrypted-database-initialization';
+import { DATABASE_LOCK_NAME } from '#shared/adapters/persistence/session/database-lock/database-lock-name';
 
 /**
  * Serializes persistence critical sections across tabs with Web Locks, falling
@@ -10,7 +10,7 @@ export const createDatabaseLock = (): (<TResult>(
   let localLockTail: Promise<void> = Promise.resolve();
 
   return async <TResult>(task: () => Promise<TResult>): Promise<TResult> => {
-    if (typeof navigator !== 'undefined' && navigator.locks) {
+    if (typeof navigator !== 'undefined' && 'locks' in navigator) {
       return navigator.locks.request(
         DATABASE_LOCK_NAME,
         { mode: 'exclusive' },

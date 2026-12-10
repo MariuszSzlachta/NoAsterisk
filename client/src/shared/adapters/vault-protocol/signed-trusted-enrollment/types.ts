@@ -12,7 +12,7 @@ export interface SignedTrustedRequest {
   readonly formatVersion: 2;
   readonly intent: Extract<
     EnrollmentTranscriptSnapshot,
-    { purpose: 'trusted' }
+    { readonly purpose: 'trusted' }
   >;
   readonly transferRequest: TrustedDeviceRequest;
 }
@@ -21,7 +21,7 @@ export interface SignedTrustedResponse {
   readonly formatVersion: 2;
   readonly intent: Extract<
     EnrollmentTranscriptSnapshot,
-    { purpose: 'trusted' }
+    { readonly purpose: 'trusted' }
   >;
   readonly transferResponse: TrustedDeviceResponse;
   readonly delegationSignature: string;

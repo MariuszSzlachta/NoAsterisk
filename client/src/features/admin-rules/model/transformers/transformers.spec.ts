@@ -1,8 +1,7 @@
+import type { CategoryInfo } from '#model/category';
 import { describe, expect, it } from 'vitest';
 
-import type { CategoryInfo } from '#model/category';
-
-import { mapRuleToViewModel } from './transformers';
+import { mapRuleToViewModel } from '#features/admin-rules/model/transformers/transformers';
 import type { RuleRecord } from '#features/admin-rules/model/types';
 
 // ─── Test Helpers ────────────────────────────────────────────────

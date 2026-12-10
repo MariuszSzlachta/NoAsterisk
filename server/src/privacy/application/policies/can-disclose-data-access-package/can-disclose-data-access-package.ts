@@ -16,6 +16,7 @@ export const canDiscloseDataAccessPackage = (
   if (decision.kind === 'Refused') {
     return extracts.length === 0;
   }
+
   const sourcesWithData = assessments.filter(
     ({ outcome }) => outcome === 'Found',
   );

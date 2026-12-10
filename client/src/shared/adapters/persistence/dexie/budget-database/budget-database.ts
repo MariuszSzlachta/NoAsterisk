@@ -1,16 +1,12 @@
 import Dexie, { type Table } from 'dexie';
 
+import { DATABASE_SCHEMA } from '#shared/adapters/persistence/dexie/budget-database/database-schema';
 import { ENCRYPTED_DATABASE_NAME } from '#shared/adapters/persistence/dexie/database-name';
 import {
   PERSISTENCE_SCHEMA_VERSION,
   type DatabaseMetadataRecord,
   type EncryptedRecordEnvelope,
 } from '#shared/adapters/persistence/ports';
-
-const DATABASE_SCHEMA = {
-  records: '[collection+id], collection, updatedAt',
-  metadata: 'id',
-};
 
 export class BudgetDatabase extends Dexie {
   declare public readonly records: Table<

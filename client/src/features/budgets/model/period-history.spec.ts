@@ -1,14 +1,16 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { BudgetRecord } from '#features/budgets/model/types/budget-record';
-import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
 import { computeSavingsBalance } from '#features/budgets/model/compute-savings-balance';
 import { getInflowHistory } from '#features/budgets/model/get-inflow-history';
 import { getLastInflow } from '#features/budgets/model/get-last-inflow';
+import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
+import type { StandardBudgetRecord } from '#features/budgets/model/types/standard-budget-record';
 
 // ─── Test Builders ───────────────────────────────────────────────
 
-const buildPeriodHistory = (overrides?: Partial<PeriodHistoryRecord>): PeriodHistoryRecord => ({
+const buildPeriodHistory = (
+  overrides?: Partial<PeriodHistoryRecord>,
+): PeriodHistoryRecord => ({
   id: 'ph-1',
   budgetId: 'budget-groceries',
   periodFrom: '2026-07-01',
@@ -21,7 +23,9 @@ const buildPeriodHistory = (overrides?: Partial<PeriodHistoryRecord>): PeriodHis
   ...overrides,
 });
 
-const buildBudgetRecord = (overrides?: Partial<BudgetRecord>): BudgetRecord => ({
+const buildBudgetRecord = (
+  overrides?: Partial<StandardBudgetRecord>,
+): StandardBudgetRecord => ({
   id: 'budget-groceries',
   workspaceId: 'ws-1',
   budgetType: 'standard',
@@ -46,7 +50,11 @@ describe('computeSavingsBalance', () => {
   it('returns 0 when no rollovers target the savings budget', () => {
     const history = [
       buildPeriodHistory({
-        rollover: { amount: 500, targetType: 'same_budget', targetBudgetId: 'budget-groceries' },
+        rollover: {
+          amount: 500,
+          targetType: 'same_budget',
+          targetBudgetId: 'budget-groceries',
+        },
       }),
     ];
 
@@ -57,12 +65,20 @@ describe('computeSavingsBalance', () => {
     const history = [
       buildPeriodHistory({
         id: 'ph-1',
-        rollover: { amount: 700, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 700,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-2',
         budgetId: 'budget-transport',
-        rollover: { amount: 300, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 300,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
     ];
 
@@ -72,11 +88,19 @@ describe('computeSavingsBalance', () => {
   it('ignores rollovers targeting a different savings budget', () => {
     const history = [
       buildPeriodHistory({
-        rollover: { amount: 700, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 700,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-2',
-        rollover: { amount: 400, targetType: 'savings_budget', targetBudgetId: 'savings-2' },
+        rollover: {
+          amount: 400,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-2',
+        },
       }),
     ];
 
@@ -88,7 +112,11 @@ describe('computeSavingsBalance', () => {
       buildPeriodHistory({ rollover: null }),
       buildPeriodHistory({
         id: 'ph-2',
-        rollover: { amount: 500, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 500,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
     ];
 
@@ -99,11 +127,19 @@ describe('computeSavingsBalance', () => {
     const history = [
       buildPeriodHistory({
         id: 'ph-1',
-        rollover: { amount: 700, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 700,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-2',
-        rollover: { amount: -200, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: -200,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
     ];
 
@@ -127,7 +163,11 @@ describe('getLastInflow', () => {
   it('returns null when no rollovers target the savings budget', () => {
     const history = [
       buildPeriodHistory({
-        rollover: { amount: 500, targetType: 'same_budget', targetBudgetId: 'budget-groceries' },
+        rollover: {
+          amount: 500,
+          targetType: 'same_budget',
+          targetBudgetId: 'budget-groceries',
+        },
       }),
     ];
 
@@ -140,13 +180,21 @@ describe('getLastInflow', () => {
         id: 'ph-1',
         budgetId: 'budget-groceries',
         closedAt: '2026-07-01T10:00:00.000Z',
-        rollover: { amount: 500, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 500,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-2',
         budgetId: 'budget-transport',
         closedAt: '2026-08-01T10:00:00.000Z',
-        rollover: { amount: 300, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 300,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
     ];
 
@@ -164,7 +212,11 @@ describe('getLastInflow', () => {
     const history = [
       buildPeriodHistory({
         budgetId: 'budget-deleted',
-        rollover: { amount: 200, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 200,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
     ];
 
@@ -197,28 +249,55 @@ describe('getInflowHistory', () => {
         id: 'ph-1',
         budgetId: 'budget-groceries',
         closedAt: '2026-06-01T10:00:00.000Z',
-        rollover: { amount: 400, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 400,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-2',
         budgetId: 'budget-transport',
         closedAt: '2026-08-01T10:00:00.000Z',
-        rollover: { amount: 300, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 300,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-3',
         budgetId: 'budget-groceries',
         closedAt: '2026-07-01T10:00:00.000Z',
-        rollover: { amount: 500, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 500,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
     ];
 
     const result = getInflowHistory('savings-1', history, budgets);
 
     expect(result).toEqual([
-      { id: 'ph-2', amount: 300, sourceBudgetName: 'Transport', date: '2026-08-01T10:00:00.000Z' },
-      { id: 'ph-3', amount: 500, sourceBudgetName: 'Zakupy spożywcze', date: '2026-07-01T10:00:00.000Z' },
-      { id: 'ph-1', amount: 400, sourceBudgetName: 'Zakupy spożywcze', date: '2026-06-01T10:00:00.000Z' },
+      {
+        id: 'ph-2',
+        amount: 300,
+        sourceBudgetName: 'Transport',
+        date: '2026-08-01T10:00:00.000Z',
+      },
+      {
+        id: 'ph-3',
+        amount: 500,
+        sourceBudgetName: 'Zakupy spożywcze',
+        date: '2026-07-01T10:00:00.000Z',
+      },
+      {
+        id: 'ph-1',
+        amount: 400,
+        sourceBudgetName: 'Zakupy spożywcze',
+        date: '2026-06-01T10:00:00.000Z',
+      },
     ]);
   });
 
@@ -226,11 +305,19 @@ describe('getInflowHistory', () => {
     const history = [
       buildPeriodHistory({
         id: 'ph-1',
-        rollover: { amount: 700, targetType: 'savings_budget', targetBudgetId: 'savings-1' },
+        rollover: {
+          amount: 700,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-1',
+        },
       }),
       buildPeriodHistory({
         id: 'ph-2',
-        rollover: { amount: 400, targetType: 'savings_budget', targetBudgetId: 'savings-2' },
+        rollover: {
+          amount: 400,
+          targetType: 'savings_budget',
+          targetBudgetId: 'savings-2',
+        },
       }),
     ];
 

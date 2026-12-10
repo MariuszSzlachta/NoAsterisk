@@ -16,32 +16,47 @@ describe('useRotationRecoveryConfirmation', () => {
 
   it('should cancel without approving the backup when the dialog is closed', async () => {
     const { result } = renderHook(() => useRotationRecoveryConfirmation());
-    let backup: Promise<boolean> | undefined;
+    const backupResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      backup = result.current.confirmRecoveryCode(code);
+      void result.current
+        .confirmRecoveryCode(code)
+        .then(backupResult, backupResult);
     });
     expect(result.current.recoveryCode).toBe(code);
-    act(() => result.current.handleCancel());
-    await expect(backup).resolves.toBe(false);
+    act(() => {
+      result.current.handleCancel();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(backupResult).toHaveBeenCalledWith(false);
     expect(result.current.recoveryCode).toBeUndefined();
   });
 
   it('should discard the secret and cancel when the vault locks', async () => {
-    let notify: (() => void) | undefined;
-    vi.spyOn(encryptedPersistence, 'subscribe').mockImplementation(
-      (listener) => {
-        notify = listener;
-        return () => undefined;
-      },
-    );
+    const subscribe = vi
+      .spyOn(encryptedPersistence, 'subscribe')
+      .mockImplementation(() => () => {});
     const { result } = renderHook(() => useRotationRecoveryConfirmation());
-    let backup: Promise<boolean> | undefined;
+    const backupResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      backup = result.current.confirmRecoveryCode(code);
+      void result.current
+        .confirmRecoveryCode(code)
+        .then(backupResult, backupResult);
     });
     vi.mocked(encryptedPersistence.isUnlocked).mockReturnValue(false);
-    act(() => notify?.());
-    await expect(backup).resolves.toBe(false);
+    const subscription = subscribe.mock.calls[0];
+    if (subscription === undefined) {
+      throw new Error('Vault lock listener was not subscribed');
+    }
+
+    act(() => {
+      subscription[0]();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(backupResult).toHaveBeenCalledWith(false);
     expect(result.current.recoveryCode).toBeUndefined();
   });
 
@@ -49,26 +64,36 @@ describe('useRotationRecoveryConfirmation', () => {
     const { result, unmount } = renderHook(() =>
       useRotationRecoveryConfirmation(),
     );
-    let backup: Promise<boolean> | undefined;
+    const backupResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      backup = result.current.confirmRecoveryCode(code);
+      void result.current
+        .confirmRecoveryCode(code)
+        .then(backupResult, backupResult);
     });
     unmount();
-    await expect(backup).resolves.toBe(false);
+    await Promise.resolve();
+    expect(backupResult).toHaveBeenCalledWith(false);
   });
 
   it('should refuse another confirmation when one is already pending', async () => {
     const { result } = renderHook(() => useRotationRecoveryConfirmation());
-    let first: Promise<boolean> | undefined;
+    const firstResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      first = result.current.confirmRecoveryCode(code);
+      void result.current
+        .confirmRecoveryCode(code)
+        .then(firstResult, firstResult);
     });
     await expect(result.current.confirmRecoveryCode('another')).resolves.toBe(
       false,
     );
     expect(result.current.recoveryCode).toBe(code);
-    act(() => result.current.handleCancel());
-    await expect(first).resolves.toBe(false);
+    act(() => {
+      result.current.handleCancel();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(firstResult).toHaveBeenCalledWith(false);
   });
 
   it('downloads a rotated backup using the canonical product filename', () => {
@@ -82,13 +107,17 @@ describe('useRotationRecoveryConfirmation', () => {
     act(() => {
       void result.current.confirmRecoveryCode(code);
     });
-    act(() => result.current.handleDownload());
+    act(() => {
+      result.current.handleDownload();
+    });
 
     expect(click).toHaveBeenCalledOnce();
     expect(click.mock.instances[0]).toHaveProperty(
       'download',
       productIdentity.recoveryFilename,
     );
-    act(() => result.current.handleCancel());
+    act(() => {
+      result.current.handleCancel();
+    });
   });
 });

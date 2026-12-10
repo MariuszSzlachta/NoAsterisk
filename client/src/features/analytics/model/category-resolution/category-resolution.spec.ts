@@ -1,26 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getCategoryI18nKey, getCategoryLabel } from './category-resolution';
-
-describe('getCategoryLabel', () => {
-  it('returns Polish label for known category', () => {
-    expect(getCategoryLabel('cat-groceries')).toBe('Spożywcze');
-    expect(getCategoryLabel('cat-transport')).toBe('Transport');
-  });
-
-  it('returns categoryId as-is for unknown category', () => {
-    expect(getCategoryLabel('cat-unknown-xyz')).toBe('cat-unknown-xyz');
-  });
-
-  it('returns "Bez kategorii" for undefined', () => {
-    expect(getCategoryLabel(undefined)).toBe('Bez kategorii');
-  });
-
-  it('returns "Bez kategorii" for empty string', () => {
-    // empty string is falsy → treated as undefined
-    expect(getCategoryLabel('')).toBe('Bez kategorii');
-  });
-});
+import { getCategoryI18nKey } from '#features/analytics/model/category-resolution/category-resolution';
 
 describe('getCategoryI18nKey', () => {
   it('returns i18n key for known category', () => {

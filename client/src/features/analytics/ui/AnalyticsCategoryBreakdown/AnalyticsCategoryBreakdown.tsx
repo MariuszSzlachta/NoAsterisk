@@ -1,42 +1,31 @@
 import { useTranslation } from 'react-i18next';
+import type { StoredTransaction } from '#model/transaction/types';
 
 import type { CategoryBreakdownFilters } from '#features/analytics/model/types';
+import { DRILLDOWN_ID } from '#features/analytics/ui/AnalyticsCategoryBreakdown/drilldown-id';
+import { getCategoryColor } from '#features/analytics/ui/AnalyticsCategoryBreakdown/get-category-color';
 import { BreakdownListItem } from '#features/analytics/ui/BreakdownListItem';
 import { CategoryDrilldown } from '#features/analytics/ui/CategoryDrilldown';
 import { useCategoryBreakdown } from '#features/analytics/ui/hooks/useCategoryBreakdown';
 import { Card, CardHeader } from '#shared/ui/Card';
 import { QueryRenderer } from '#shared/ui/QueryRenderer';
 
-const CATEGORY_COLORS = [
-  'var(--cat-groceries)',
-  'var(--cat-transport)',
-  'var(--cat-subscriptions)',
-  'var(--cat-dining)',
-  'var(--cat-bills)',
-  'var(--cat-entertainment)',
-];
-
-const DEFAULT_COLOR = 'var(--cat-groceries)';
-
-const getCategoryColor = (index: number): string =>
-  CATEGORY_COLORS[index % CATEGORY_COLORS.length] ?? DEFAULT_COLOR;
-
-const DRILLDOWN_ID = 'category-drilldown-panel';
-
 interface AnalyticsCategoryBreakdownProps {
   readonly filters: CategoryBreakdownFilters;
+  readonly transactions: ReadonlyArray<StoredTransaction>;
 }
 
 export const AnalyticsCategoryBreakdown = ({
   filters,
+  transactions,
 }: AnalyticsCategoryBreakdownProps): React.JSX.Element => {
   const { t } = useTranslation();
   const {
     state,
-    selectedCategory,
+    selectedCategoryId,
     createCategoryClickHandler,
     handleDrilldownClose,
-  } = useCategoryBreakdown(filters);
+  } = useCategoryBreakdown(filters, transactions);
 
   return (
     <Card className="!p-4 lg:!p-5">
@@ -60,6 +49,9 @@ export const AnalyticsCategoryBreakdown = ({
           }
 
           const maxAmount = Math.max(...items.map((i) => i.amount), 0);
+          const selectedItem = items.find(
+            (item) => item.categoryId === selectedCategoryId,
+          );
 
           return (
             <div className="flex flex-col gap-4">
@@ -68,22 +60,27 @@ export const AnalyticsCategoryBreakdown = ({
                   <BreakdownListItem
                     key={item.categoryId}
                     item={item}
+                    categoryLabel={t(item.categoryLabelKey)}
                     color={getCategoryColor(index)}
                     maxAmount={maxAmount}
-                    isSelected={selectedCategory === item.category}
+                    isSelected={selectedCategoryId === item.categoryId}
                     drilldownId={DRILLDOWN_ID}
-                    onClick={createCategoryClickHandler(item.category)}
+                    onClick={createCategoryClickHandler(item.categoryId)}
                   />
                 ))}
               </ul>
-              {selectedCategory !== undefined ? (
+              {selectedItem !== undefined ? (
                 <CategoryDrilldown
                   id={DRILLDOWN_ID}
-                  category={selectedCategory}
+                  categoryId={selectedItem.categoryId}
+                  categoryLabel={t(selectedItem.categoryLabelKey)}
                   color={getCategoryColor(
-                    items.findIndex((i) => i.category === selectedCategory),
+                    items.findIndex(
+                      (item) => item.categoryId === selectedItem.categoryId,
+                    ),
                   )}
                   filters={filters}
+                  transactions={transactions}
                   onClose={handleDrilldownClose}
                 />
               ) : null}

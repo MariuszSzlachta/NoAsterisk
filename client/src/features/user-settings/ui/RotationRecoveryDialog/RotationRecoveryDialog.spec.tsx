@@ -16,9 +16,11 @@ describe('RotationRecoveryDialog', () => {
   it('should require the exact saved code before confirming the backup', async () => {
     vi.spyOn(encryptedPersistence, 'isUnlocked').mockReturnValue(true);
     const { result } = renderHook(() => useRotationRecoveryConfirmation());
-    let backup: Promise<boolean> | undefined;
+    const backupResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      backup = result.current.confirmRecoveryCode('local-fixture');
+      void result.current
+        .confirmRecoveryCode('local-fixture')
+        .then(backupResult, backupResult);
     });
     const { rerender } = render(
       <RotationRecoveryDialog confirmation={result.current} />,
@@ -38,7 +40,10 @@ describe('RotationRecoveryDialog', () => {
     rerender(<RotationRecoveryDialog confirmation={result.current} />);
     expect(confirm).toBeEnabled();
     fireEvent.click(confirm);
-    await expect(backup).resolves.toBe(true);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(backupResult).toHaveBeenCalledWith(true);
     expect(result.current.recoveryCode).toBeUndefined();
   });
 });

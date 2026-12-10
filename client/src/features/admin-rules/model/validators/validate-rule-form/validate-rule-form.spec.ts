@@ -40,7 +40,11 @@ describe('validateRuleForm', () => {
   });
 
   it('returns multiple errors simultaneously', () => {
-    const errors = validateRuleForm({ keyword: '', categoryId: '', priority: 0 });
+    const errors = validateRuleForm({
+      keyword: '',
+      categoryId: '',
+      priority: 0,
+    });
     expect(errors.keyword).toBeDefined();
     expect(errors.categoryId).toBeDefined();
     expect(errors.priority).toBeDefined();

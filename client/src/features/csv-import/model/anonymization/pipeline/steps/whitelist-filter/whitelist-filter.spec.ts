@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { filterByWhitelist } from '#features/csv-import/model/anonymization/pipeline/steps/whitelist-filter';
 import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
-
-import { filterByWhitelist } from '#features/csv-import/model/anonymization/pipeline/steps/whitelist-filter';
 
 const DICTS: DictionarySet = {
   firstNames: new Set(),
@@ -13,7 +12,10 @@ const DICTS: DictionarySet = {
   phrases: new Set(['przelew wychodzący']),
 };
 
-const span = (original: string, type = 'name'): DetectionSpan => ({
+const span = (
+  original: string,
+  type: DetectionSpan['type'] = 'name',
+): DetectionSpan => ({
   start: 0,
   end: original.length,
   type: type satisfies DetectionSpan['type'],

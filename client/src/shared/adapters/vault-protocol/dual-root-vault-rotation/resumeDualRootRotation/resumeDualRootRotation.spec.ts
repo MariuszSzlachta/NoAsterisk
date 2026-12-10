@@ -13,16 +13,37 @@ import {
 
 vi.mock('#shared/adapters/persistence', () => ({
   encryptedPersistence: {
-    requireVaultSyncMaterial: vi.fn(),
-    getGeneration: vi.fn(),
-    isUnlocked: vi.fn(),
-    renewPendingVaultRotation: vi.fn(),
-    clearPendingVaultRotation: vi.fn(),
+    requireVaultSyncMaterial:
+      vi.fn<
+        typeof import('#shared/adapters/persistence').encryptedPersistence.requireVaultSyncMaterial
+      >(),
+    getGeneration:
+      vi.fn<
+        typeof import('#shared/adapters/persistence').encryptedPersistence.getGeneration
+      >(),
+    isUnlocked:
+      vi.fn<
+        typeof import('#shared/adapters/persistence').encryptedPersistence.isUnlocked
+      >(),
+    renewPendingVaultRotation:
+      vi.fn<
+        typeof import('#shared/adapters/persistence').encryptedPersistence.renewPendingVaultRotation
+      >(),
+    clearPendingVaultRotation:
+      vi.fn<
+        typeof import('#shared/adapters/persistence').encryptedPersistence.clearPendingVaultRotation
+      >(),
   },
 }));
 vi.mock('#shared/api/vault-protocol/dual-root-rotation', () => ({
-  prepareDualRootRotation: vi.fn(),
-  finalizeDualRootRotation: vi.fn(),
+  prepareDualRootRotation:
+    vi.fn<
+      typeof import('#shared/api/vault-protocol/dual-root-rotation').prepareDualRootRotation
+    >(),
+  finalizeDualRootRotation:
+    vi.fn<
+      typeof import('#shared/api/vault-protocol/dual-root-rotation').finalizeDualRootRotation
+    >(),
 }));
 afterEach(() => vi.resetAllMocks());
 describe('resumeDualRootRotation', () => {
@@ -63,7 +84,10 @@ describe('resumeDualRootRotation', () => {
       encryptedPersistence.renewPendingVaultRotation,
     ).toHaveBeenCalledBefore(vi.mocked(finalizeDualRootRotation));
     const sent = vi.mocked(finalizeDualRootRotation).mock.calls[0]?.[0];
-    if (sent === undefined) throw new Error('Missing proof');
+    if (sent === undefined) {
+      throw new Error('Missing proof');
+    }
+
     expect(
       ed25519.verify(
         hexToBytes(sent.recoverySignature),
@@ -169,13 +193,13 @@ describe('resumeDualRootRotation', () => {
     );
     vi.mocked(encryptedPersistence.getGeneration).mockReturnValue(7);
     vi.mocked(encryptedPersistence.isUnlocked).mockReturnValue(true);
-    vi.mocked(prepareDualRootRotation).mockImplementation(async () => {
+    vi.mocked(prepareDualRootRotation).mockImplementation(() => {
       vi.mocked(encryptedPersistence.isUnlocked).mockReturnValue(false);
-      return {
+      return Promise.resolve({
         ...f.transcript,
         challenge: 'B'.repeat(43),
         expiresAt: new Date(Date.now() + 30_000).toISOString(),
-      };
+      });
     });
     await expect(
       resumeDualRootRotation({

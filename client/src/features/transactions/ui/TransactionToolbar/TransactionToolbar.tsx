@@ -1,29 +1,21 @@
-import { Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Plus, Search } from 'lucide-react';
 
-import type { CategoryInfo } from '#model/category';
+import { CategoryPicker } from '#features/transactions/ui/CategoryPicker';
+import { useTransactionToolbar } from '#features/transactions/ui/hooks/useTransactionToolbar';
+import { EMPTY_TRANSACTION_CATEGORIES } from '#features/transactions/ui/TransactionToolbar/constants/empty-transaction-categories';
+import { TRANSACTION_TYPE_TABS } from '#features/transactions/ui/TransactionToolbar/constants/transaction-type-tabs';
 import { Button } from '#shared/ui/Button';
 import { DateRangePicker } from '#shared/ui/DateRangePicker';
 import { FilterTabs } from '#shared/ui/FilterTabs';
 import { Input } from '#shared/ui/Input';
-
-import { CategoryPicker } from '../CategoryPicker';
-import { useTransactionToolbar } from '../hooks/useTransactionToolbar';
-
-// ─── Constants ───────────────────────────────────────────────────
-
-const TYPE_TABS = [
-  { id: 'all', label: 'Wszystkie' },
-  { id: 'income', label: 'Przychody' },
-  { id: 'expense', label: 'Wydatki' },
-];
 
 // ─── Types ───────────────────────────────────────────────────────
 
 interface TransactionToolbarProps {
   readonly selectionCount?: number;
   readonly onBulkCategoryChange?: (categoryId: string) => void;
-  readonly categories?: ReadonlyArray<CategoryInfo>;
+  readonly categories?: typeof EMPTY_TRANSACTION_CATEGORIES;
   readonly onAddTransaction?: () => void;
 }
 
@@ -32,7 +24,7 @@ interface TransactionToolbarProps {
 export const TransactionToolbar = ({
   selectionCount = 0,
   onBulkCategoryChange,
-  categories = [],
+  categories = EMPTY_TRANSACTION_CATEGORIES,
   onAddTransaction,
 }: TransactionToolbarProps): React.JSX.Element => {
   const { t } = useTranslation();
@@ -59,7 +51,7 @@ export const TransactionToolbar = ({
       </div>
 
       <FilterTabs
-        tabs={TYPE_TABS}
+        tabs={TRANSACTION_TYPE_TABS}
         activeTab={activeTypeTab}
         onTabChange={handleTypeTabChange}
         className="w-full [&>button]:min-h-12 [&>button]:flex-1 [&>button]:justify-center [&>button]:rounded-md [&>button]:text-sm lg:w-auto lg:[&>button]:min-h-0 lg:[&>button]:flex-none lg:[&>button]:rounded-full"

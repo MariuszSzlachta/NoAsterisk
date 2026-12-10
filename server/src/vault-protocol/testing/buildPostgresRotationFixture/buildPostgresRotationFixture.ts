@@ -1,6 +1,6 @@
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { eq } from 'drizzle-orm';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import { vaultKeysets } from '@shared/infrastructure/database/schema';
 import { buildPostgresRecoveryFixture } from '@vault-protocol/testing/build-postgres-recovery-fixture';
 import type { PostgresRecoveryFixture } from '@vault-protocol/testing/build-postgres-recovery-fixture/types';

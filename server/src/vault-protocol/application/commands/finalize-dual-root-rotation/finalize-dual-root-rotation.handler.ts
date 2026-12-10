@@ -28,8 +28,10 @@ export class FinalizeDualRootRotationHandler {
     if (
       command.transcript.accountId !== command.user.userId ||
       command.transcript.workspaceId !== command.user.workspaceId
-    )
+    ) {
       throw new DomainError('Dual-root vault rotation is unavailable');
+    }
+
     const transcript = new VaultRotationTranscript(command.transcript);
     await verifyVaultRotationProof(
       transcript,

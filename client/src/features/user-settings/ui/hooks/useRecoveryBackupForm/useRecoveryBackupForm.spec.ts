@@ -14,15 +14,20 @@ describe('useRecoveryBackupForm', () => {
       recoverySeed: new Uint8Array(32).fill(1),
     });
     const hook = renderHook(useRecoveryBackupForm);
-    let confirmation: Promise<boolean> | undefined;
+    const confirmationResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      confirmation = hook.result.current.requestConfirmation(code, () => true);
+      void hook.result.current
+        .requestConfirmation(code, () => true)
+        .then(confirmationResult, confirmationResult);
     });
     expect(hook.result.current.code).toBe(code);
     act(() => {
       hook.result.current.clearForm();
     });
-    await expect(confirmation).resolves.toBe(false);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(confirmationResult).toHaveBeenCalledWith(false);
     expect(hook.result.current.code).toBeUndefined();
     expect(hook.result.current.confirmation).toBe('');
     expect(hook.result.current.qrSvg).toBeUndefined();
@@ -34,12 +39,15 @@ describe('useRecoveryBackupForm', () => {
       recoverySeed: new Uint8Array(32).fill(1),
     });
     const hook = renderHook(useRecoveryBackupForm);
-    let confirmation: Promise<boolean> | undefined;
+    const confirmationResult = vi.fn<(confirmed: boolean) => void>();
     act(() => {
-      confirmation = hook.result.current.requestConfirmation(code, () => true);
+      void hook.result.current
+        .requestConfirmation(code, () => true)
+        .then(confirmationResult, confirmationResult);
     });
     hook.unmount();
-    await expect(confirmation).resolves.toBe(false);
+    await Promise.resolve();
+    expect(confirmationResult).toHaveBeenCalledWith(false);
   });
 
   it('downloads a backup using the canonical product filename', async () => {
@@ -47,7 +55,9 @@ describe('useRecoveryBackupForm', () => {
       vmk: new Uint8Array(32),
       recoverySeed: new Uint8Array(32).fill(1),
     });
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:recovery');
+    const createObjectURL = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:recovery');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
@@ -57,9 +67,16 @@ describe('useRecoveryBackupForm', () => {
     act(() => {
       void hook.result.current.requestConfirmation(code, () => true);
     });
-    act(() => hook.result.current.handleDownload());
+    act(() => {
+      hook.result.current.handleDownload();
+    });
 
     expect(click).toHaveBeenCalledOnce();
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(createObjectURL.mock.calls[0]?.[0]).toHaveProperty(
+      'type',
+      'text/plain;charset=utf-8',
+    );
     expect(click.mock.instances[0]).toHaveProperty(
       'download',
       productIdentity.recoveryFilename,

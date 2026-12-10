@@ -13,7 +13,13 @@ import { Button } from '#shared/ui/Button';
 import { Card } from '#shared/ui/Card';
 import { Skeleton } from '#shared/ui/Skeleton';
 
-export const ImportHistoryPage = (): React.JSX.Element => {
+interface ImportHistoryPageProps {
+  readonly removeTransactionsByBatchId: (batchId: string) => void;
+}
+
+export const ImportHistoryPage = ({
+  removeTransactionsByBatchId,
+}: ImportHistoryPageProps): React.JSX.Element => {
   const { t, i18n } = useTranslation();
   const persistenceSnapshot = useSyncExternalStore(
     encryptedPersistence.subscribe,
@@ -27,8 +33,8 @@ export const ImportHistoryPage = (): React.JSX.Element => {
     error,
     requestDelete,
     cancelDelete,
-    confirmDelete,
-  } = useImportHistory();
+    handleConfirmDelete,
+  } = useImportHistory(removeTransactionsByBatchId);
   const { createActionHandler: createRequestDeleteHandler } =
     useActionFactory(requestDelete);
 
@@ -186,7 +192,7 @@ export const ImportHistoryPage = (): React.JSX.Element => {
           record={pendingDelete}
           isDeleting={isDeleting}
           onCancel={cancelDelete}
-          onConfirm={confirmDelete}
+          onConfirm={handleConfirmDelete}
         />
       )}
     </div>

@@ -6,7 +6,7 @@ import { createSignedTrustedRequest } from '#app/routing/useVaultUnlock/create-s
 import { enrollVmk } from '#app/routing/useVaultUnlock/enroll-vmk';
 import { hydrateUnlockedVault } from '#app/routing/useVaultUnlock/hydrate-unlocked-vault';
 import { buildRemoteFixture } from '#app/routing/useVaultUnlock/prepare-enrollment-restore/testing/build-remote-fixture';
-import { useTransactionsStore } from '#model/transaction';
+import { useTransactionsStore } from '#features/transactions';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
@@ -38,17 +38,18 @@ afterEach(() => vi.restoreAllMocks());
 describe('signed enrollment financial restoration', () => {
   it('should restore financial data after a real encrypted trusted-device transfer onto a fresh replacement binding', async () => {
     const fixture = await buildRemoteFixture();
-    let transferred: Uint8Array | undefined;
     try {
       vi.spyOn(apiClient, 'get').mockResolvedValue({
         status: 'available',
         snapshot: fixture.snapshot,
       });
-      enrollment.prepare.mockImplementation(async (intent) => {
-        if (intent.purpose !== 'trusted')
-          throw new Error('Expected trusted intent');
+      enrollment.prepare.mockImplementation((intent) => {
+        if (intent.purpose !== 'trusted') {
+          return Promise.reject(new Error('Expected trusted intent'));
+        }
+
         const createdAt = Date.now();
-        return {
+        return Promise.resolve({
           serverShare: btoa(String.fromCharCode(...new Uint8Array(32).fill(3))),
           intent: {
             ...intent,
@@ -60,7 +61,7 @@ describe('signed enrollment financial restoration', () => {
             deviceEnvelope: '{}',
             delegationDigest: '0'.repeat(64),
           },
-        };
+        });
       });
       enrollment.finalize.mockResolvedValue(undefined);
       enrollment.confirm.mockResolvedValue(undefined);
@@ -95,20 +96,24 @@ describe('signed enrollment financial restoration', () => {
           publicKey,
         ),
       };
-      transferred = await restoreSignedTrustedApproval(
+      const transferred = await restoreSignedTrustedApproval(
         response,
         pending.request,
         pending.privateKey,
         publicKey,
       );
-      await enrollVmk(
-        fixture.context.accountId,
-        fixture.context.workspaceId,
-        { ...fixture.context, status: 'available' },
-        transferred,
-        () => {},
-        { purpose: 'trusted', pending, response },
-      );
+      try {
+        await enrollVmk(
+          fixture.context.accountId,
+          fixture.context.workspaceId,
+          { ...fixture.context, status: 'available' },
+          transferred,
+          () => {},
+          { purpose: 'trusted', pending, response },
+        );
+      } finally {
+        transferred.fill(0);
+      }
       expect(useTransactionsStore.getState().transactions).toEqual(
         fixture.payload.transactions,
       );
@@ -117,31 +122,35 @@ describe('signed enrollment financial restoration', () => {
         (await fixture.database.metadata.get('vault'))?.requiresRemoteRestore,
       ).toBe(false);
     } finally {
-      transferred?.fill(0);
       await fixture.dispose();
     }
   });
-  it.each(['enrollment-required', 'available'] as const)(
+  it.each<'enrollment-required' | 'available'>([
+    'enrollment-required',
+    'available',
+  ])(
     'should restore before publishing a fresh recovery device identity; bootstrap=%s',
     async (status) => {
       const fixture = await buildRemoteFixture();
       const previousDeviceId = vaultDeviceId.get();
       persistVaultDeviceId(fixture.context.deviceId);
       const recoverySeed = new Uint8Array(32).fill(9);
-      const statuses: string[] = [];
-      const unsubscribe = encryptedPersistence.subscribe(() =>
-        statuses.push(encryptedPersistence.getSnapshot().status),
-      );
+      const recordStatus = vi.fn<(status: string) => void>();
+      const unsubscribe = encryptedPersistence.subscribe(() => {
+        recordStatus(encryptedPersistence.getSnapshot().status);
+      });
       try {
         vi.spyOn(apiClient, 'get').mockResolvedValue({
           status: 'available',
           snapshot: fixture.snapshot,
         });
-        enrollment.prepare.mockImplementation(async (intent) => {
-          if (intent.purpose === 'trusted')
-            throw new Error('Unexpected trusted intent');
+        enrollment.prepare.mockImplementation((intent) => {
+          if (intent.purpose === 'trusted') {
+            return Promise.reject(new Error('Unexpected trusted intent'));
+          }
+
           const createdAt = Date.now();
-          return {
+          return Promise.resolve({
             serverShare: btoa(
               String.fromCharCode(...new Uint8Array(32).fill(3)),
             ),
@@ -154,7 +163,7 @@ describe('signed enrollment financial restoration', () => {
               expiresAt: createdAt + 60_000,
               deviceEnvelope: '{}',
             },
-          };
+          });
         });
         enrollment.finalize.mockResolvedValue(undefined);
         enrollment.confirm.mockImplementation(async () => {
@@ -170,7 +179,10 @@ describe('signed enrollment financial restoration', () => {
           () => {},
           { purpose: 'recovery', recoverySeed },
         );
-        expect(statuses).toEqual(['unlocking', 'unlocked']);
+        expect(recordStatus.mock.calls.map(([status]) => status)).toEqual([
+          'unlocking',
+          'unlocked',
+        ]);
         expect(useTransactionsStore.getState().transactions).toEqual(
           fixture.payload.transactions,
         );

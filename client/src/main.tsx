@@ -1,11 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { getRootElement } from '#app/get-root-element';
 import { AppProviders } from '#app/providers/AppProviders';
 import { AppRouter } from '#app/routing/AppRouter';
+import { i18nReady } from '#shared/i18n';
 
-import '#shared/i18n/i18n';
 import './index.css';
+
+await i18nReady;
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener(
@@ -19,12 +22,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   );
 }
 
-const rootElement = document.getElementById('root');
-if (!rootElement) {
-  throw new Error('Root element not found');
-}
-
-createRoot(rootElement).render(
+createRoot(getRootElement()).render(
   <StrictMode>
     <AppProviders>
       <AppRouter />

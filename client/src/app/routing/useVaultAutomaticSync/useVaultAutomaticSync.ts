@@ -1,21 +1,21 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { useCategoriesStore } from '#model/category';
-import { useRulesStore } from '#model/rule';
-import { useTransactionsStore } from '#model/transaction';
 
+import { AUTO_SYNC_DEBOUNCE_MS } from '#app/routing/useVaultAutomaticSync/constants';
+import { useRulesStore } from '#features/admin-rules/store/useRulesStore';
 import {
   useBudgetsStore,
   usePeriodHistoryStore,
 } from '#features/budgets/store';
+import { useCategoriesStore } from '#features/categories';
 import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
+import { useTransactionsStore } from '#features/transactions';
+import type { VaultRecords } from '#features/user-settings';
 import { synchronizeVault } from '#features/user-settings/api/synchronize-vault';
 import { useVaultSyncRecovery } from '#features/user-settings/store/useVaultSyncRecovery';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
 } from '#shared/adapters/persistence';
-
-const AUTO_SYNC_DEBOUNCE_MS = 750;
 
 export const useVaultAutomaticSync = (enabled: boolean): void => {
   const transactions = useTransactionsStore((state) => state.transactions);
@@ -31,12 +31,27 @@ export const useVaultAutomaticSync = (enabled: boolean): void => {
   );
 
   useEffect(() => {
-    if (!enabled || !syncMetadata.isDirty) return;
+    if (!enabled || !syncMetadata.isDirty) {
+      return;
+    }
+
+    const records: VaultRecords = {
+      transactions,
+      rules,
+      categories,
+      budgets,
+      periodHistory,
+      importHistory,
+    };
+
     const timeout = window.setTimeout(() => {
       const generation = encryptedPersistence.getGeneration();
-      void synchronizeVault()
+      void synchronizeVault({ records })
         .then((result) => {
-          if (generation !== encryptedPersistence.getGeneration()) return;
+          if (generation !== encryptedPersistence.getGeneration()) {
+            return;
+          }
+
           useVaultSyncRecovery
             .getState()
             .setNotice(
@@ -50,7 +65,9 @@ export const useVaultAutomaticSync = (enabled: boolean): void => {
           // retry or explicit settings action can safely attempt the same CAS.
         });
     }, AUTO_SYNC_DEBOUNCE_MS);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      window.clearTimeout(timeout);
+    };
   }, [
     enabled,
     syncMetadata.isDirty,

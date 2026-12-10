@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateNip } from './validate-nip';
+import { validateNip } from '#features/csv-import/model/anonymization/detectors/nip-detector/validate-nip/validate-nip';
 
 describe('validateNip', () => {
   it('returns true for valid NIP 1234563218', () => {

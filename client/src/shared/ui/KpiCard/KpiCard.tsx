@@ -3,36 +3,21 @@ import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
 
 import { Badge } from '#shared/ui/Badge';
+import { getKpiDeltaColor } from '#shared/ui/KpiCard/get-kpi-delta-color';
+import type { KpiCardTrend } from '#shared/ui/KpiCard/types';
 import { Tooltip } from '#shared/ui/Tooltip';
-
-type DeltaTrend = 'up' | 'down' | 'neutral';
 
 interface KpiCardProps {
   readonly label: string;
   readonly value: string;
   readonly icon: ReactNode;
   readonly delta?: string;
-  readonly trend?: DeltaTrend;
+  readonly trend?: KpiCardTrend;
   readonly invertColor?: boolean;
   readonly tooltip?: string;
   readonly iconHref?: string;
   readonly iconTooltip?: string;
 }
-
-const TREND_COLOR: Record<DeltaTrend, 'income' | 'expense' | 'neutral'> = {
-  up: 'income',
-  down: 'expense',
-  neutral: 'neutral',
-};
-
-const TREND_COLOR_INVERTED: Record<
-  DeltaTrend,
-  'income' | 'expense' | 'neutral'
-> = {
-  up: 'expense',
-  down: 'income',
-  neutral: 'neutral',
-};
 
 export const KpiCard = ({
   label,
@@ -76,7 +61,7 @@ export const KpiCard = ({
       <div className="flex items-center gap-1.5">
         <Badge
           variant="soft"
-          color={invertColor ? TREND_COLOR_INVERTED[trend] : TREND_COLOR[trend]}
+          color={getKpiDeltaColor(trend, invertColor)}
           dot={false}
           className="w-fit"
         >

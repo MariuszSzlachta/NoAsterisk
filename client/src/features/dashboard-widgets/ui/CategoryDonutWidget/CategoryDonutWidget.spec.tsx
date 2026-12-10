@@ -1,7 +1,12 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CategoryDonutWidget } from './CategoryDonutWidget';
+import { CategoryDonutWidget } from '#features/dashboard-widgets/ui/CategoryDonutWidget/CategoryDonutWidget';
+import type { ChartDataPoint } from '#shared/adapters/charts';
+
+const CATEGORY_DATA: readonly ChartDataPoint[] = [
+  { label: 'Spożywcze', value: 100 },
+];
 
 vi.mock('#shared/adapters/charts', () => ({
   PieChart: (): React.JSX.Element => <div data-testid="pie-chart" />,
@@ -10,10 +15,7 @@ vi.mock('#shared/adapters/charts', () => ({
 describe('CategoryDonutWidget', () => {
   it('centers the chart and legend group on desktop', () => {
     const { container } = render(
-      <CategoryDonutWidget
-        data={[{ label: 'Spożywcze', value: 100 }]}
-        title="Wydatki wg kategorii"
-      />,
+      <CategoryDonutWidget data={CATEGORY_DATA} title="Wydatki wg kategorii" />,
     );
 
     const content = container.querySelector('[data-testid="pie-chart"]')

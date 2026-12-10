@@ -7,37 +7,61 @@ import { LoginForm } from '#features/auth/ui/LoginForm';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, params?: Record<string, unknown>) => {
-      if (params?.['min']) return `${key} (min: ${params['min']})`;
+    t: (key: string, params?: Readonly<{ min?: string | number }>) => {
+      if (params?.['min']) {
+        return `${key} (min: ${String(params['min'])})`;
+      }
+
       return key;
     },
   }),
 }));
 
-const mockHandleEmailChange = vi.fn();
-const mockHandlePasswordChange = vi.fn();
-const mockHandleSubmit = vi.fn();
-let locationState: unknown;
+const mockHandleEmailChange = vi.fn<() => void>();
+const mockHandlePasswordChange = vi.fn<() => void>();
+const mockHandleSubmit = vi.fn<() => void>();
+
+interface MockLoginFormState {
+  readonly values: { readonly email: string; readonly password: string };
+  readonly errors: { readonly email?: string; readonly password?: string };
+  readonly serverError: string | undefined;
+  readonly isSubmitting: boolean;
+  readonly handleEmailChange: typeof mockHandleEmailChange;
+  readonly handlePasswordChange: typeof mockHandlePasswordChange;
+  readonly handleSubmit: typeof mockHandleSubmit;
+}
+
+interface MockLocationState {
+  readonly reason?: string;
+}
+
+const mockUseLoginForm = vi.fn<() => MockLoginFormState>();
+const mockUseLocation =
+  vi.fn<() => { readonly state: MockLocationState | undefined }>();
 
 vi.mock('#features/auth/ui/hooks/useLoginForm', () => ({
-  useLoginForm: () => mockLoginFormState,
+  useLoginForm: () => mockUseLoginForm(),
 }));
 
 vi.mock('react-router-dom', () => ({
-  useLocation: () => ({ state: locationState }),
-  Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
+  useLocation: () => mockUseLocation(),
+  Link: ({
+    to,
+    children,
+  }: {
+    readonly to: string;
+    readonly children: React.ReactNode;
+  }) => <a href={to}>{children}</a>,
 }));
 
-let mockLoginFormState: {
-  values: { email: string; password: string };
-  errors: { email?: string; password?: string };
-  serverError: string | undefined;
-  isSubmitting: boolean;
-  handleEmailChange: typeof mockHandleEmailChange;
-  handlePasswordChange: typeof mockHandlePasswordChange;
-  handleSubmit: typeof mockHandleSubmit;
+const initialLoginFormState: MockLoginFormState = {
+  values: { email: '', password: '' },
+  errors: {},
+  serverError: undefined,
+  isSubmitting: false,
+  handleEmailChange: mockHandleEmailChange,
+  handlePasswordChange: mockHandlePasswordChange,
+  handleSubmit: mockHandleSubmit,
 };
 
 // ─── Tests ───────────────────────────────────────────────────────
@@ -45,16 +69,8 @@ let mockLoginFormState: {
 describe('LoginForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    locationState = undefined;
-    mockLoginFormState = {
-      values: { email: '', password: '' },
-      errors: {},
-      serverError: undefined,
-      isSubmitting: false,
-      handleEmailChange: mockHandleEmailChange,
-      handlePasswordChange: mockHandlePasswordChange,
-      handleSubmit: mockHandleSubmit,
-    };
+    mockUseLoginForm.mockReturnValue(initialLoginFormState);
+    mockUseLocation.mockReturnValue({ state: undefined });
   });
 
   it('renders login title', () => {
@@ -70,7 +86,9 @@ describe('LoginForm', () => {
   });
 
   it('explains why interactive sign-in is required after vault step-up', () => {
-    locationState = { reason: 'step-up-required' };
+    mockUseLocation.mockReturnValue({
+      state: { reason: 'step-up-required' },
+    });
 
     render(<LoginForm />);
 
@@ -88,37 +106,56 @@ describe('LoginForm', () => {
   it('renders password input with label', () => {
     render(<LoginForm />);
 
-    expect(screen.getByLabelText('auth.login.passwordLabel')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('auth.login.passwordLabel'),
+    ).toBeInTheDocument();
   });
 
   it('renders submit button with correct text', () => {
     render(<LoginForm />);
 
-    expect(screen.getByRole('button', { name: 'auth.login.submit' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'auth.login.submit' }),
+    ).toBeInTheDocument();
   });
 
   it('renders submitting text when isSubmitting is true', () => {
-    mockLoginFormState.isSubmitting = true;
+    mockUseLoginForm.mockReturnValue({
+      ...initialLoginFormState,
+      isSubmitting: true,
+    });
 
     render(<LoginForm />);
 
-    expect(screen.getByRole('button', { name: 'auth.login.submitting' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'auth.login.submitting' }),
+    ).toBeInTheDocument();
   });
 
   it('disables submit button when isSubmitting', () => {
-    mockLoginFormState.isSubmitting = true;
+    mockUseLoginForm.mockReturnValue({
+      ...initialLoginFormState,
+      isSubmitting: true,
+    });
 
     render(<LoginForm />);
 
-    expect(screen.getByRole('button', { name: 'auth.login.submitting' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'auth.login.submitting' }),
+    ).toBeDisabled();
   });
 
   it('renders server error as alert', () => {
-    mockLoginFormState.serverError = 'auth.login.invalidCredentials';
+    mockUseLoginForm.mockReturnValue({
+      ...initialLoginFormState,
+      serverError: 'auth.login.invalidCredentials',
+    });
 
     render(<LoginForm />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('auth.login.invalidCredentials');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'auth.login.invalidCredentials',
+    );
   });
 
   it('does not render alert when no server error', () => {
@@ -137,24 +174,38 @@ describe('LoginForm', () => {
   it('calls handleSubmit on form submit', () => {
     render(<LoginForm />);
 
-    fireEvent.submit(screen.getByRole('button', { name: 'auth.login.submit' }).closest('form'));
+    const form = screen
+      .getByRole('button', { name: 'auth.login.submit' })
+      .closest('form');
+    expect(form).not.toBeNull();
+    fireEvent.submit(form ?? document.createElement('form'));
 
     expect(mockHandleSubmit).toHaveBeenCalled();
   });
 
   it('displays email validation error', () => {
-    mockLoginFormState.errors = { email: 'auth.validation.emailRequired' };
+    mockUseLoginForm.mockReturnValue({
+      ...initialLoginFormState,
+      errors: { email: 'auth.validation.emailRequired' },
+    });
 
     render(<LoginForm />);
 
-    expect(screen.getByText('auth.validation.emailRequired (min: 8)')).toBeInTheDocument();
+    expect(
+      screen.getByText('auth.validation.emailRequired (min: 8)'),
+    ).toBeInTheDocument();
   });
 
   it('displays password validation error', () => {
-    mockLoginFormState.errors = { password: 'auth.validation.passwordMinLength' };
+    mockUseLoginForm.mockReturnValue({
+      ...initialLoginFormState,
+      errors: { password: 'auth.validation.passwordMinLength' },
+    });
 
     render(<LoginForm />);
 
-    expect(screen.getByText('auth.validation.passwordMinLength (min: 8)')).toBeInTheDocument();
+    expect(
+      screen.getByText('auth.validation.passwordMinLength (min: 8)'),
+    ).toBeInTheDocument();
   });
 });

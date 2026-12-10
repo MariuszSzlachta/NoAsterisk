@@ -12,25 +12,35 @@ vi.mock('#app/routing/useVaultUnlock/enroll-vmk', () => ({
 }));
 beforeEach(() => vi.resetAllMocks());
 describe('recoverWithCode', () => {
-  it.each([false, true])(
+  it.each([
+    {
+      rejected: false,
+      assertOutcome: (operation: Promise<void>) =>
+        expect(operation).resolves.toBeUndefined(),
+    },
+    {
+      rejected: true,
+      assertOutcome: (operation: Promise<void>) =>
+        expect(operation).rejects.toThrow('Enrollment rejected'),
+    },
+  ])(
     'should clear both owned roots after successful or rejected enrollment; rejected=%s',
-    async (rejected) => {
+    async ({ rejected, assertOutcome }) => {
       const backup = await createRecoveryBackup();
       try {
         boundary.enroll.mockImplementation(
-          async (
-            _account,
-            _workspace,
-            _bootstrap,
-            vmk,
-            _guard,
-            authorization,
-          ) => {
+          (_account, _workspace, _bootstrap, vmk, _guard, authorization) => {
             expect(vmk).toEqual(backup.vmk);
-            if (authorization.purpose === 'trusted')
-              throw new Error('Unexpected authority');
+            if (authorization.purpose === 'trusted') {
+              return Promise.reject(new Error('Unexpected authority'));
+            }
+
             expect(authorization.recoverySeed).toEqual(backup.recoverySeed);
-            if (rejected) throw new Error('Enrollment rejected');
+            if (rejected) {
+              return Promise.reject(new Error('Enrollment rejected'));
+            }
+
+            return Promise.resolve();
           },
         );
         const operation = recoverWithCode(
@@ -48,12 +58,13 @@ describe('recoverWithCode', () => {
           backup.code,
           () => {},
         );
-        if (rejected)
-          await expect(operation).rejects.toThrow('Enrollment rejected');
-        else await operation;
+        await assertOutcome(operation);
+
         const call = boundary.enroll.mock.calls[0];
-        if (call === undefined || call[5].purpose === 'trusted')
+        if (call === undefined || call[5].purpose === 'trusted') {
           throw new Error('Expected recovery enrollment');
+        }
+
         expect(call[3].every((byte) => byte === 0)).toBe(true);
         expect(call[5].recoverySeed.every((byte) => byte === 0)).toBe(true);
       } finally {

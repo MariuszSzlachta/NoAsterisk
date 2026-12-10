@@ -1,38 +1,38 @@
 import { BadRequestException } from '@nestjs/common';
 import type { CurrentUserPayload } from '@shared/auth/current-user';
-import { PasskeyAuthController } from './passkey-auth.controller';
-import { SyncSnapshotController } from './sync-snapshot.controller';
-import { VaultBootstrapController } from './vault-bootstrap.controller';
-import { VaultDeviceController } from './vault-device.controller';
-import { VaultEnrollmentController } from './vault-enrollment.controller';
-import { VaultProtocolController } from './vault-protocol.controller';
-import { VaultSecurityController } from './vault-security.controller';
-import { WebauthnChallengeController } from './webauthn-challenge.controller';
-import { WebauthnCredentialController } from './webauthn-credential.controller';
-
-const user: CurrentUserPayload = {
-  userId: 'user-1',
-  workspaceId: 'workspace-1',
-  role: 'Member',
-  authTime: Math.floor(Date.now() / 1000),
-  amr: 'password',
-};
-
-const snapshot = {
-  vaultId: 'vault-1',
-  keyId: 'key-1',
-  deviceId: 'device-1',
-  revision: 1,
-  previousEnvelopeHash: '',
-  envelopeHash: 'hash-1',
-  header: 'header',
-  ciphertext: 'ciphertext',
-  signature: 'signature',
-  signingPublicKey: '{"kty":"EC","crv":"P-256","x":"public-x","y":"public-y"}',
-  createdAt: '2026-09-12T00:00:00.000Z',
-};
+import { PasskeyAuthController } from '@vault-protocol/presentation/passkey-auth.controller';
+import { SyncSnapshotController } from '@vault-protocol/presentation/sync-snapshot.controller';
+import { VaultBootstrapController } from '@vault-protocol/presentation/vault-bootstrap.controller';
+import { VaultDeviceController } from '@vault-protocol/presentation/vault-device.controller';
+import { VaultEnrollmentController } from '@vault-protocol/presentation/vault-enrollment.controller';
+import { VaultProtocolController } from '@vault-protocol/presentation/vault-protocol.controller';
+import { VaultSecurityController } from '@vault-protocol/presentation/vault-security.controller';
+import { WebauthnChallengeController } from '@vault-protocol/presentation/webauthn-challenge.controller';
+import { WebauthnCredentialController } from '@vault-protocol/presentation/webauthn-credential.controller';
+import type { WebauthnCredentialHandler } from '@vault-protocol/application/webauthn-credential.handler';
 
 describe('Vault Protocol HTTP controller contracts', () => {
+  const user: CurrentUserPayload = {
+    userId: 'user-1',
+    workspaceId: 'workspace-1',
+    role: 'Member',
+    authTime: Math.floor(Date.now() / 1000),
+    amr: 'password',
+  };
+  const snapshot = {
+    vaultId: 'vault-1',
+    keyId: 'key-1',
+    deviceId: 'device-1',
+    revision: 1,
+    previousEnvelopeHash: '',
+    envelopeHash: 'hash-1',
+    header: 'header',
+    ciphertext: 'ciphertext',
+    signature: 'signature',
+    signingPublicKey:
+      '{"kty":"EC","crv":"P-256","x":"public-x","y":"public-y"}',
+    createdAt: '2026-09-12T00:00:00.000Z',
+  };
   it('maps passkey options and verification to public auth output and cookie', async () => {
     const handler = {
       createOptions: jest.fn().mockResolvedValue({ challenge: 'challenge' }),
@@ -288,14 +288,21 @@ describe('Vault Protocol HTTP controller contracts', () => {
       type: 'authentication',
       userVerification: 'required',
     });
-    handler.create = jest.fn().mockRejectedValue(new Error('internal detail'));
+    handler.create.mockRejectedValue(new Error('internal detail'));
     await expect(controller.create(user, request)).rejects.toThrow(
       'Unable to create WebAuthn challenge',
     );
   });
 
   it('allowlists credential operations and rejects invalid credential IDs', async () => {
-    const handler = {
+    const handler: Pick<
+      WebauthnCredentialHandler,
+      | 'createRegistrationOptions'
+      | 'verifyRegistration'
+      | 'list'
+      | 'verifyAuthentication'
+      | 'revoke'
+    > = {
       createRegistrationOptions: jest
         .fn()
         .mockResolvedValue({ challenge: 'challenge' }),
@@ -351,11 +358,10 @@ describe('Vault Protocol HTTP controller contracts', () => {
     await expect(controller.revoke(user, '')).rejects.toThrow(
       'Invalid credential',
     );
-    expect(handler.verifyRegistration).toHaveBeenCalledWith(
-      user,
-      expect.objectContaining({
-        credential: expect.objectContaining({ clientExtensionResults: {} }),
-      }),
-    );
+    const registrationCall = jest.mocked(handler.verifyRegistration).mock
+      .calls[0];
+    expect(registrationCall?.[0]).toEqual(user);
+    const registration = registrationCall?.[1];
+    expect(registration?.credential.clientExtensionResults).toEqual({});
   });
 });

@@ -1,9 +1,18 @@
+import type { StoredTransaction } from '#model/transaction/types';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useCategoryDrilldown } from './useCategoryDrilldown';
+import type { useCategoryDrilldownQuery } from '#features/analytics/api/useCategoryDrilldownQuery';
+import type { CategoryBreakdownFilters } from '#features/analytics/model/types';
+import { useCategoryDrilldown } from '#features/analytics/ui/hooks/useCategoryDrilldown/useCategoryDrilldown';
 
 const query = vi.hoisted(() =>
-  vi.fn(() => ({ status: 'loaded', data: 'result' })),
+  vi.fn<typeof useCategoryDrilldownQuery>(() => ({
+    status: 'loaded',
+    data: {
+      trend: { id: 'cat-food', data: [] },
+      transactions: [],
+    },
+  })),
 );
 
 vi.mock('#features/analytics/api/useCategoryDrilldownQuery', () => ({
@@ -12,16 +21,20 @@ vi.mock('#features/analytics/api/useCategoryDrilldownQuery', () => ({
 
 describe('useCategoryDrilldown', () => {
   it('forwards category and filters to the query hook', () => {
-    const filters = {
-      metric: 'expenses' as const,
-      period: '1m' as const,
-      granularity: 'monthly' as const,
+    const filters: CategoryBreakdownFilters = {
+      metric: 'expenses',
+      period: '1m',
+      granularity: 'monthly',
     };
+    const transactions: readonly StoredTransaction[] = [];
 
-    expect(useCategoryDrilldown('Food', filters)).toEqual({
+    expect(useCategoryDrilldown('cat-food', filters, transactions)).toEqual({
       status: 'loaded',
-      data: 'result',
+      data: {
+        trend: { id: 'cat-food', data: [] },
+        transactions: [],
+      },
     });
-    expect(query).toHaveBeenCalledWith('Food', filters);
+    expect(query).toHaveBeenCalledWith('cat-food', filters, transactions);
   });
 });

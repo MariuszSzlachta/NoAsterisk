@@ -3,5 +3,9 @@ import { HEURISTIC_SOURCE_BUILTIN } from '#features/csv-import/model/column-mapp
 
 export const CURRENCY_HEURISTICS: readonly HeaderHeuristic[] = [
   { normalized: 'waluta', field: 'currency', source: HEURISTIC_SOURCE_BUILTIN },
-  { normalized: 'currency', field: 'currency', source: HEURISTIC_SOURCE_BUILTIN },
+  {
+    normalized: 'currency',
+    field: 'currency',
+    source: HEURISTIC_SOURCE_BUILTIN,
+  },
 ];

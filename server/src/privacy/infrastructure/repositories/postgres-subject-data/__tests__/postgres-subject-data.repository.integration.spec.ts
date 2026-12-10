@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { PostgresUserRepository } from '@auth/infrastructure/postgres-user.repository';
-import { PostgresVaultDeviceRepository } from '@vault-protocol/infrastructure/postgres-vault-device.repository';
-import { PostgresAccountDeletionRepository } from '@user-settings/infrastructure/postgres-account-deletion.repository';
+import { DEFAULT_PREFERENCES } from '@auth/domain/user-preferences.vo';
+import { PostgresVaultDeviceRepository } from '@vault-protocol/infrastructure/repositories/postgres-vault-device';
+import { PostgresAccountDeletionRepository } from '@user-settings/infrastructure/postgres-account-deletion';
 import { PostgresSubjectDataRepository } from '@privacy/infrastructure/repositories/postgres-subject-data';
 import { createPostgresTestConnection } from '@shared/testing/postgres-test-connection/create-postgres-test-connection';
-import type { PostgresTestConnection } from '@shared/testing/postgres-test-connection/postgres-test-connection';
+import type { PostgresTestConnection } from '@shared/testing/postgres-test-connection/types';
 import {
   users,
   workspaces,
@@ -20,17 +21,9 @@ import {
 import type { BackendDataSource } from '@privacy/domain/aggregates/data-access-request/types';
 
 describe('Verified subject reads against migrated PostgreSQL', () => {
-  let connection: PostgresTestConnection;
-  let closeConnection: (() => Promise<void>) | undefined;
-  beforeAll(async () => {
-    connection = await createPostgresTestConnection();
-    closeConnection = () => connection.pool.end();
-  });
-  afterAll(async () => {
-    await closeConnection?.();
-  });
-
   it('isolates two accounts in the same workspace and returns no active matches after deletion', async () => {
+    const connection: PostgresTestConnection =
+      await createPostgresTestConnection();
     const db = connection.database;
     const workspaceId = randomUUID();
     const primary = randomUUID();
@@ -52,6 +45,7 @@ describe('Verified subject reads against migrated PostgreSQL', () => {
           email: `${id}@example.test`,
           passwordHash: 'synthetic-password-verifier',
           role: 'Member',
+          preferences: { ...DEFAULT_PREFERENCES },
           workspaceId,
           createdAt: at,
         })),
@@ -186,6 +180,7 @@ describe('Verified subject reads against migrated PostgreSQL', () => {
       await db.delete(vaults).where(eq(vaults.id, vaultId));
       await db.delete(users).where(eq(users.workspaceId, workspaceId));
       await db.delete(workspaces).where(eq(workspaces.id, workspaceId));
+      await connection.pool.end();
     }
   });
 });

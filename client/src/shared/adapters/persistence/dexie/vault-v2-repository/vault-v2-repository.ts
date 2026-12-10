@@ -8,12 +8,13 @@ import type {
   PersistenceCollection,
 } from '#shared/adapters/persistence/ports';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
+import { parseJsonValue } from '#shared/lib/parse-json-value';
 
 export const createVaultV2Repository = <TRecord extends object>(
   database: VaultV2Database,
   collection: Exclude<PersistenceCollection, 'sentinel'>,
   getKey: () => CryptoKey,
-  validator: (value: unknown) => value is TRecord,
+  validator: (value: object) => value is TRecord,
   getId: (record: TRecord) => string,
   context: VaultRecordContext,
   runExclusive: <TResult>(task: () => Promise<TResult>) => Promise<TResult>,
@@ -21,30 +22,44 @@ export const createVaultV2Repository = <TRecord extends object>(
   onMutation: () => void = () => undefined,
 ): EncryptedRepository<TRecord> => {
   const assertSessionActive = (): void => {
-    if (!isSessionActive())
+    if (!isSessionActive()) {
       throw new Error('Encrypted persistence session is locked');
+    }
   };
   const decrypt = async (
     envelope: VaultV2RecordEnvelope | undefined,
   ): Promise<TRecord> => {
     assertSessionActive();
-    if (envelope === undefined)
-      return Promise.reject(new Error('Record not found'));
+    if (envelope === undefined) {
+      throw new Error('Record not found');
+    }
+
     const plaintext = await vaultProtocol.decryptRecord(
       { header: envelope.header, ciphertext: envelope.ciphertext },
       { ...context, collection, recordId: envelope.id },
       getKey(),
     );
     assertSessionActive();
-    const parsed: unknown = JSON.parse(plaintext);
-    if (!validator(parsed)) throw new Error('Vault record validation failed');
+    const parsed = parseJsonValue(plaintext);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed) ||
+      !validator(parsed)
+    ) {
+      throw new Error('Vault record validation failed');
+    }
+
     return parsed;
   };
   const get = async (id: string): Promise<TRecord | undefined> => {
     assertSessionActive();
     const envelope = await database.records.get([collection, id]);
     assertSessionActive();
-    if (envelope === undefined) return undefined;
+    if (envelope === undefined) {
+      return undefined;
+    }
+
     return decrypt(envelope);
   };
   const getAll = async (): Promise<ReadonlyArray<TRecord>> => {
@@ -79,7 +94,9 @@ export const createVaultV2Repository = <TRecord extends object>(
       assertSessionActive();
       await database.records.bulkPut(envelopes);
     });
-    if (records.length > 0) onMutation();
+    if (records.length > 0) {
+      onMutation();
+    }
   };
   const putMany = async (records: ReadonlyArray<TRecord>): Promise<void> => {
     await runExclusive(() => writeMany(records));
@@ -93,7 +110,10 @@ export const createVaultV2Repository = <TRecord extends object>(
       const seen = new Set(existing.map(getDuplicateKey));
       const written = records.filter((record) => {
         const duplicateKey = getDuplicateKey(record);
-        if (seen.has(duplicateKey)) return false;
+        if (seen.has(duplicateKey)) {
+          return false;
+        }
+
         seen.add(duplicateKey);
         return true;
       });
@@ -116,7 +136,10 @@ export const createVaultV2Repository = <TRecord extends object>(
       const seen = new Set(existing.map(getDuplicateKey));
       const written = records.filter((record) => {
         const duplicateKey = getDuplicateKey(record);
-        if (seen.has(duplicateKey)) return false;
+        if (seen.has(duplicateKey)) {
+          return false;
+        }
+
         seen.add(duplicateKey);
         return true;
       });

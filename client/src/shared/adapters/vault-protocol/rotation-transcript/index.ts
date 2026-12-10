@@ -6,3 +6,5 @@ export type {
   RotationTranscriptEnvelopePurpose,
   RotationTranscriptSnapshot,
 } from './types';
+export { rotationRecoveryPublicKeyPattern } from './recovery-public-key';
+export { rotationChallengePattern } from './rotation-challenge';

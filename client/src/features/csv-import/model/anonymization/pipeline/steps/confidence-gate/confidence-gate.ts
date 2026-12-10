@@ -1,6 +1,6 @@
 import { REVIEW_THRESHOLD } from '#features/csv-import/model/anonymization/pipeline/constants/review-threshold';
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 import type { GateResult } from '#features/csv-import/model/anonymization/pipeline/steps/gate-result';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 
 export const applyConfidenceGate = (
   spans: readonly DetectionSpan[],

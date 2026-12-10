@@ -6,10 +6,12 @@ import {
   type UserRepository,
 } from '@auth/domain/ports/user.repository';
 import { VaultProtocolModule } from '@vault-protocol/vault-protocol.module';
-import { VAULT_DEVICE_REPOSITORY } from '@vault-protocol/domain/ports/vault-device.token';
-import type { VaultDeviceRepository } from '@vault-protocol/domain/ports/vault-device.repository';
+import {
+  VAULT_DEVICE_REPOSITORY,
+  type VaultDeviceRepository,
+} from '@vault-protocol/domain/ports/vault-device';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import { PACKAGE_GENERATION_LOCK } from '@privacy/domain/ports/package-generation-lock';
 import { PrivacyGenerationDatabase } from '@privacy/infrastructure/repositories/privacy-generation-database';
 import { PostgresPackageGenerationLock } from '@privacy/infrastructure/repositories/postgres-package-generation-lock';

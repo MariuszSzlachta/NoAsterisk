@@ -10,9 +10,21 @@ import {
 import { IMPORT_HISTORY_COLLECTION } from '#shared/adapters/persistence/ports';
 import { createEncryptedPersistence } from '#shared/adapters/persistence/session/encrypted-persistence/encrypted-persistence';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
+import { omitProperty } from '#shared/lib/omit-property';
 
-const cleanup: Array<() => Promise<void>> = [];
-const buildUnlockedVault = async () => {
+const cleanup = vi.fn<(dispose: () => Promise<void>) => void>();
+const buildUnlockedVault = async (): Promise<{
+  readonly persistence: ReturnType<typeof createEncryptedPersistence>;
+  readonly context: {
+    readonly accountId: string;
+    readonly workspaceId: string;
+    readonly vaultId: string;
+    readonly keyId: string;
+    readonly deviceId: string;
+  };
+  readonly database: VaultV2Database;
+  readonly vmk: Uint8Array;
+}> => {
   const context = {
     accountId: `test-${crypto.randomUUID()}`,
     workspaceId: crypto.randomUUID(),
@@ -32,7 +44,7 @@ const buildUnlockedVault = async () => {
     context.workspaceId,
     context.vaultId,
   );
-  cleanup.push(async () => {
+  cleanup(async () => {
     vmk.fill(0);
     persistence.lock();
     await database.delete();
@@ -42,7 +54,9 @@ const buildUnlockedVault = async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(cleanup.splice(0).map((dispose) => dispose()));
+  const disposals = cleanup.mock.calls.map(([dispose]) => dispose());
+  cleanup.mockClear();
+  await Promise.all(disposals);
 });
 
 describe('encrypted persistence local share', () => {
@@ -87,15 +101,14 @@ describe('encrypted persistence local share', () => {
 describe('encrypted persistence publication', () => {
   it('should publish the replacement before releasing queued local mutations', async () => {
     const { persistence } = await buildUnlockedVault();
-    let covered: number | undefined;
+    const publish = vi.fn<(version: number) => void>((version) => {
+      persistenceSyncMetadata.markSynced(1, '2026-09-12', 'hash', version);
+    });
     const replacement = persistence.replaceCollections(
       [{ collection: 'rules', records: [] }],
       {
         assertCurrent: () => undefined,
-        publish: (version) => {
-          covered = version;
-          persistenceSyncMetadata.markSynced(1, '2026-09-12', 'hash', version);
-        },
+        publish,
       },
     );
     const later = persistence.replaceCollections([
@@ -103,6 +116,7 @@ describe('encrypted persistence publication', () => {
     ]);
     await replacement;
     await later;
+    const covered = publish.mock.calls[0]?.[0];
     expect(covered).toBeDefined();
     expect(persistenceSyncMetadata.get()).toMatchObject({
       isDirty: true,
@@ -117,11 +131,8 @@ describe('encrypted persistence publication', () => {
       {
         collection: 'rules',
         records: [{ id: 'rule-once' }],
-        validator: (value: unknown): value is { readonly id: string } =>
-          typeof value === 'object' &&
-          value !== null &&
-          'id' in value &&
-          typeof value.id === 'string',
+        validator: (value: object): value is { readonly id: string } =>
+          'id' in value && typeof value.id === 'string',
         getId: (record): string => record.id,
         getDuplicateKey: (record): string => record.id,
       },
@@ -136,11 +147,11 @@ describe('encrypted persistence publication', () => {
 
   it('should abort before destructive writes when its publication scope expires during encryption', async () => {
     const { persistence, database } = await buildUnlockedVault();
-    let valid = true;
+    const encryptionStarted = vi.fn<() => void>();
     const original = vaultProtocol.encryptRecord;
     vi.spyOn(vaultProtocol, 'encryptRecord').mockImplementationOnce(
       async (...args) => {
-        valid = false;
+        encryptionStarted();
         return original(...args);
       },
     );
@@ -149,7 +160,9 @@ describe('encrypted persistence publication', () => {
         [{ collection: 'rules', records: [{ id: 'new', value: 'secret' }] }],
         {
           assertCurrent: () => {
-            if (!valid) throw new Error('cancelled');
+            if (encryptionStarted.mock.calls.length > 0) {
+              throw new Error('cancelled');
+            }
           },
           publish: () => {
             throw new Error('must not publish');
@@ -184,7 +197,7 @@ describe('encrypted persistence publication', () => {
       ).resolves.toBeUndefined();
       await expect(
         persistence.verifyVaultVmk(vaultProtocol.generateVmk(), context),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ name: 'OperationError' });
     } finally {
       nextVmk.fill(0);
     }
@@ -209,10 +222,14 @@ describe('encrypted persistence publication', () => {
       );
       await database.open();
       const metadata = await database.metadata.get('vault');
-      if (metadata?.pendingRotation === undefined)
+      if (metadata?.pendingRotation === undefined) {
         throw new Error('Expected rotation fixture');
-      const { recoveryBackupConfirmed: _confirmed, ...legacy } =
-        metadata.pendingRotation;
+      }
+
+      const legacy = omitProperty(
+        metadata.pendingRotation,
+        'recoveryBackupConfirmed',
+      );
       await database.metadata.put({ ...metadata, pendingRotation: legacy });
       await expect(
         persistence.confirmPendingVaultRotationBackup('wrong'),

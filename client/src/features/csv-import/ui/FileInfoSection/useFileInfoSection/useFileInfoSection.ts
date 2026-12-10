@@ -1,6 +1,5 @@
 import { detectBankFromHeaders } from '#features/csv-import/model/column-mapping/bank-profiles/detect-bank-from-headers';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-
 import { formatFileSize } from '#features/csv-import/ui/FileInfoSection/format-file-size';
 import { formatSeparator } from '#features/csv-import/ui/FileInfoSection/format-separator';
 

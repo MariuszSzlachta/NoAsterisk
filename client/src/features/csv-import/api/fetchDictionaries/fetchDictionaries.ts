@@ -2,65 +2,9 @@
 // CSV Import — API: Fetch Dictionaries from Backend
 // ═══════════════════════════════════════════════════════════════════
 
+import { dictionaryApiResponseSchema } from '#features/csv-import/api/fetchDictionaries/dictionary-api-response-schema';
 import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
 import { apiClient } from '#shared/api';
-
-interface DictionaryApiResponse {
-  readonly firstNames: readonly string[];
-  readonly surnames: readonly string[];
-  readonly merchants: readonly string[];
-  readonly cities: readonly string[];
-  readonly phrases: readonly string[];
-}
-
-const isStringArray = (value: unknown): value is readonly string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');
-
-/**
- * Runtime validation for dictionary API response.
- * Ensures the contract is intact before creating Sets.
- */
-export const validateResponse = (data: unknown): DictionaryApiResponse => {
-  if (typeof data !== 'object' || data === null) {
-    throw new Error('[fetchDictionaries] Invalid response: not an object');
-  }
-
-  const obj: Record<string, unknown> = Object.fromEntries(Object.entries(data));
-  const requiredFields = [
-    'firstNames',
-    'surnames',
-    'merchants',
-    'cities',
-    'phrases',
-  ];
-
-  for (const field of requiredFields) {
-    if (!isStringArray(obj[field])) {
-      throw new Error(
-        `[fetchDictionaries] Invalid response: '${field}' is not an array`,
-      );
-    }
-  }
-
-  return {
-    firstNames: getStringArray(obj, 'firstNames'),
-    surnames: getStringArray(obj, 'surnames'),
-    merchants: getStringArray(obj, 'merchants'),
-    cities: getStringArray(obj, 'cities'),
-    phrases: getStringArray(obj, 'phrases'),
-  };
-};
-
-const getStringArray = (
-  object: Record<string, unknown>,
-  field: string,
-): readonly string[] => {
-  const value = object[field];
-  if (!isStringArray(value)) {
-    throw new Error(`[fetchDictionaries] Invalid response: '${field}' is not an array`);
-  }
-  return value;
-};
 
 /**
  * Fetches PII dictionaries from backend API.
@@ -68,8 +12,22 @@ const getStringArray = (
  * Converts arrays to ReadonlySet for O(1) lookup in anonymization pipeline.
  */
 export const fetchDictionaries = async (): Promise<DictionarySet> => {
-  const raw = await apiClient.get<unknown>('/dictionaries');
-  const data = validateResponse(raw);
+  const raw = await apiClient.get('/dictionaries');
+  const parsed = dictionaryApiResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    const invalidField = parsed.error.issues.find(
+      (issue) => issue.path.length > 0,
+    )?.path[0];
+    if (typeof invalidField === 'string') {
+      throw new Error(
+        `[fetchDictionaries] Invalid response: '${invalidField}' is not an array`,
+      );
+    }
+
+    throw new Error('[fetchDictionaries] Invalid response: not an object');
+  }
+
+  const data = parsed.data;
 
   return {
     firstNames: new Set(data.firstNames),

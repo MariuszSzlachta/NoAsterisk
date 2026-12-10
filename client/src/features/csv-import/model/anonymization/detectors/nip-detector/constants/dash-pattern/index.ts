@@ -1,1 +1,1 @@
-export { DASH_PATTERN } from './dash-pattern';
+export { DASH_PATTERN } from './dash-pattern.pattern';

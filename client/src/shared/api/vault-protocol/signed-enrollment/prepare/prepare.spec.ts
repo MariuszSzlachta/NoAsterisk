@@ -4,7 +4,10 @@ import { buildEnrollmentTranscript } from '#shared/adapters/vault-protocol/enrol
 import { apiClient } from '#shared/api';
 import { prepareSignedEnrollment } from '#shared/api/vault-protocol/signed-enrollment/prepare';
 
-vi.mock('#shared/api', () => ({ apiClient: { post: vi.fn() } }));
+vi.mock('#shared/api', () => ({
+  apiClient: { post: vi.fn<typeof apiClient.post>() },
+}));
+const postRequest = vi.spyOn(apiClient, 'post');
 describe('signed enrollment prepare HTTP boundary', () => {
   afterEach(() => vi.clearAllMocks());
   it('should accept only server context matching every submitted public intent field', async () => {
@@ -17,22 +20,22 @@ describe('signed enrollment prepare HTTP boundary', () => {
       signingPublicKey: intent.signingPublicKey,
       recoveryPublicKey: intent.recoveryPublicKey,
     };
-    vi.mocked(apiClient.post).mockResolvedValue({
-      intent,
+    postRequest.mockResolvedValue({
+      intent: { ...intent },
       serverShare: btoa(String.fromCharCode(...new Uint8Array(32))),
     });
     await expect(prepareSignedEnrollment(input)).resolves.toMatchObject({
       intent,
     });
-    vi.mocked(apiClient.post).mockResolvedValue({
+    postRequest.mockResolvedValue({
       intent: { ...intent, signingPublicKey: '{"substituted":true}' },
       serverShare: btoa(String.fromCharCode(...new Uint8Array(32))),
     });
     await expect(prepareSignedEnrollment(input)).rejects.toThrow(
       'context mismatch',
     );
-    vi.mocked(apiClient.post).mockResolvedValue({
-      intent,
+    postRequest.mockResolvedValue({
+      intent: { ...intent },
       serverShare: 'malformed',
     });
     await expect(prepareSignedEnrollment(input)).rejects.toThrow(

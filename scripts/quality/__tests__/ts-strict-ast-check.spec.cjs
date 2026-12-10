@@ -32,13 +32,32 @@ test("rejects assertions including as const in tests", () => {
 test("rejects any, nonnull and real suppression comments", () => {
   const result = run("// @ts-expect-error\nconst x: any = value!;");
   assert.equal(result.status, 1);
-  for (const rule of ["any", "non-null assertion", "suppression directive"])
+  for (const rule of ["any", "non-null assertion", "suppression directive"]) {
     assert.ok(result.stderr.includes(rule));
+  }
 });
 test("accepts import aliases and literal suppression descriptions", () => {
   assert.equal(
     run(
       'import { value as renamed } from "module"; const description = "@ts-ignore";',
+    ).status,
+    0,
+  );
+});
+
+test("rejects function syntax while accepting methods, arrows and keyword descriptions", () => {
+  for (const source of [
+    "export function parse() {}",
+    "const parse = function () {};",
+    "declare function parse(): void;",
+  ]) {
+    const result = run(source);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /function keyword/);
+  }
+  assert.equal(
+    run(
+      'const parse = () => {}; const handler = { run() {} }; const kind = "function";',
     ).status,
     0,
   );

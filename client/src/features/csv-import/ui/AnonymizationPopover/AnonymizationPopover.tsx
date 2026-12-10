@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
 
 import type { AnonymizationEntry } from '#features/csv-import/model/types';
-import { Button } from '#shared/ui/Button';
 import { STATUS_DOT_COLORS } from '#features/csv-import/ui/AnonymizationPopover/status-dot-colors';
 import { STATUS_LABELS } from '#features/csv-import/ui/AnonymizationPopover/status-labels';
+import { Button } from '#shared/ui/Button';
+
 interface AnonymizationPopoverProps {
   readonly entry: AnonymizationEntry;
   readonly isEditing: boolean;
@@ -16,7 +17,6 @@ interface AnonymizationPopoverProps {
   readonly onEditValueChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   readonly onEditSave: () => void;
 }
-
 
 export const AnonymizationPopover = ({
   entry,
@@ -29,17 +29,18 @@ export const AnonymizationPopover = ({
   onEditSave,
 }: AnonymizationPopoverProps): React.JSX.Element => {
   const { t } = useTranslation();
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  const closeFromEffect = useEffectEvent(onClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
-        onCloseRef.current();
+        closeFromEffect();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   return (
@@ -60,7 +61,9 @@ export const AnonymizationPopover = ({
         {/* Header: status badge + close */}
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2 text-[13px] font-medium text-foreground">
-            <span className={`inline-block h-2.5 w-2.5 rounded-full ${STATUS_DOT_COLORS[entry.status]}`} />
+            <span
+              className={`inline-block h-2.5 w-2.5 rounded-full ${STATUS_DOT_COLORS[entry.status]}`}
+            />
             {t(STATUS_LABELS[entry.status])}
           </span>
           <button
@@ -87,7 +90,10 @@ export const AnonymizationPopover = ({
 
         {/* Anonymized section / Edit input */}
         <div className="mt-3">
-          <p id="anonymized-label" className="text-[11px] font-medium uppercase tracking-wide text-subtle">
+          <p
+            id="anonymized-label"
+            className="text-[11px] font-medium uppercase tracking-wide text-subtle"
+          >
             {t('import.anonymization.popover.anonymized')}
           </p>
           {isEditing ? (

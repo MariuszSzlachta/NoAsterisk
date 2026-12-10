@@ -1,9 +1,21 @@
 import type { RotationTranscriptSnapshot } from '#shared/adapters/vault-protocol/rotation-transcript';
 
+export interface VaultV2EnvelopeHeader {
+  readonly accountId: string;
+  readonly workspaceId: string;
+  readonly vaultId: string;
+  readonly keyId: string;
+  readonly collection: string;
+  readonly recordId: string;
+  readonly formatVersion: 2;
+  readonly cryptoSuite: 'HKDF-SHA256/AES-256-GCM';
+  readonly nonce: string;
+}
+
 export interface VaultV2RecordEnvelope {
   readonly id: string;
   readonly collection: string;
-  readonly header: Record<string, unknown>;
+  readonly header: VaultV2EnvelopeHeader;
   readonly ciphertext: string;
   readonly updatedAt: number;
 }
@@ -19,11 +31,11 @@ export interface VaultV2RotationJournal {
   /** Public transcript context; envelopes and roots remain separately encrypted. */
   readonly transcript?: RotationTranscriptSnapshot;
   readonly currentVmkEnvelope: {
-    readonly header: Record<string, unknown>;
+    readonly header: VaultV2EnvelopeHeader;
     readonly ciphertext: string;
   };
   readonly nextVmkEnvelope: {
-    readonly header: Record<string, unknown>;
+    readonly header: VaultV2EnvelopeHeader;
     readonly ciphertext: string;
   };
 }
@@ -40,7 +52,7 @@ export interface VaultV2Metadata {
   readonly localShare?: CryptoKey;
   readonly signingKeyPair: CryptoKeyPair;
   readonly sentinel: {
-    readonly header: Record<string, unknown>;
+    readonly header: VaultV2EnvelopeHeader;
     readonly ciphertext: string;
   };
   readonly pendingRotation?: VaultV2RotationJournal;

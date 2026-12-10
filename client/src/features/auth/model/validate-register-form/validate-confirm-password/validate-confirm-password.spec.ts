@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateConfirmPassword } from './validate-confirm-password';
+import { validateConfirmPassword } from '#features/auth/model/validate-register-form/validate-confirm-password/validate-confirm-password';
 
 describe('validateConfirmPassword', () => {
   it('accepts matching passwords', () => {

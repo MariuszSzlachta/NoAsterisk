@@ -1,1 +1,2 @@
-export { FilterTabs, type FilterTab } from './FilterTabs';
+export { FilterTabs } from './FilterTabs';
+export type { FilterTab } from './types';

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useTrustedDeviceApprovalStore } from '#features/user-settings/store/useTrustedDeviceApprovalStore';
 
 describe('useTrustedDeviceApprovalStore', () => {
-  beforeEach(() => useTrustedDeviceApprovalStore.getState().reset());
+  beforeEach(() => {
+    useTrustedDeviceApprovalStore.getState().reset();
+  });
   it('clears stale errors when moving into a fresh wizard phase', () => {
     useTrustedDeviceApprovalStore.getState().setError('error');
     useTrustedDeviceApprovalStore.getState().setPhase({ kind: 'scanning' });

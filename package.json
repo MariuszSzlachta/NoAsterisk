@@ -21,8 +21,8 @@
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names client,server --prefix-colors cyan,magenta \"npm run dev --workspace=client\" \"npm run dev --workspace=server\"",
     "build": "npm run build --workspace=@budget/domain && npm run build --workspace=client && npm run build --workspace=server",
-    "lint": "npm run typecheck --workspace=@budget/domain && npm run lint --workspace=client && npm run quality:test-colocation:model && npm run lint:strict --workspace=server",
-    "test": "npm run test --workspace=@budget/domain && npm run test --workspace=client && npm run test --workspace=server",
+    "lint": "npm run lint:ai",
+    "test": "npm run test:quality-scripts && npm run test:coverage --workspace=@budget/domain && npm run test --workspace=client && npm run test --workspace=server",
     "test:integration": "npm run test:integration --workspace=server",
     "test:quality-scripts": "node --test scripts/quality/__tests__/*.spec.cjs",
     "audit:test-colocation": "node scripts/quality/test-colocation-check.cjs client/src",
@@ -33,18 +33,37 @@
     "verify:brand": "node scripts/verify-retired-brand.mjs",
     "verify": "npm run verify:brand && npm run build && npm run lint && npm run test && npm run test:integration",
     "storybook": "npm run storybook --workspace=client",
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint:policy": "node scripts/quality/lint/check-policy-coverage.mjs && node scripts/quality/lint/check-compiler-policy.mjs && node scripts/quality/lint/check-eslint-policy.mjs && node scripts/quality/ts-strict-ast-check.cjs all",
+    "lint:oxlint": "npm run lint:oxlint --workspace=client && npm run lint:oxlint --workspace=server && npm run lint:oxlint --workspace=@budget/domain",
+    "lint:eslint": "npm run lint:eslint --workspace=client && npm run lint:eslint --workspace=server && npm run lint:eslint --workspace=@budget/domain",
+    "lint:ai": "node scripts/quality/lint/run-policy.mjs",
+    "format": "node scripts/quality/format-source.cjs",
+    "format:check": "node scripts/quality/format-source.cjs --check"
   },
   "lint-staged": {
+    "client/**/*.{ts,tsx}": [
+      "node scripts/quality/format-source.cjs",
+      "bash -c 'node scripts/quality/ts-strict-ast-check.cjs fe \"$@\"' --",
+      "bash -c 'cd client && oxlint --deny-warnings \"$@\"' --",
+      "bash -c 'cd client && eslint --max-warnings=0 --no-warn-ignored \"$@\"' --"
+    ],
     "server/**/*.ts": [
-      "bash -c 'cd server && ESLINT_STRICT=true npx eslint --fix \"$@\"' --",
+      "node scripts/quality/format-source.cjs",
+      "bash -c 'node scripts/quality/ts-strict-ast-check.cjs be \"$@\"' --",
+      "bash -c 'cd server && oxlint --deny-warnings \"$@\"' --",
+      "bash -c 'cd server && eslint --max-warnings=0 --fix \"$@\"' --",
       "prettier --write"
+    ],
+    "ai/**/*.md": [
+      "node scripts/quality/lint/check-policy-coverage.mjs"
     ]
   },
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.12",
     "concurrently": "10.0.6",
     "husky": "9.1.7",
-    "lint-staged": "17.0.8"
+    "lint-staged": "17.0.8",
+    "oxlint": "1.71.0"
   }
 }

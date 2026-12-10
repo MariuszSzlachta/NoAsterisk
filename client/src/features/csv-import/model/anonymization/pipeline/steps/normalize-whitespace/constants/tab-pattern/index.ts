@@ -1,1 +1,1 @@
-export { TAB_PATTERN } from './tab-pattern';
+export { TAB_PATTERN } from './tab-pattern.pattern';

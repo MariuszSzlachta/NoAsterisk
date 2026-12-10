@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateEmail } from './validate-email';
+import { validateEmail } from '#features/auth/model/validate-login-form/validate-email/validate-email';
 
 describe('validateEmail', () => {
   it('accepts a valid email with surrounding whitespace', () => {

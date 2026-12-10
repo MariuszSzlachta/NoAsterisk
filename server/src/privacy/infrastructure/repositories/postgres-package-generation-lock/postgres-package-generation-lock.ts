@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { createPackageGenerationLockKey } from '@privacy/infrastructure/repositories/package-generation-lock-key';
 import type { PackageGenerationLockPort } from '@privacy/domain/ports/package-generation-lock';
 import { PrivacyGenerationDatabase } from '@privacy/infrastructure/repositories/privacy-generation-database';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 
 @Injectable()
 export class PostgresPackageGenerationLock implements PackageGenerationLockPort {
@@ -15,7 +15,9 @@ export class PostgresPackageGenerationLock implements PackageGenerationLockPort 
   async isActive(caseId: string, version: number): Promise<boolean> {
     const key = createPackageGenerationLockKey(caseId, version);
     // PostgreSQL exposes the two unsigned 32-bit halves of a bigint advisory key in pg_locks.
-    const result = await this.connection.database.execute<{ active: boolean }>(
+    const result = await this.connection.database.execute<{
+      readonly active: boolean;
+    }>(
       sql`with generation as (select hashtextextended(${key}, 0) as key)
         select exists (
           select 1 from pg_locks cross join generation
@@ -35,12 +37,13 @@ export class PostgresPackageGenerationLock implements PackageGenerationLockPort 
   ): Promise<TResult | undefined> {
     const key = createPackageGenerationLockKey(caseId, version);
     return this.connection.database.transaction(async (transaction) => {
-      const result = await transaction.execute<{ acquired: boolean }>(
+      const result = await transaction.execute<{ readonly acquired: boolean }>(
         sql`select pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) as acquired`,
       );
       if (result.rows[0]?.acquired !== true) {
         return undefined;
       }
+
       return generate();
     });
   }

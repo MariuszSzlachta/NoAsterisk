@@ -1,30 +1,41 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { synchronizeVault } from '#features/user-settings/api/synchronize-vault';
-import type { encryptedPersistence } from '#shared/adapters/persistence';
+import type {
+  VaultSyncOptions,
+  VaultSyncResult,
+} from '#features/user-settings/api/synchronize-vault/types';
+import type { VaultRecords } from '#features/user-settings/model/vault-payload';
+import type {
+  encryptedPersistence,
+  persistenceSyncMetadata,
+} from '#shared/adapters/persistence';
+import type { assertSnapshotBinding } from '#shared/adapters/vault-protocol/assert-snapshot-binding';
 import type { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing-key';
+import type { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
+import type { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { ApiError } from '#shared/api';
+import type { syncSnapshotApi } from '#shared/api/vault-protocol/sync-snapshot-api';
 
 const mocks = vi.hoisted(() => {
-  const metadata = {
-    observedRevision: 1,
-    lastSuccessfulSyncRevision: 1,
-    lastSuccessfulSyncAt: '2026-09-11T00:00:00.000Z',
-    isDirty: true,
-    highWaterEnvelopeHash: 'hash-1',
-    mutationVersion: 10,
-  };
   return {
-    metadata,
-    syncGet: vi.fn(),
-    syncPut: vi.fn(),
-    openEnvelope: vi.fn(),
-    create: vi.fn(),
-    markSynced: vi.fn(),
+    metadata: vi.fn<typeof persistenceSyncMetadata.get>(() => ({
+      observedRevision: 1,
+      lastSuccessfulSyncRevision: 1,
+      lastSuccessfulSyncAt: '2026-09-11T00:00:00.000Z',
+      isDirty: true,
+      highWaterEnvelopeHash: 'hash-1',
+      mutationVersion: 10,
+    })),
+    syncGet: vi.fn<typeof syncSnapshotApi.get>(),
+    syncPut: vi.fn<typeof syncSnapshotApi.put>(),
+    openEnvelope: vi.fn<typeof opaqueSyncSnapshot.openEnvelope>(),
+    create: vi.fn<typeof opaqueSyncSnapshot.create>(),
+    markSynced: vi.fn<typeof persistenceSyncMetadata.markSynced>(),
     metadataSubscribers: new Set<() => void>(),
     subscribe: vi.fn<typeof encryptedPersistence.subscribe>(),
-    isUnlocked: vi.fn(() => true),
-    getGeneration: vi.fn(() => 1),
+    isUnlocked: vi.fn<typeof encryptedPersistence.isUnlocked>(() => true),
+    getGeneration: vi.fn<typeof encryptedPersistence.getGeneration>(() => 1),
     importPublicJwk: vi.fn<typeof deviceSigningKey.importPublicJwk>(),
     requireVaultSyncMaterial:
       vi.fn<typeof encryptedPersistence.requireVaultSyncMaterial>(),
@@ -39,7 +50,7 @@ vi.mock('#shared/adapters/persistence', () => ({
     getGeneration: mocks.getGeneration,
   },
   persistenceSyncMetadata: {
-    get: () => mocks.metadata,
+    get: mocks.metadata,
     markSynced: mocks.markSynced,
     subscribe: (listener: () => void): (() => void) => {
       mocks.metadataSubscribers.add(listener);
@@ -60,34 +71,21 @@ vi.mock('#shared/adapters/vault-protocol/opaque-sync-snapshot', () => ({
 }));
 vi.mock('#shared/adapters/vault-protocol/device-signing-key', () => ({
   deviceSigningKey: {
-    exportPublicJwk: vi.fn().mockResolvedValue({
-      kty: 'EC',
-      crv: 'P-256',
-      x: 'public-x',
-      y: 'public-y',
-    }),
+    exportPublicJwk: vi
+      .fn<typeof deviceSigningKey.exportPublicJwk>()
+      .mockResolvedValue({
+        kty: 'EC',
+        crv: 'P-256',
+        x: 'public-x',
+        y: 'public-y',
+      }),
     importPublicJwk: mocks.importPublicJwk,
   },
 }));
-vi.mock('#model/transaction', () => ({
-  useTransactionsStore: { getState: () => ({ transactions: [] }) },
-}));
-vi.mock('#model/rule', () => ({
-  useRulesStore: { getState: () => ({ rules: [] }) },
-}));
-vi.mock('#model/category', () => ({
-  useCategoriesStore: { getState: () => ({ categories: [] }) },
-}));
-vi.mock('#features/budgets/store', () => ({
-  useBudgetsStore: { getState: () => ({ budgets: [] }) },
-  usePeriodHistoryStore: { getState: () => ({ history: [] }) },
-}));
-vi.mock('#features/csv-import/store/useImportHistoryStore', () => ({
-  useImportHistoryStore: { getState: () => ({ history: [] }) },
-}));
-
 vi.mock('#shared/adapters/vault-protocol/assert-snapshot-binding', () => ({
-  assertSnapshotBinding: vi.fn().mockResolvedValue(undefined),
+  assertSnapshotBinding: vi
+    .fn<typeof assertSnapshotBinding>()
+    .mockResolvedValue(undefined),
 }));
 
 const remote = {
@@ -117,6 +115,20 @@ const remote = {
   createdAt: '2026-09-11T00:00:00.000Z',
 };
 
+const EMPTY_VAULT_RECORDS: VaultRecords = {
+  transactions: [],
+  rules: [],
+  categories: [],
+  budgets: [],
+  periodHistory: [],
+  importHistory: [],
+};
+
+const synchronize = (
+  options: Omit<VaultSyncOptions, 'records'> = {},
+): Promise<VaultSyncResult> =>
+  synchronizeVault({ ...options, records: EMPTY_VAULT_RECORDS });
+
 describe('synchronizeVault', () => {
   beforeEach(async () => {
     const syncKey = await crypto.subtle.generateKey(
@@ -142,25 +154,42 @@ describe('synchronizeVault', () => {
       verifyKey: pair.publicKey,
     });
     mocks.subscribe.mockReturnValue(() => undefined);
-    mocks.metadata.observedRevision = 1;
-    mocks.metadata.highWaterEnvelopeHash = 'hash-1';
-    mocks.metadata.isDirty = true;
-    mocks.metadata.mutationVersion = 10;
+    mocks.metadata.mockReturnValue({
+      observedRevision: 1,
+      lastSuccessfulSyncRevision: 1,
+      lastSuccessfulSyncAt: '2026-09-11T00:00:00.000Z',
+      isDirty: true,
+      highWaterEnvelopeHash: 'hash-1',
+      mutationVersion: 10,
+    });
     mocks.markSynced.mockClear();
     mocks.syncGet.mockReset();
     mocks.syncPut.mockReset();
     mocks.importPublicJwk.mockReset().mockResolvedValue(pair.publicKey);
     mocks.openEnvelope.mockReset().mockResolvedValue('{}');
+    const createdHeader: Parameters<typeof vaultProtocol.createSnapshot>[1] = {
+      accountId: 'account',
+      workspaceId: 'workspace',
+      vaultId: 'vault',
+      keyId: 'key',
+      formatVersion: 2,
+      cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+      revision: 2,
+      previousEnvelopeHash: 'hash-1',
+      createdByDeviceId: 'device',
+      createdAt: '2026-09-11T00:00:00.000Z',
+      nonce: 'nonce',
+    };
+    const createdEnvelope: Awaited<
+      ReturnType<typeof vaultProtocol.createSnapshot>
+    > = {
+      header: createdHeader,
+      ciphertext: 'new-ciphertext',
+      signature: 'new-signature',
+    };
     mocks.create.mockReset().mockResolvedValue({
-      envelope: {
-        header: {
-          ...JSON.parse(remote.header),
-          revision: 2,
-          previousEnvelopeHash: 'hash-1',
-        },
-        ciphertext: 'new-ciphertext',
-        signature: 'new-signature',
-      },
+      transport: 'created-transport',
+      envelope: createdEnvelope,
       state: { revision: 2, envelopeHash: 'hash-2' },
     });
     mocks.syncPut.mockResolvedValue({
@@ -171,10 +200,10 @@ describe('synchronizeVault', () => {
   });
 
   it('does not write when local data is clean', async () => {
-    mocks.metadata.isDirty = false;
+    mocks.metadata.mockReturnValue({ ...mocks.metadata(), isDirty: false });
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
 
-    await expect(synchronizeVault()).resolves.toEqual({
+    await expect(synchronize()).resolves.toEqual({
       status: 'noop',
       snapshot: remote,
     });
@@ -187,7 +216,7 @@ describe('synchronizeVault', () => {
       snapshot: { ...remote, revision: 2, envelopeHash: 'remote-newer' },
     });
 
-    await expect(synchronizeVault()).resolves.toMatchObject({
+    await expect(synchronize()).resolves.toMatchObject({
       status: 'conflict',
     });
     expect(mocks.openEnvelope).not.toHaveBeenCalled();
@@ -201,11 +230,11 @@ describe('synchronizeVault', () => {
       previousEnvelopeHash: remote.envelopeHash,
     };
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot });
-    await expect(synchronizeVault({ force: true })).resolves.toEqual({
+    await expect(synchronize({ force: true })).resolves.toEqual({
       status: 'recovery-required',
       snapshot,
     });
-    await expect(synchronizeVault()).resolves.toEqual({
+    await expect(synchronize()).resolves.toEqual({
       status: 'recovery-required',
       snapshot,
     });
@@ -216,14 +245,22 @@ describe('synchronizeVault', () => {
   it('acknowledges the exact upload after a lost response and covers only its mutations', async () => {
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
     mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
-    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
-    const uploaded: unknown = mocks.syncPut.mock.calls[0]?.[0];
-    mocks.metadata.mutationVersion += 1;
+    await expect(synchronize()).rejects.toThrow('Connection lost');
+    const uploaded = mocks.syncPut.mock.calls[0]?.[0];
+    if (!uploaded) {
+      throw new Error('Expected the attempted upload to be recorded');
+    }
+
+    const metadata = mocks.metadata();
+    mocks.metadata.mockReturnValue({
+      ...metadata,
+      mutationVersion: metadata.mutationVersion + 1,
+    });
     mocks.syncGet.mockResolvedValue({
       status: 'available',
       snapshot: uploaded,
     });
-    await expect(synchronizeVault()).resolves.toMatchObject({
+    await expect(synchronize()).resolves.toMatchObject({
       status: 'saved',
       snapshot: { revision: 2, envelopeHash: 'hash-2' },
     });
@@ -239,12 +276,12 @@ describe('synchronizeVault', () => {
   it('keeps a different envelope at the attempted revision in conflict', async () => {
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
     mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
-    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
+    await expect(synchronize()).rejects.toThrow('Connection lost');
     mocks.syncGet.mockResolvedValue({
       status: 'available',
       snapshot: { ...remote, revision: 2, envelopeHash: 'another-writer' },
     });
-    await expect(synchronizeVault()).resolves.toMatchObject({
+    await expect(synchronize()).resolves.toMatchObject({
       status: 'conflict',
     });
     expect(mocks.syncPut).toHaveBeenCalledTimes(1);
@@ -254,10 +291,17 @@ describe('synchronizeVault', () => {
   it('resends the original encrypted upload when its first acknowledgement was lost before commit', async () => {
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
     mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
-    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
-    const uploaded: unknown = mocks.syncPut.mock.calls[0]?.[0];
+    await expect(synchronize()).rejects.toThrow('Connection lost');
+    const uploaded = mocks.syncPut.mock.calls[0]?.[0];
+    if (!uploaded) {
+      throw new Error('Expected the attempted upload to be recorded');
+    }
 
-    mocks.metadata.mutationVersion += 1;
+    const metadata = mocks.metadata();
+    mocks.metadata.mockReturnValue({
+      ...metadata,
+      mutationVersion: metadata.mutationVersion + 1,
+    });
     mocks.syncGet.mockResolvedValueOnce({
       status: 'available',
       snapshot: remote,
@@ -269,7 +313,7 @@ describe('synchronizeVault', () => {
       status: 'available',
       snapshot: uploaded,
     });
-    await expect(synchronizeVault()).resolves.toMatchObject({
+    await expect(synchronize()).resolves.toMatchObject({
       status: 'saved',
     });
     expect(mocks.create).toHaveBeenCalledOnce();
@@ -285,13 +329,19 @@ describe('synchronizeVault', () => {
   it('discards an old upload if a restore has already made the local vault clean', async () => {
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
     mocks.syncPut.mockRejectedValueOnce(new Error('Connection lost'));
-    await expect(synchronizeVault()).rejects.toThrow('Connection lost');
+    await expect(synchronize()).rejects.toThrow('Connection lost');
 
-    mocks.metadata.isDirty = false;
-    mocks.metadataSubscribers.forEach((listener) => listener());
-    mocks.metadata.isDirty = true;
-    mocks.metadata.mutationVersion += 2;
-    await expect(synchronizeVault()).resolves.toMatchObject({
+    mocks.metadata.mockReturnValue({ ...mocks.metadata(), isDirty: false });
+    mocks.metadataSubscribers.forEach((listener) => {
+      listener();
+    });
+    const metadata = mocks.metadata();
+    mocks.metadata.mockReturnValue({
+      ...metadata,
+      isDirty: true,
+      mutationVersion: metadata.mutationVersion + 2,
+    });
+    await expect(synchronize()).resolves.toMatchObject({
       status: 'saved',
     });
     expect(mocks.create).toHaveBeenCalledTimes(2);
@@ -306,7 +356,7 @@ describe('synchronizeVault', () => {
   it('verifies the current high-water snapshot and writes the next CAS revision', async () => {
     mocks.syncGet.mockResolvedValue({ status: 'available', snapshot: remote });
 
-    await expect(synchronizeVault()).resolves.toMatchObject({
+    await expect(synchronize()).resolves.toMatchObject({
       status: 'saved',
       snapshot: { revision: 2, envelopeHash: 'hash-2' },
     });
@@ -328,22 +378,26 @@ describe('synchronizeVault', () => {
   });
 
   it('aborts the network operation when the vault session is locked', async () => {
-    let onSessionChange: (() => void) | undefined;
+    const onSessionChange = vi.fn<() => void>();
     mocks.subscribe.mockImplementationOnce((listener: () => void) => {
-      onSessionChange = listener;
+      onSessionChange.mockImplementation(listener);
       return () => undefined;
     });
     mocks.syncGet.mockImplementationOnce(
       (_vaultId: string, signal?: AbortSignal) =>
         new Promise((_resolve, reject) => {
-          signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          signal?.addEventListener('abort', () => {
+            reject(new Error('aborted'));
+          });
         }),
     );
 
-    const pending = synchronizeVault();
-    await vi.waitFor(() => expect(mocks.syncGet).toHaveBeenCalled());
+    const pending = synchronize();
+    await vi.waitFor(() => {
+      expect(mocks.syncGet).toHaveBeenCalled();
+    });
     mocks.isUnlocked.mockReturnValueOnce(false);
-    onSessionChange?.();
+    onSessionChange();
     await expect(pending).rejects.toThrow('aborted');
     expect(mocks.syncPut).not.toHaveBeenCalled();
   });

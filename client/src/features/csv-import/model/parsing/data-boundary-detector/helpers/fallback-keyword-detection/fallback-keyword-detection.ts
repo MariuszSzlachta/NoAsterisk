@@ -15,6 +15,7 @@ export const fallbackKeywordDetection = (
       if (line.trim().length === 0 || fields.length < MIN_COLUMNS) {
         return { index, score: -1 };
       }
+
       return { index, score: countHeaderKeywordMatches(line) };
     })
     .reduce((best, curr) => (curr.score > best.score ? curr : best), {

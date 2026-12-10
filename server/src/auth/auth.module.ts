@@ -1,15 +1,13 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from '@auth/presentation/auth.controller';
-import {
-  RegisterHandler,
-  REGISTRATION_MODE,
-} from '@auth/application/commands/register.handler';
+import { RegisterHandler } from '@auth/application/commands/register.handler';
+import { REGISTRATION_MODE } from '@auth/application/registration-mode';
 import { LoginHandler } from '@auth/application/commands/login.handler';
 import { RefreshHandler } from '@auth/application/commands/refresh.handler';
 import { USER_REPOSITORY } from '@auth/domain/ports/user.repository';
 import { PASSWORD_HASHER } from '@auth/domain/ports/password-hasher.port';
-import { TOKEN_PORT } from '@auth/domain/ports/token.port';
+import { TOKEN_PORT } from '@auth/domain/ports/token';
 import { PERMISSION_REPOSITORY } from '@auth/domain/ports/permission.repository';
 import { WorkspacesModule } from '@workspaces/workspaces.module';
 import { InviteCodesModule } from '@invite-codes/invite-codes.module';
@@ -22,7 +20,7 @@ import { JwtTokenAdapter } from '@auth/infrastructure/jwt-token.adapter';
 import { JwtAuthGuard } from '@auth/presentation/guards/jwt-auth.guard';
 import { RolesGuard } from '@auth/presentation/guards/roles.guard';
 import { PermissionGuard } from '@auth/presentation/guards/permission.guard';
-import { createRepositoryProvider } from '@shared/infrastructure/database/persistence.provider';
+import { createRepositoryProvider } from '@shared/infrastructure/database/persistence-provider';
 
 // ARCH-EXCEPTION: ABAC enforcement deferred — single-user workspace in MVP.
 // Permission entity is created at registration (full workspace access).
@@ -41,6 +39,7 @@ import { createRepositoryProvider } from '@shared/infrastructure/database/persis
         if (!secret) {
           throw new Error('JWT_SECRET environment variable is required');
         }
+
         return secret;
       })(),
       signOptions: { expiresIn: '15m' },

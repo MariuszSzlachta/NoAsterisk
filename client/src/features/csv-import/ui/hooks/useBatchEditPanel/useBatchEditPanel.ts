@@ -11,7 +11,7 @@ interface BatchEditPanelResult {
   readonly handleCellEdit: (
     rowId: string,
     field: string,
-    value: unknown,
+    value: TransactionRow[Extract<keyof TransactionRow, string>],
   ) => void;
   readonly handleApply: () => void;
   readonly handleSkip: () => void;
@@ -30,7 +30,7 @@ export const useBatchEditPanel = (): BatchEditPanelResult => {
   const handleCellEdit = (
     rowId: string,
     field: string,
-    value: unknown,
+    value: TransactionRow[Extract<keyof TransactionRow, string>],
   ): void => {
     if (field !== 'title' && field !== 'category') {
       return;
@@ -53,7 +53,7 @@ export const useBatchEditPanel = (): BatchEditPanelResult => {
     // HIGH-3 FIX: Re-validate after edit — empty title = error
     if (field === 'title' && !newValue.trim()) {
       const store = useImportWizardStore.getState();
-      const updatedRows: TransactionRow[] = store.rows.map((r) =>
+      const updatedRows: readonly TransactionRow[] = store.rows.map((r) =>
         r.id === rowId
           ? { ...r, status: 'error', statusReason: 'Empty title' }
           : r,

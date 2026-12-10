@@ -31,7 +31,7 @@ describe('renderSignedTrustedQr', () => {
             workspaceId: 'other',
           },
         }),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Trusted-device request context mismatch');
     } finally {
       fixture.vmk.fill(0);
     }

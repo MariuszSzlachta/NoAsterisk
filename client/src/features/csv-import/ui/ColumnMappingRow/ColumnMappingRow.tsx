@@ -1,7 +1,8 @@
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Select } from '#shared/ui/Select';
 import { FIELD_OPTIONS } from '#features/csv-import/ui/ColumnMappingRow/field-options';
+import { Select } from '#shared/ui/Select';
 
 interface ColumnMappingRowProps {
   readonly header: string;
@@ -16,9 +17,13 @@ export const ColumnMappingRow = ({
 }: ColumnMappingRowProps): React.JSX.Element => {
   const { t } = useTranslation();
 
-  const handleChange = (newValue: string): void => {
-    onFieldChange(header, newValue);
-  };
+  const options = useMemo(() => FIELD_OPTIONS(t), [t]);
+  const handleChange = useCallback(
+    (newValue: string): void => {
+      onFieldChange(header, newValue);
+    },
+    [header, onFieldChange],
+  );
 
   return (
     <div className="flex items-center gap-3">
@@ -26,7 +31,7 @@ export const ColumnMappingRow = ({
         {header}
       </span>
       <Select
-        options={FIELD_OPTIONS(t)}
+        options={options}
         value={value}
         onChange={handleChange}
         placeholder={t('import.mapping.skip')}

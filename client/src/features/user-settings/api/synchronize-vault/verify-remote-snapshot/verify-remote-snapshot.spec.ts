@@ -40,7 +40,7 @@ describe('verifyRemoteSnapshot', () => {
           metadata,
           () => {},
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Snapshot signature verification failed');
       await expect(
         verifyRemoteSnapshot(
           fixture.snapshot,

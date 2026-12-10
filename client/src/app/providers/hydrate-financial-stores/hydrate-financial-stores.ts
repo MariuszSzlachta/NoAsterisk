@@ -1,5 +1,8 @@
-import { isRuleRecord } from '#features/admin-rules/model/is-rule-record';
-import type { RuleRecord } from '#features/admin-rules/model/rule-record';
+import { STUB_CATEGORIES, type CategoryInfo } from '#model/category';
+import { isCategoryInfo } from '#model/category/is-category-info';
+import { isRuleRecord } from '#model/rules/is-rule-record';
+import type { RuleRecord } from '#model/rules/rule-record';
+
 import { useRulesStore } from '#features/admin-rules/store/useRulesStore';
 import { isBudgetRecord } from '#features/budgets/model/is-budget-record';
 import { isPeriodHistoryRecord } from '#features/budgets/model/is-period-history-record';
@@ -7,18 +10,13 @@ import type { BudgetRecord } from '#features/budgets/model/types/budget-record';
 import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
 import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { usePeriodHistoryStore } from '#features/budgets/store/usePeriodHistoryStore';
+import { useCategoriesStore } from '#features/categories';
 import { isImportHistoryRecord } from '#features/csv-import/model/history/is-import-history-record';
 import type { ImportHistoryRecord } from '#features/csv-import/model/types';
 import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
+import { useTransactionsStore } from '#features/transactions';
 import { isStoredTransaction } from '#features/transactions/model/is-stored-transaction';
 import type { StoredTransaction } from '#features/transactions/model/types';
-import { useTransactionsStore } from '#features/transactions/store/useTransactionsStore';
-import {
-  STUB_CATEGORIES,
-  useCategoriesStore,
-  type CategoryInfo,
-} from '#model/category';
-import { isCategoryInfo } from '#model/category/is-category-info';
 import {
   IMPORT_HISTORY_COLLECTION,
   TRANSACTIONS_COLLECTION,
@@ -70,20 +68,28 @@ export const hydrateFinancialStores = async (
       periodHistoryRepository.getAll(),
       importHistoryRepository.getAll(),
     ]);
-  if (!isActive()) throw new Error('Vault session is locked');
+  if (!isActive()) {
+    throw new Error('Vault session is locked');
+  }
+
   const hydratedCategories =
     categories.length > 0 ? categories : STUB_CATEGORIES;
   if (categories.length === 0) {
-    if (!isActive()) throw new Error('Vault session is locked');
+    if (!isActive()) {
+      throw new Error('Vault session is locked');
+    }
+
     await categoryRepository.replace(STUB_CATEGORIES);
   }
 
-  if (!isActive()) throw new Error('Vault session is locked');
+  if (!isActive()) {
+    throw new Error('Vault session is locked');
+  }
 
-  useTransactionsStore.setState({ transactions });
+  useTransactionsStore.getState().replaceTransactions(transactions);
   useRulesStore.setState({ rules });
   useBudgetsStore.setState({ budgets });
   usePeriodHistoryStore.setState({ history });
   useImportHistoryStore.getState().setHistory(importHistory);
-  useCategoriesStore.setState({ categories: hydratedCategories });
+  useCategoriesStore.getState().replaceCategories(hydratedCategories);
 };

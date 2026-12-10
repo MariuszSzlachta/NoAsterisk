@@ -34,8 +34,10 @@ export class ConfirmRecoveryRegistrationHandler {
       scope,
       command.challenge,
     );
-    if (registration === undefined)
+    if (registration === undefined) {
       throw new DomainError('Recovery authority registration is unavailable');
+    }
+
     registration.assertScope(scope);
     const message = registration.toSigningBytes();
     const isDeviceProofValid = await this.verifier.verifyDevice(
@@ -43,15 +45,19 @@ export class ConfirmRecoveryRegistrationHandler {
       message,
       command.deviceSignature,
     );
-    if (!isDeviceProofValid)
+    if (!isDeviceProofValid) {
       throw new DomainError('Recovery authority registration is unavailable');
+    }
+
     const isRecoveryProofValid = await this.verifier.verifyRecovery(
       registration.snapshot.recoveryPublicKey,
       message,
       command.recoverySignature,
     );
-    if (!isRecoveryProofValid)
+    if (!isRecoveryProofValid) {
       throw new DomainError('Recovery authority registration is unavailable');
+    }
+
     assertFreshInteractiveAuth(command.user);
     await this.repository.register(registration, authDeadline);
   }

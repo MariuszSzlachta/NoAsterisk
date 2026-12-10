@@ -1,1 +1,1 @@
-export { publicEphemeralKeySchema } from './public-ephemeral-key.schema';
+export { publicEphemeralKeySchema } from './public-ephemeral-key';

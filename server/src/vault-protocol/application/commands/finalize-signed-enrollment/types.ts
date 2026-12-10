@@ -5,13 +5,13 @@ export interface FinalizeSignedEnrollmentCommand {
   readonly user: CurrentUserPayload;
   readonly request:
     | Omit<
-        Extract<SignedEnrollmentFinalization, { purpose: 'trusted' }>,
+        Extract<SignedEnrollmentFinalization, { readonly purpose: 'trusted' }>,
         'accountId' | 'workspaceId' | 'authDeadline'
       >
     | Omit<
         Extract<
           SignedEnrollmentFinalization,
-          { purpose: 'initial' | 'recovery' }
+          { readonly purpose: 'initial' | 'recovery' }
         >,
         'accountId' | 'workspaceId' | 'authDeadline'
       >;

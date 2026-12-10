@@ -1,0 +1,26 @@
+import { themeQuartz } from 'ag-grid-community';
+
+export const budgetTheme = themeQuartz.withParams({
+  foregroundColor: 'var(--fg)',
+  backgroundColor: 'transparent',
+  headerBackgroundColor: 'var(--surface-2)',
+  headerFontSize: 11.5,
+  headerFontWeight: 500,
+  headerTextColor: 'var(--fg-subtle)',
+  borderColor: 'var(--border)',
+  rowBorder: { color: 'var(--border)', width: 1, style: 'solid' },
+  selectedRowBackgroundColor: 'var(--primary-soft)',
+  rowHoverColor: 'var(--surface-2)',
+  fontFamily: "'Geist', -apple-system, system-ui, sans-serif",
+  fontSize: 13,
+  headerHeight: 42,
+  checkboxCheckedBackgroundColor: 'var(--primary)',
+  checkboxCheckedBorderColor: 'var(--primary)',
+  checkboxCheckedShapeColor: '#ffffff',
+  checkboxUncheckedBackgroundColor: 'transparent',
+  checkboxUncheckedBorderColor: 'var(--border-strong)',
+  checkboxBorderRadius: 4,
+  wrapperBorder: false,
+  columnBorder: false,
+  headerColumnBorder: false,
+});

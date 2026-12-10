@@ -1,11 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { StandardBudgetRecord } from '#features/budgets/model/types/standard-budget-record';
 import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
-import { useBudgetForm } from './useBudgetForm';
+import { useBudgetForm } from '#features/budgets/ui/hooks/useBudgetForm/useBudgetForm';
 
 describe('useBudgetForm', () => {
-  const mockOnClose = vi.fn();
+  const mockOnClose = vi.fn<() => void>();
 
   beforeEach(() => {
     useBudgetsStore.setState({ budgets: [] });
@@ -28,7 +29,11 @@ describe('useBudgetForm', () => {
 
     it('uses initialBudgetType when provided', () => {
       const { result } = renderHook(() =>
-        useBudgetForm({ onClose: mockOnClose, workspaceId: 'ws-1', initialBudgetType: 'savings' }),
+        useBudgetForm({
+          onClose: mockOnClose,
+          workspaceId: 'ws-1',
+          initialBudgetType: 'savings',
+        }),
       );
 
       expect(result.current.values.budgetType).toBe('savings');
@@ -36,7 +41,7 @@ describe('useBudgetForm', () => {
     });
 
     it('populates values from editBudget', () => {
-      const editBudget = {
+      const editBudget: StandardBudgetRecord = {
         id: 'b-1',
         workspaceId: 'ws-1',
         budgetType: 'standard',
@@ -44,14 +49,22 @@ describe('useBudgetForm', () => {
         color: '#34d399',
         limitAmount: 2000,
         limitCurrency: 'PLN',
-        period: { type: 'custom', dateFrom: '2026-07-01', dateTo: '2026-07-31' },
+        period: {
+          type: 'custom',
+          dateFrom: '2026-07-01',
+          dateTo: '2026-07-31',
+        },
         categoryIds: [],
         createdAt: '2026-06-01T00:00:00.000Z',
         isArchived: false,
       };
 
       const { result } = renderHook(() =>
-        useBudgetForm({ editBudget, onClose: mockOnClose, workspaceId: 'ws-1' }),
+        useBudgetForm({
+          editBudget,
+          onClose: mockOnClose,
+          workspaceId: 'ws-1',
+        }),
       );
 
       expect(result.current.values.name).toBe('Groceries');
@@ -196,7 +209,11 @@ describe('useBudgetForm', () => {
 
     it('allows empty limitAmount for savings (optional goal)', () => {
       const { result } = renderHook(() =>
-        useBudgetForm({ onClose: mockOnClose, workspaceId: 'ws-1', initialBudgetType: 'savings' }),
+        useBudgetForm({
+          onClose: mockOnClose,
+          workspaceId: 'ws-1',
+          initialBudgetType: 'savings',
+        }),
       );
 
       act(() => {
@@ -238,7 +255,11 @@ describe('useBudgetForm', () => {
 
     it('creates savings budget with null period', () => {
       const { result } = renderHook(() =>
-        useBudgetForm({ onClose: mockOnClose, workspaceId: 'ws-1', initialBudgetType: 'savings' }),
+        useBudgetForm({
+          onClose: mockOnClose,
+          workspaceId: 'ws-1',
+          initialBudgetType: 'savings',
+        }),
       );
 
       act(() => {
@@ -271,7 +292,11 @@ describe('useBudgetForm', () => {
       const editBudget = useBudgetsStore.getState().budgets[0];
 
       const { result } = renderHook(() =>
-        useBudgetForm({ editBudget, onClose: mockOnClose, workspaceId: 'ws-1' }),
+        useBudgetForm({
+          editBudget,
+          onClose: mockOnClose,
+          workspaceId: 'ws-1',
+        }),
       );
 
       act(() => {

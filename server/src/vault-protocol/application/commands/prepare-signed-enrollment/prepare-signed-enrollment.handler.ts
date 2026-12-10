@@ -17,8 +17,10 @@ export class PrepareSignedEnrollmentHandler {
   ): Promise<SignedEnrollment> {
     // ARCH-EXCEPTION: returned domain entity asserts the complete workspace scope — accepted permanently.
     const deadline = getInteractiveAuthDeadline(command.user);
-    if (!command.recoveryConfirmed)
+    if (!command.recoveryConfirmed) {
       throw new DomainError('Enrollment unavailable');
+    }
+
     const input = {
       ...command.intent,
       accountId: command.user.userId,

@@ -1,10 +1,10 @@
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
-import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
 import { computeConfidence } from '#features/csv-import/model/anonymization/detectors/name-detector/compute-confidence';
-import { hasNameContext } from '#features/csv-import/model/anonymization/detectors/name-detector/has-name-context';
 import { NAME_DETECTOR_ID } from '#features/csv-import/model/anonymization/detectors/name-detector/constants/name-detector-id';
 import { WORD_SPLIT_PATTERN } from '#features/csv-import/model/anonymization/detectors/name-detector/constants/word-split-pattern';
+import { hasNameContext } from '#features/csv-import/model/anonymization/detectors/name-detector/has-name-context';
 import type { MatchCandidate } from '#features/csv-import/model/anonymization/detectors/name-detector/match-candidate';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
+import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
 
 export const toDetectionSpan = (
   candidate: MatchCandidate,

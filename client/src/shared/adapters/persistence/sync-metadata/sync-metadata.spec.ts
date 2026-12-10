@@ -30,7 +30,7 @@ describe('persistenceSyncMetadata', () => {
   });
 
   it('notifies subscribers when metadata changes', () => {
-    const listener = vi.fn();
+    const listener = vi.fn<() => void>();
     const unsubscribe = persistenceSyncMetadata.subscribe(listener);
 
     persistenceSyncMetadata.markDirty();
@@ -141,14 +141,16 @@ describe('persistenceSyncMetadata', () => {
         throw new Error('storage unavailable');
       });
 
-    expect(() => persistenceSyncMetadata.markDirty()).not.toThrow();
+    expect(() => {
+      persistenceSyncMetadata.markDirty();
+    }).not.toThrow();
     expect(persistenceSyncMetadata.get().isDirty).toBe(true);
 
     setItem.mockRestore();
   });
 
   it('notifies subscribers when storage cannot be written', () => {
-    const listener = vi.fn();
+    const listener = vi.fn<() => void>();
     const unsubscribe = persistenceSyncMetadata.subscribe(listener);
     const setItem = vi
       .spyOn(Storage.prototype, 'setItem')

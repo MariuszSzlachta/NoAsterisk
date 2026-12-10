@@ -35,28 +35,40 @@ export const enrollVmk = async (
   onStepUpRequired?: () => void,
 ): Promise<void> => {
   assertCurrent();
-  if ((authorization.purpose === 'initial') !== (bootstrap.status === 'empty'))
+  if (
+    (authorization.purpose === 'initial') !==
+    (bootstrap.status === 'empty')
+  ) {
     throw new Error('Invalid enrollment purpose');
+  }
+
   const vaultId =
     bootstrap.vaultId ??
     (authorization.purpose === 'initial' ? crypto.randomUUID() : undefined);
   const keyId =
     bootstrap.keyId ??
     (authorization.purpose === 'initial' ? crypto.randomUUID() : undefined);
-  if (vaultId === undefined || keyId === undefined)
+  if (vaultId === undefined || keyId === undefined) {
     throw new Error('Enrollment authority unavailable');
+  }
+
   const context = {
     accountId,
     workspaceId,
     vaultId,
     keyId,
     // Enrollment-required can also refer to a revoked device binding.
-    deviceId:
-      authorization.purpose === 'trusted'
-        ? authorization.pending.request.intent.deviceId
-        : authorization.purpose === 'recovery'
-          ? crypto.randomUUID()
-          : bootstrap.deviceId,
+    deviceId: (() => {
+      if (authorization.purpose === 'trusted') {
+        return authorization.pending.request.intent.deviceId;
+      }
+
+      if (authorization.purpose === 'recovery') {
+        return crypto.randomUUID();
+      }
+
+      return bootstrap.deviceId;
+    })(),
   };
   const restore =
     authorization.purpose === 'initial'
@@ -94,8 +106,10 @@ export const enrollVmk = async (
     prepared.intent.deviceId !== context.deviceId ||
     prepared.intent.signingPublicKey !== signingPublicKey ||
     prepared.intent.purpose !== authorization.purpose
-  )
+  ) {
     throw new Error('Enrollment preparation context mismatch');
+  }
+
   const serverShare = vaultProtocolUtils.fromBase64(
     prepared.serverShare,
     vaultProtocolConstants.maxShareLength,
@@ -104,6 +118,7 @@ export const enrollVmk = async (
     serverShare.fill(0);
     throw new Error('Invalid enrollment share');
   }
+
   try {
     const localShare = await vaultProtocol.generateLocalShare();
     assertCurrent();
@@ -171,6 +186,7 @@ export const enrollVmk = async (
     } else {
       throw new Error('Enrollment proof purpose mismatch');
     }
+
     assertCurrent();
     const digest = await hashEnrollmentMessage(message);
     assertCurrent();
@@ -204,13 +220,17 @@ export const enrollVmk = async (
               assertCurrent();
               onStepUpRequired?.();
             }
+
             throw error;
           });
           assertCurrent();
-          if (!isActive())
+          if (!isActive()) {
             throw new Error('Enrollment initialization invalidated');
-          if (context.deviceId !== bootstrap.deviceId)
+          }
+
+          if (context.deviceId !== bootstrap.deviceId) {
             persistVaultDeviceId(context.deviceId);
+          }
         },
       );
     } catch (error) {

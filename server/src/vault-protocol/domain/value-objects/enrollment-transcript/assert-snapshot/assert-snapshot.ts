@@ -1,7 +1,7 @@
 import { DomainError } from '@budget/domain';
 import { recoveryChallengePattern } from '@vault-protocol/domain/recovery-registration/patterns/recovery-challenge.pattern';
 import { recoveryPublicKeyPattern } from '@vault-protocol/domain/recovery-registration/patterns/recovery-public-key.pattern';
-import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/constants';
+import { enrollmentTranscriptFormat } from '@vault-protocol/domain/value-objects/enrollment-transcript/enrollment-transcript-format';
 import type { EnrollmentTranscriptSnapshot } from '@vault-protocol/domain/value-objects/enrollment-transcript/types';
 
 export const assertEnrollmentTranscriptSnapshot = (
@@ -63,6 +63,7 @@ export const assertEnrollmentTranscriptSnapshot = (
       enrollmentTranscriptFormat.ttlMs ||
     (snapshot.purpose === 'trusted' &&
       snapshot.oldDeviceId === snapshot.deviceId)
-  )
+  ) {
     throw new DomainError('Invalid enrollment authorization transcript');
+  }
 };

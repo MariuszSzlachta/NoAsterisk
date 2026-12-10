@@ -5,7 +5,7 @@ import type { GridColumn } from '#shared/adapters/grid';
 
 export const createImportGridColumns = (
   t: TFunction,
-): GridColumn<TransactionRow>[] => [
+): readonly GridColumn<TransactionRow>[] => [
   {
     field: 'status',
     headerName: t('import.grid.status'),
@@ -14,7 +14,7 @@ export const createImportGridColumns = (
     cellRenderer: ({ data }) => {
       const indicators: Record<
         TransactionRow['status'],
-        { color: string; label: string }
+        { readonly color: string; readonly label: string }
       > = {
         ok: { color: 'bg-income', label: 'OK' },
         warning: {
@@ -56,22 +56,28 @@ export const createImportGridColumns = (
     headerName: t('import.grid.amount'),
     width: 120,
     sortable: true,
-    comparator: (valueA: unknown, valueB: unknown) => {
+    comparator: (
+      valueA: TransactionRow[Extract<keyof TransactionRow, string>],
+      valueB: TransactionRow[Extract<keyof TransactionRow, string>],
+    ) => {
       const isValidA = typeof valueA === 'number' && !Number.isNaN(valueA);
       const isValidB = typeof valueB === 'number' && !Number.isNaN(valueB);
       if (!isValidA && !isValidB) {
         return 0;
       }
+
       if (!isValidA) {
         return -1;
       }
+
       if (!isValidB) {
         return 1;
       }
+
       return valueA - valueB;
     },
-    cellRenderer: ({ data }) => {
-      const amount = data.amount;
+    cellRenderer: ({ value }) => {
+      const amount = value;
       if (
         typeof amount !== 'number' ||
         Number.isNaN(amount) ||
@@ -79,6 +85,7 @@ export const createImportGridColumns = (
       ) {
         return <span className="text-xs text-expense">—</span>;
       }
+
       const isNegative = amount < 0;
       const formatted = new Intl.NumberFormat('pl-PL', {
         minimumFractionDigits: 2,
@@ -113,6 +120,7 @@ export const createImportGridColumns = (
           </span>
         );
       }
+
       return <span className="text-sm">{data.category}</span>;
     },
   },
@@ -125,7 +133,12 @@ export const createImportGridColumns = (
       if (!data.statusReason) {
         return null;
       }
-      return <span className="text-xs text-muted-foreground">{data.statusReason}</span>;
+
+      return (
+        <span className="text-xs text-muted-foreground">
+          {data.statusReason}
+        </span>
+      );
     },
   },
 ];

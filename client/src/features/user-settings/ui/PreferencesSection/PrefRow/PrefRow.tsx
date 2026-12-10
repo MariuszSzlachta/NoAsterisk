@@ -1,11 +1,24 @@
-import { useTranslation } from 'react-i18next';
-
-import { Select } from '#shared/ui/Select';
+import { useCallback } from 'react';
 
 import type { PrefRowProps } from '#features/user-settings/ui/PreferencesSection/pref-row-props';
+import { Select } from '#shared/ui/Select';
 
-export const PrefRow = ({ label, description, options, value, storeValue, field, unsavedLabel, onChange }: PrefRowProps): React.JSX.Element => {
-  const { t: _t } = useTranslation();
+export const PrefRow = ({
+  label,
+  description,
+  options,
+  value,
+  storeValue,
+  field,
+  unsavedLabel,
+  onChange,
+}: PrefRowProps): React.JSX.Element => {
+  const handleChange = useCallback(
+    (selectedValue: string): void => {
+      onChange(field, selectedValue);
+    },
+    [field, onChange],
+  );
 
   return (
     <div className="flex items-center justify-between border-b border-border px-4 py-3 last:border-b-0">
@@ -15,13 +28,16 @@ export const PrefRow = ({ label, description, options, value, storeValue, field,
       </div>
       <div className="flex items-center gap-2">
         {value !== storeValue && (
-          <div className="h-2 w-2 rounded-full bg-warning" aria-label={unsavedLabel} />
+          <div
+            className="h-2 w-2 rounded-full bg-warning"
+            aria-label={unsavedLabel}
+          />
         )}
         <div className="w-40">
           <Select
             options={options}
             value={value}
-            onChange={(v) => onChange(field, v)}
+            onChange={handleChange}
             showDot={value !== storeValue}
           />
         </div>

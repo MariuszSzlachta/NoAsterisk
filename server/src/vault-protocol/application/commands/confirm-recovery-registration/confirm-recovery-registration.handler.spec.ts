@@ -48,9 +48,12 @@ describe('ConfirmRecoveryRegistrationHandler', () => {
     async (operation) => {
       const repository = buildRecoveryRegistrationRepositoryDouble();
       const verifier = buildVaultSignatureVerifierDouble();
-      if (operation === 'verifyDevice')
+      if (operation === 'verifyDevice') {
         jest.spyOn(verifier, 'verifyDevice').mockResolvedValue(false);
-      else jest.spyOn(verifier, 'verifyRecovery').mockResolvedValue(false);
+      } else {
+        jest.spyOn(verifier, 'verifyRecovery').mockResolvedValue(false);
+      }
+
       const register = jest.spyOn(repository, 'register');
       await expect(
         new ConfirmRecoveryRegistrationHandler(repository, verifier).execute(

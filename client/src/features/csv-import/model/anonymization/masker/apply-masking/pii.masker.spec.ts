@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
-
 import { applyMasking } from '#features/csv-import/model/anonymization/masker/apply-masking';
 import { maskSpan } from '#features/csv-import/model/anonymization/masker/mask-span';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 
 const makeSpan = (
   overrides: Partial<DetectionSpan> & {
-    start: number;
-    end: number;
-    type: DetectionSpan['type'];
-    original: string;
+    readonly start: number;
+    readonly end: number;
+    readonly type: DetectionSpan['type'];
+    readonly original: string;
   },
 ): DetectionSpan => ({
   confidence: 0.95,

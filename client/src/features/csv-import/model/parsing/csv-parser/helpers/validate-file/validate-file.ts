@@ -12,9 +12,14 @@ export const validateFile = (file: File): void => {
       ERROR_CODE_INVALID_EXTENSION,
     );
   }
+
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new CsvParseError('File exceeds 10 MB limit', ERROR_CODE_FILE_TOO_LARGE);
+    throw new CsvParseError(
+      'File exceeds 10 MB limit',
+      ERROR_CODE_FILE_TOO_LARGE,
+    );
   }
+
   if (file.size === 0) {
     throw new CsvParseError('File is empty', ERROR_CODE_EMPTY_FILE);
   }

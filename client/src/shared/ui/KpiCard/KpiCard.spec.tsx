@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { KpiCard } from '#shared/ui/KpiCard';
+import { DELTA_PERCENTAGE_PATTERN } from '#shared/ui/KpiCard/delta-percentage';
+import { REPORT_LINK_NAME_PATTERN } from '#shared/ui/KpiCard/report-link-name';
 
 const DEFAULT_PROPS = {
   label: 'Saldo',
@@ -38,7 +40,9 @@ describe('KpiCard', () => {
     it('does not render delta when not provided', () => {
       renderWithRouter(<KpiCard {...DEFAULT_PROPS} />);
 
-      expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(DELTA_PERCENTAGE_PATTERN),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -55,6 +59,10 @@ describe('KpiCard', () => {
       );
 
       const trigger = container.querySelector('[aria-describedby]');
+      if (trigger === null) {
+        throw new Error('Expected tooltip trigger');
+      }
+
       await userEvent.hover(trigger);
 
       expect(screen.getByRole('tooltip')).toHaveTextContent(
@@ -68,6 +76,10 @@ describe('KpiCard', () => {
       );
 
       const trigger = container.querySelector('[aria-describedby]');
+      if (trigger === null) {
+        throw new Error('Expected tooltip trigger');
+      }
+
       await userEvent.hover(trigger);
 
       const tooltip = screen.getByRole('tooltip');
@@ -81,7 +93,9 @@ describe('KpiCard', () => {
         <KpiCard {...DEFAULT_PROPS} iconHref="/reports/balance" />,
       );
 
-      const link = screen.getByRole('link', { name: /raport szczegółowy/i });
+      const link = screen.getByRole('link', {
+        name: REPORT_LINK_NAME_PATTERN,
+      });
       expect(link).toHaveAttribute('href', '/reports/balance');
       expect(link).toContainElement(screen.getByTestId('icon'));
     });

@@ -13,9 +13,11 @@ export const finalizeDualRootRotation = async (
     deviceSignature: input.deviceSignature,
     recoverySignature: input.recoverySignature,
   });
-  if (!transcript.success || !proof.success)
+  if (!transcript.success || !proof.success) {
     throw new Error('Invalid dual-root rotation proof');
-  await apiClient.post<unknown, FinalizeDualRootRotationInput>(
+  }
+
+  await apiClient.post(
     dualRootRotationPaths.finalize,
     { transcript: transcript.data, ...proof.data },
     signal === undefined ? undefined : { signal },

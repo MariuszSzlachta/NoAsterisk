@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
 import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { usePeriodHistoryStore } from '#features/budgets/store/usePeriodHistoryStore';
-import type { PeriodHistoryRecord } from '#features/budgets/model/types/period-history-record';
-import { useSavingsCard } from './useSavingsCard';
+import { useSavingsCard } from '#features/budgets/ui/hooks/useSavingsCard/useSavingsCard';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 describe('useSavingsCard', () => {
   beforeEach(() => {
@@ -13,7 +14,9 @@ describe('useSavingsCard', () => {
   });
 
   it('returns null vm when budget not found', () => {
-    const { result } = renderHook(() => useSavingsCard({ budgetId: 'non-existent' }));
+    const { result } = renderHook(() =>
+      useSavingsCard({ budgetId: 'non-existent' }),
+    );
 
     expect(result.current.vm).toBeNull();
     expect(result.current.inflowHistory).toHaveLength(0);
@@ -29,7 +32,7 @@ describe('useSavingsCard', () => {
       limitCurrency: 'PLN',
       period: null,
     });
-    const savingsId = useBudgetsStore.getState().budgets[0].id;
+    const savingsId = getArrayEntry(useBudgetsStore.getState().budgets, 0).id;
 
     // Add a source budget
     useBudgetsStore.getState().createBudget({
@@ -41,7 +44,7 @@ describe('useSavingsCard', () => {
       limitCurrency: 'PLN',
       period: { type: 'monthly' },
     });
-    const sourceId = useBudgetsStore.getState().budgets[1].id;
+    const sourceId = getArrayEntry(useBudgetsStore.getState().budgets, 1).id;
 
     const historyRecord: PeriodHistoryRecord = {
       id: 'ph-1',
@@ -52,16 +55,26 @@ describe('useSavingsCard', () => {
       spentAmount: 1500,
       remainingAmount: 500,
       closedAt: '2026-08-01T10:00:00.000Z',
-      rollover: { amount: 500, targetType: 'savings_budget', targetBudgetId: savingsId },
+      rollover: {
+        amount: 500,
+        targetType: 'savings_budget',
+        targetBudgetId: savingsId,
+      },
     };
     usePeriodHistoryStore.setState({ history: [historyRecord] });
 
-    const { result } = renderHook(() => useSavingsCard({ budgetId: savingsId }));
+    const { result } = renderHook(() =>
+      useSavingsCard({ budgetId: savingsId }),
+    );
 
-    expect(result.current.vm).not.toBeNull();
-    expect(result.current.vm.accumulated).toBe(500);
-    expect(result.current.vm.goalAmount).toBe(10000);
-    expect(result.current.vm.progressPercent).toBe(5);
+    const viewModel = result.current.vm;
+    if (viewModel === null) {
+      throw new Error('Expected a savings card view model');
+    }
+
+    expect(viewModel.accumulated).toBe(500);
+    expect(viewModel.goalAmount).toBe(10000);
+    expect(viewModel.progressPercent).toBe(5);
   });
 
   it('returns inflow history with source budget name', () => {
@@ -74,7 +87,7 @@ describe('useSavingsCard', () => {
       limitCurrency: 'PLN',
       period: null,
     });
-    const savingsId = useBudgetsStore.getState().budgets[0].id;
+    const savingsId = getArrayEntry(useBudgetsStore.getState().budgets, 0).id;
 
     useBudgetsStore.getState().createBudget({
       workspaceId: 'ws-1',
@@ -85,23 +98,31 @@ describe('useSavingsCard', () => {
       limitCurrency: 'PLN',
       period: { type: 'monthly' },
     });
-    const sourceId = useBudgetsStore.getState().budgets[1].id;
+    const sourceId = getArrayEntry(useBudgetsStore.getState().budgets, 1).id;
 
     usePeriodHistoryStore.setState({
-      history: [{
-        id: 'ph-1',
-        budgetId: sourceId,
-        periodFrom: '2026-07-01',
-        periodTo: '2026-07-31',
-        limitAmount: 2000,
-        spentAmount: 1500,
-        remainingAmount: 500,
-        closedAt: '2026-08-01T10:00:00.000Z',
-        rollover: { amount: 500, targetType: 'savings_budget', targetBudgetId: savingsId },
-      }],
+      history: [
+        {
+          id: 'ph-1',
+          budgetId: sourceId,
+          periodFrom: '2026-07-01',
+          periodTo: '2026-07-31',
+          limitAmount: 2000,
+          spentAmount: 1500,
+          remainingAmount: 500,
+          closedAt: '2026-08-01T10:00:00.000Z',
+          rollover: {
+            amount: 500,
+            targetType: 'savings_budget',
+            targetBudgetId: savingsId,
+          },
+        },
+      ],
     });
 
-    const { result } = renderHook(() => useSavingsCard({ budgetId: savingsId }));
+    const { result } = renderHook(() =>
+      useSavingsCard({ budgetId: savingsId }),
+    );
 
     expect(result.current.inflowHistory).toHaveLength(1);
     expect(result.current.inflowHistory[0]?.sourceBudgetName).toBe('Groceries');
@@ -118,9 +139,11 @@ describe('useSavingsCard', () => {
       limitCurrency: 'PLN',
       period: null,
     });
-    const savingsId = useBudgetsStore.getState().budgets[0].id;
+    const savingsId = getArrayEntry(useBudgetsStore.getState().budgets, 0).id;
 
-    const { result } = renderHook(() => useSavingsCard({ budgetId: savingsId }));
+    const { result } = renderHook(() =>
+      useSavingsCard({ budgetId: savingsId }),
+    );
 
     expect(result.current.isHistoryExpanded).toBe(false);
 

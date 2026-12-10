@@ -17,6 +17,7 @@ import { upgradeRecoveryBackup } from '#features/user-settings/api/upgrade-recov
 import { useRecoveryBackupAvailabilityQuery } from '#features/user-settings/api/useRecoveryBackupAvailabilityQuery';
 import { useRecoveryBackupUpgradeStore } from '#features/user-settings/store/useRecoveryBackupUpgradeStore';
 import { useRecoveryBackupUpgrade } from '#features/user-settings/ui/hooks/useRecoveryBackupUpgrade';
+import type { RecoveryBackupUpgradeResult } from '#features/user-settings/ui/hooks/useRecoveryBackupUpgrade/types';
 import { RecoveryBackupUpgrade } from '#features/user-settings/ui/RecoveryBackupUpgrade';
 import { encryptedPersistence } from '#shared/adapters/persistence';
 import { encodeRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-backup';
@@ -25,8 +26,8 @@ const boundary = vi.hoisted(() => ({
   availability: vi.fn<typeof useRecoveryBackupAvailabilityQuery>(),
   upgrade: vi.fn<typeof upgradeRecoveryBackup>(),
   subscribe: vi.fn<typeof encryptedPersistence.subscribe>(),
-  generation: vi.fn(() => 5),
-  unlocked: vi.fn(() => true),
+  generation: vi.fn<() => number>(() => 5),
+  unlocked: vi.fn<() => boolean>(() => true),
 }));
 vi.mock(
   '#features/user-settings/api/useRecoveryBackupAvailabilityQuery',
@@ -45,7 +46,9 @@ vi.mock('#shared/adapters/persistence', () => ({
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-const renderUpgrade = () => {
+const renderUpgrade = (): ReturnType<
+  typeof renderHook<RecoveryBackupUpgradeResult, undefined>
+> => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -65,21 +68,27 @@ beforeEach(() => {
   });
   useRecoveryBackupUpgradeStore.getState().reset();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 describe('useRecoveryBackupUpgrade', () => {
   it('should retain the uncertain-registration warning when status readback also fails', async () => {
     boundary.upgrade.mockRejectedValue(new Error('Network failed'));
     const hook = renderUpgrade();
     act(() => {
       const state = hook.result.current.state;
-      if (state.status !== 'loaded') throw new Error('Expected view');
+      if (state.status !== 'loaded') {
+        throw new Error('Expected view');
+      }
+
       state.data.handleStart();
     });
-    await waitFor(() =>
+    await waitFor(() => {
       expect(hook.result.current.operationError).toBe(
         'settings.vault.backupUpgradeFailed',
-      ),
-    );
+      );
+    });
     boundary.availability.mockReturnValue({
       status: 'error',
       error: 'Network failed',
@@ -124,9 +133,9 @@ describe('useRecoveryBackupUpgrade', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    await waitFor(() =>
-      expect(useRecoveryBackupUpgradeStore.getState().phase).toBe('completed'),
-    );
+    await waitFor(() => {
+      expect(useRecoveryBackupUpgradeStore.getState().phase).toBe('completed');
+    });
     expect(screen.queryByText(code)).not.toBeInTheDocument();
     view.unmount();
   });
@@ -141,20 +150,31 @@ describe('useRecoveryBackupUpgrade', () => {
     const hook = renderUpgrade();
     act(() => {
       const state = hook.result.current.state;
-      if (state.status !== 'loaded') throw new Error('Expected loaded view');
+      if (state.status !== 'loaded') {
+        throw new Error('Expected loaded view');
+      }
+
       state.data.handleStart();
       state.data.handleStart();
     });
-    await waitFor(() => expect(hook.result.current.code).toBe(code));
+    await waitFor(() => {
+      expect(hook.result.current.code).toBe(code);
+    });
     expect(
       JSON.stringify(useRecoveryBackupUpgradeStore.getState()),
     ).not.toContain(code);
     expect(boundary.upgrade).toHaveBeenCalledOnce();
     expect(hook.result.current.canConfirm).toBe(false);
-    act(() => hook.result.current.handleConfirm());
+    act(() => {
+      hook.result.current.handleConfirm();
+    });
     expect(hook.result.current.code).toBe(code);
-    act(() => hook.result.current.handleCancel());
-    await waitFor(() => expect(hook.result.current.code).toBeUndefined());
+    act(() => {
+      hook.result.current.handleCancel();
+    });
+    await waitFor(() => {
+      expect(hook.result.current.code).toBeUndefined();
+    });
     expect(hook.result.current.qrSvg).toBeUndefined();
     expect(useRecoveryBackupUpgradeStore.getState().phase).toBe('idle');
     hook.unmount();
@@ -162,34 +182,48 @@ describe('useRecoveryBackupUpgrade', () => {
   it.each(['lock', 'generation', 'unmount'])(
     'should discard a late successful registration after %s',
     async (reason) => {
-      let complete: ((result: 'registered') => void) | undefined;
-      let listener: (() => void) | undefined;
+      vi.useFakeTimers();
+      const listener = vi.fn<() => void>();
       boundary.subscribe.mockImplementation((callback) => {
-        listener = callback;
+        listener.mockImplementation(callback);
         return () => {};
       });
-      boundary.upgrade.mockImplementation(
-        () =>
-          new Promise((resolve) => {
-            complete = resolve;
-          }),
-      );
+      boundary.upgrade.mockImplementation(async () => {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 1);
+        });
+        return 'registered';
+      });
       const hook = renderUpgrade();
       act(() => {
         const state = hook.result.current.state;
-        if (state.status !== 'loaded') throw new Error('Expected view');
+        if (state.status !== 'loaded') {
+          throw new Error('Expected view');
+        }
+
         state.data.handleStart();
       });
-      if (reason === 'unmount') hook.unmount();
-      else
+      if (reason === 'unmount') {
+        hook.unmount();
+      } else {
         act(() => {
-          if (reason === 'lock') boundary.unlocked.mockReturnValue(false);
-          else boundary.generation.mockReturnValue(6);
-          listener?.();
+          if (reason === 'lock') {
+            boundary.unlocked.mockReturnValue(false);
+          } else {
+            boundary.generation.mockReturnValue(6);
+          }
+
+          listener();
         });
-      await act(async () => complete?.('registered'));
+      }
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
       expect(useRecoveryBackupUpgradeStore.getState().phase).toBe('idle');
-      if (reason !== 'unmount') hook.unmount();
+      if (reason !== 'unmount') {
+        hook.unmount();
+      }
     },
   );
   it('should never offer an upgrade or create a backup for a registered authority', () => {
@@ -199,7 +233,10 @@ describe('useRecoveryBackupUpgrade', () => {
     });
     const hook = renderUpgrade();
     const state = hook.result.current.state;
-    if (state.status !== 'loaded') throw new Error('Expected view');
+    if (state.status !== 'loaded') {
+      throw new Error('Expected view');
+    }
+
     expect(state.data.canStart).toBe(false);
     act(state.data.handleStart);
     expect(boundary.upgrade).not.toHaveBeenCalled();

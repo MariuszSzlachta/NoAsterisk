@@ -9,5 +9,7 @@ interface VaultSyncRecoveryState {
 
 export const useVaultSyncRecovery = create<VaultSyncRecoveryState>((set) => ({
   notice: undefined,
-  setNotice: (notice) => set({ notice }),
+  setNotice: (notice) => {
+    set({ notice });
+  },
 }));

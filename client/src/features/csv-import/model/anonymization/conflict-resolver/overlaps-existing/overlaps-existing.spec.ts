@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
+import { describe, expect, it } from 'vitest';
+
 import { overlapsExisting } from '#features/csv-import/model/anonymization/conflict-resolver/overlaps-existing';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 
 const makeSpan = (start: number, end: number): DetectionSpan => ({
   start,

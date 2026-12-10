@@ -1,8 +1,8 @@
+import type { BankProfileRegistry } from '#features/csv-import/model/column-mapping/bank-profile-registry';
 import { matchesPattern } from '#features/csv-import/model/column-mapping/bank-profiles/matches-pattern';
 import { BUILTIN_SIGNATURES } from '#features/csv-import/model/column-mapping/bank-profiles/signatures';
-import { normalizeHeader } from '#features/csv-import/model/column-mapping/normalize-header';
-import type { BankProfileRegistry } from '#features/csv-import/model/column-mapping/bank-profile-registry';
 import type { BankSignature } from '#features/csv-import/model/column-mapping/bank-signature';
+import { normalizeHeader } from '#features/csv-import/model/column-mapping/normalize-header';
 
 export const createBankProfileRegistry = (
   signatures: readonly BankSignature[] = BUILTIN_SIGNATURES,

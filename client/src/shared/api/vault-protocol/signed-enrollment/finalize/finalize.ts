@@ -5,8 +5,5 @@ import { signedEnrollmentPaths } from '#shared/api/vault-protocol/signed-enrollm
 export const finalizeSignedEnrollment = async (
   request: SignedEnrollmentFinalization,
 ): Promise<void> => {
-  await apiClient.post<unknown, SignedEnrollmentFinalization>(
-    signedEnrollmentPaths.finalize,
-    request,
-  );
+  await apiClient.post(signedEnrollmentPaths.finalize, request);
 };

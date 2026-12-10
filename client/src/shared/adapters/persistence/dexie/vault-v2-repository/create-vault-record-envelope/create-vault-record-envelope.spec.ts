@@ -18,7 +18,7 @@ describe('createVaultRecordEnvelope', () => {
       const envelope = await createVaultRecordEnvelope({
         collection: 'transactions',
         record: { id: 'record', amount: 12 },
-        getId: (record): string => String(record.id),
+        getId: (record): string => record.id,
         key: keys.local,
         context,
       });

@@ -3,76 +3,82 @@ import { LoginHandler } from '@auth/application/commands/login.handler';
 import { RefreshHandler } from '@auth/application/commands/refresh.handler';
 import { UserRepository } from '@auth/domain/ports/user.repository';
 import { PasswordHasherPort } from '@auth/domain/ports/password-hasher.port';
-import { TokenPort } from '@auth/domain/ports/token.port';
+import { TokenPort } from '@auth/domain/ports/token';
 import { PermissionRepository } from '@auth/domain/ports/permission.repository';
 import { WorkspaceRepository } from '@workspaces/domain/ports/workspace.repository';
 import { InviteCodeRepository } from '@invite-codes/domain/ports/invite-code.repository';
-import { InviteCode } from '@invite-codes/domain/invite-code.entity';
+import { InviteCode } from '@invite-codes/domain/invite-code';
 import { User } from '@auth/domain/user.entity';
 import { UserRole } from '@auth/domain/user-role.enum';
 import { REGISTRATION_CONSENT } from '@auth/application/consent/registration-consent';
 
 describe('RegisterHandler', () => {
   const consent = REGISTRATION_CONSENT;
-  let handler: RegisterHandler;
-  let userRepo: jest.Mocked<UserRepository>;
-  let workspaceRepo: jest.Mocked<WorkspaceRepository>;
-  let permissionRepo: jest.Mocked<PermissionRepository>;
-  let hasher: jest.Mocked<PasswordHasherPort>;
-  let token: jest.Mocked<TokenPort>;
-  let inviteCodeRepo: jest.Mocked<InviteCodeRepository>;
+  const userRepo: jest.Mocked<UserRepository> = {
+    save: jest.fn().mockImplementation((u) => Promise.resolve(u)),
+    findById: jest.fn(),
+    findByEmail: jest.fn(),
+    findAll: jest.fn(),
+    existsByEmail: jest.fn().mockResolvedValue(false),
+    delete: jest.fn(),
+  };
+  const workspaceRepo: jest.Mocked<WorkspaceRepository> = {
+    save: jest.fn().mockImplementation((w) => Promise.resolve(w)),
+    findById: jest.fn(),
+    delete: jest.fn(),
+  };
+  const permissionRepo: jest.Mocked<PermissionRepository> = {
+    save: jest.fn().mockImplementation((p) => Promise.resolve(p)),
+    findByUserAndResource: jest.fn(),
+    hasPermission: jest.fn(),
+    deleteByUserId: jest.fn(),
+  };
+  const hasher: jest.Mocked<PasswordHasherPort> = {
+    hash: jest.fn().mockResolvedValue('$hashed$'),
+    compare: jest.fn(),
+  };
+  const token: jest.Mocked<TokenPort> = {
+    sign: jest.fn().mockReturnValue('jwt-token'),
+    signRefresh: jest.fn().mockReturnValue('refresh-token'),
+    verify: jest.fn(),
+    verifyRefresh: jest.fn(),
+  };
+  const inviteCodeRepo: jest.Mocked<InviteCodeRepository> = {
+    save: jest.fn().mockImplementation((c) => Promise.resolve(c)),
+    findById: jest.fn(),
+    findByCode: jest.fn(),
+    findAll: jest.fn(),
+    delete: jest.fn(),
+  };
+  const handler = new RegisterHandler(
+    userRepo,
+    hasher,
+    token,
+    workspaceRepo,
+    permissionRepo,
+    inviteCodeRepo,
+    'open',
+  );
+  const inviteOnlyHandler = new RegisterHandler(
+    userRepo,
+    hasher,
+    token,
+    workspaceRepo,
+    permissionRepo,
+    inviteCodeRepo,
+    'invite-only',
+  );
 
   beforeEach(() => {
-    userRepo = {
-      save: jest.fn().mockImplementation((u) => Promise.resolve(u)),
-      findById: jest.fn(),
-      findByEmail: jest.fn(),
-      findAll: jest.fn(),
-      existsByEmail: jest.fn().mockResolvedValue(false),
-      delete: jest.fn(),
-    };
-    workspaceRepo = {
-      save: jest.fn().mockImplementation((w) => Promise.resolve(w)),
-      findById: jest.fn(),
-      delete: jest.fn(),
-    };
-    permissionRepo = {
-      save: jest.fn().mockImplementation((p) => Promise.resolve(p)),
-      findByUserAndResource: jest.fn(),
-      hasPermission: jest.fn(),
-      deleteByUserId: jest.fn(),
-    };
-    hasher = {
-      hash: jest.fn().mockResolvedValue('$hashed$'),
-      compare: jest.fn(),
-    };
-    token = {
-      sign: jest.fn().mockReturnValue('jwt-token'),
-      signRefresh: jest.fn().mockReturnValue('refresh-token'),
-      verify: jest.fn(),
-      verifyRefresh: jest.fn(),
-    };
-    inviteCodeRepo = {
-      save: jest.fn().mockImplementation((c) => Promise.resolve(c)),
-      findById: jest.fn(),
-      findByCode: jest.fn(),
-      findAll: jest.fn(),
-      delete: jest.fn(),
-    };
-
-    handler = new RegisterHandler(
-      userRepo,
-      hasher,
-      token,
-      workspaceRepo,
-      permissionRepo,
-      inviteCodeRepo,
-      'open',
-    );
-  });
-
-  afterEach(() => {
     jest.clearAllMocks();
+    userRepo.save.mockImplementation((u) => Promise.resolve(u));
+    userRepo.existsByEmail.mockResolvedValue(false);
+    workspaceRepo.save.mockImplementation((w) => Promise.resolve(w));
+    permissionRepo.save.mockImplementation((p) => Promise.resolve(p));
+    hasher.hash.mockResolvedValue('$hashed$');
+    token.sign.mockReturnValue('jwt-token');
+    token.signRefresh.mockReturnValue('refresh-token');
+    inviteCodeRepo.save.mockImplementation((c) => Promise.resolve(c));
   });
 
   it('creates workspace and user, returns access token', async () => {
@@ -140,31 +146,16 @@ describe('RegisterHandler', () => {
       ...consent,
     });
 
-    expect(token.sign).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sub: expect.any(String),
-        workspaceId: expect.any(String),
-        role: UserRole.Member,
-      }),
-    );
+    const signedPayload = token.sign.mock.calls[0]?.[0];
+    expect(typeof signedPayload?.sub).toBe('string');
+    expect(typeof signedPayload?.workspaceId).toBe('string');
+    expect(signedPayload?.role).toBe(UserRole.Member);
   });
 
   describe('invite-only mode', () => {
-    beforeEach(() => {
-      handler = new RegisterHandler(
-        userRepo,
-        hasher,
-        token,
-        workspaceRepo,
-        permissionRepo,
-        inviteCodeRepo,
-        'invite-only',
-      );
-    });
-
     it('throws when no invite code provided', async () => {
       await expect(
-        handler.execute({
+        inviteOnlyHandler.execute({
           email: 'user@test.com',
           password: 'pass1234',
           ...consent,
@@ -176,7 +167,7 @@ describe('RegisterHandler', () => {
       inviteCodeRepo.findByCode.mockResolvedValue(undefined);
 
       await expect(
-        handler.execute({
+        inviteOnlyHandler.execute({
           email: 'user@test.com',
           password: 'pass1234',
           inviteCode: 'INVALID1',
@@ -190,7 +181,7 @@ describe('RegisterHandler', () => {
       inviteCodeRepo.findByCode.mockResolvedValue(code);
       inviteCodeRepo.findById.mockResolvedValue(code);
 
-      const result = await handler.execute({
+      const result = await inviteOnlyHandler.execute({
         email: 'user@test.com',
         password: 'pass1234',
         inviteCode: code.code,
@@ -206,16 +197,15 @@ describe('RegisterHandler', () => {
       inviteCodeRepo.findByCode.mockResolvedValue(code);
       inviteCodeRepo.findById.mockResolvedValue(code);
 
-      await handler.execute({
+      await inviteOnlyHandler.execute({
         email: 'user@test.com',
         password: 'pass1234',
         inviteCode: code.code,
         ...consent,
       });
 
-      expect(inviteCodeRepo.save).toHaveBeenCalledWith(
-        expect.objectContaining({ usedBy: expect.any(String) }),
-      );
+      const savedCode = inviteCodeRepo.save.mock.calls[0]?.[0];
+      expect(typeof savedCode?.usedBy).toBe('string');
     });
 
     it('throws when invite code is expired', async () => {
@@ -226,7 +216,7 @@ describe('RegisterHandler', () => {
       inviteCodeRepo.findByCode.mockResolvedValue(code);
 
       await expect(
-        handler.execute({
+        inviteOnlyHandler.execute({
           email: 'user@test.com',
           password: 'pass1234',
           inviteCode: code.code,
@@ -238,10 +228,24 @@ describe('RegisterHandler', () => {
 });
 
 describe('LoginHandler', () => {
-  let handler: LoginHandler;
-  let userRepo: jest.Mocked<UserRepository>;
-  let hasher: jest.Mocked<PasswordHasherPort>;
-  let token: jest.Mocked<TokenPort>;
+  const userRepo: jest.Mocked<UserRepository> = {
+    save: jest.fn(),
+    findById: jest.fn(),
+    findByEmail: jest.fn(),
+    findAll: jest.fn(),
+    existsByEmail: jest.fn(),
+    delete: jest.fn(),
+  };
+  const hasher: jest.Mocked<PasswordHasherPort> = {
+    hash: jest.fn(),
+    compare: jest.fn(),
+  };
+  const token: jest.Mocked<TokenPort> = {
+    sign: jest.fn(),
+    signRefresh: jest.fn(),
+    verify: jest.fn(),
+    verifyRefresh: jest.fn(),
+  };
 
   const existingUser = new User(
     'user-1',
@@ -252,29 +256,15 @@ describe('LoginHandler', () => {
     new Date(),
   );
 
-  beforeEach(() => {
-    userRepo = {
-      save: jest.fn(),
-      findById: jest.fn(),
-      findByEmail: jest.fn().mockResolvedValue(existingUser),
-      findAll: jest.fn(),
-      existsByEmail: jest.fn(),
-      delete: jest.fn(),
-    };
-    hasher = {
-      hash: jest.fn(),
-      compare: jest.fn().mockResolvedValue(true),
-    };
-    token = {
-      sign: jest.fn().mockReturnValue('jwt-token'),
-      signRefresh: jest.fn().mockReturnValue('refresh-token'),
-      verify: jest.fn(),
-      verifyRefresh: jest.fn(),
-    };
-    handler = new LoginHandler(userRepo, hasher, token);
-  });
+  const handler = new LoginHandler(userRepo, hasher, token);
 
-  afterEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    userRepo.findByEmail.mockResolvedValue(existingUser);
+    hasher.compare.mockResolvedValue(true);
+    token.sign.mockReturnValue('jwt-token');
+    token.signRefresh.mockReturnValue('refresh-token');
+  });
 
   it('returns access token for valid credentials', async () => {
     const result = await handler.execute({
@@ -306,15 +296,24 @@ describe('LoginHandler', () => {
   it('does not leak whether email exists in error message', async () => {
     userRepo.findByEmail.mockResolvedValue(undefined);
 
-    try {
-      await handler.execute({ email: 'nobody@test.com', password: 'x' });
-    } catch (e: unknown) {
-      if (!(e instanceof Error)) throw e;
-      const error = e;
-      expect(error.message).toBe('Invalid credentials');
-      expect(error.message).not.toContain('email');
-      expect(error.message).not.toContain('not found');
-    }
+    const captureError = async (): Promise<Error> => {
+      try {
+        await handler.execute({ email: 'nobody@test.com', password: 'x' });
+      } catch (rejection) {
+        if (rejection instanceof Error) {
+          return rejection;
+        }
+
+        throw rejection;
+      }
+
+      throw new Error('Expected login to reject');
+    };
+    const error = await captureError();
+
+    expect(error.message).toBe('Invalid credentials');
+    expect(error.message).not.toContain('email');
+    expect(error.message).not.toContain('not found');
   });
 
   it('throws for blocked user with correct password', async () => {
@@ -336,29 +335,26 @@ describe('LoginHandler', () => {
 });
 
 describe('RefreshHandler', () => {
-  let handler: RefreshHandler;
-  let token: jest.Mocked<TokenPort>;
-  let userRepo: jest.Mocked<UserRepository>;
+  const token: jest.Mocked<TokenPort> = {
+    sign: jest.fn(),
+    signRefresh: jest.fn(),
+    verify: jest.fn(),
+    verifyRefresh: jest.fn(),
+  };
+  const userRepo: jest.Mocked<UserRepository> = {
+    save: jest.fn(),
+    findById: jest.fn(),
+    findByEmail: jest.fn(),
+    findAll: jest.fn(),
+    existsByEmail: jest.fn(),
+    delete: jest.fn(),
+  };
+  const handler = new RefreshHandler(token, userRepo);
 
   beforeEach(() => {
-    token = {
-      sign: jest.fn().mockReturnValue('new-access-token'),
-      signRefresh: jest.fn(),
-      verify: jest.fn(),
-      verifyRefresh: jest.fn(),
-    };
-    userRepo = {
-      save: jest.fn(),
-      findById: jest.fn(),
-      findByEmail: jest.fn(),
-      findAll: jest.fn(),
-      existsByEmail: jest.fn(),
-      delete: jest.fn(),
-    };
-    handler = new RefreshHandler(token, userRepo);
+    jest.resetAllMocks();
+    token.sign.mockReturnValue('new-access-token');
   });
-
-  afterEach(() => jest.clearAllMocks());
 
   it('returns new access token and rotated refresh token for valid refresh token', async () => {
     token.verifyRefresh.mockReturnValue({
@@ -451,12 +447,10 @@ describe('RefreshHandler', () => {
 
     await handler.execute('valid-refresh-token');
 
-    expect(token.sign).toHaveBeenCalledWith(
-      expect.not.objectContaining({ vaultUnlockGrant: expect.anything() }),
-    );
-    expect(token.signRefresh).toHaveBeenCalledWith(
-      expect.not.objectContaining({ vaultUnlockGrant: expect.anything() }),
-    );
+    const accessPayload = token.sign.mock.calls[0]?.[0];
+    const refreshPayload = token.signRefresh.mock.calls[0]?.[0];
+    expect(accessPayload?.vaultUnlockGrant).toBeUndefined();
+    expect(refreshPayload?.vaultUnlockGrant).toBeUndefined();
   });
 
   it('throws UnauthorizedException for invalid refresh token', async () => {

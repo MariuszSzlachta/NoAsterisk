@@ -1,8 +1,12 @@
+import type { StoredTransaction } from '#model/transaction';
+
 import type { RuleRecord } from '#features/admin-rules/model/types';
 import { useRuleFormStore } from '#features/admin-rules/store/useRuleFormStore';
 import { useRulesStore } from '#features/admin-rules/store/useRulesStore';
-import type { ApplyResult } from '#features/admin-rules/ui/hooks/useApplyRules';
-import { useApplyRules } from '#features/admin-rules/ui/hooks/useApplyRules';
+import {
+  useApplyRules,
+  type ApplyResult,
+} from '#features/admin-rules/ui/hooks/useApplyRules';
 
 interface UseAdminRulesPageResult {
   readonly showForm: boolean;
@@ -14,9 +18,15 @@ interface UseAdminRulesPageResult {
   readonly handleApplyRules: () => void;
 }
 
-export const useAdminRulesPage = (): UseAdminRulesPageResult => {
+export const useAdminRulesPage = (
+  transactions: ReadonlyArray<StoredTransaction>,
+  bulkUpdateCategory: (ids: ReadonlyArray<string>, categoryId: string) => void,
+): UseAdminRulesPageResult => {
   const rules = useRulesStore((s) => s.rules);
-  const { handleApplyRules, lastResult } = useApplyRules();
+  const { handleApplyRules, lastResult } = useApplyRules(
+    transactions,
+    bulkUpdateCategory,
+  );
 
   const showForm = useRuleFormStore((s) => s.showForm);
   const editingRuleId = useRuleFormStore((s) => s.editingRuleId);

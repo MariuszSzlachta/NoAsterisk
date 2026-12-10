@@ -3,7 +3,7 @@ import type { ImportHistoryRecord } from '#features/csv-import/model/history/typ
 export const sortImportHistory = (
   records: ReadonlyArray<ImportHistoryRecord>,
 ): ReadonlyArray<ImportHistoryRecord> =>
-  [...records].sort(
+  [...records].toSorted(
     (left, right) =>
       Date.parse(right.completedAt) - Date.parse(left.completedAt),
   );

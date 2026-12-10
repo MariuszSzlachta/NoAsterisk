@@ -46,8 +46,10 @@ export const registerRecoveryAuthority = async (
       message,
     );
     assertCurrent();
-    if (Date.parse(intent.expiresAt) <= Date.now())
+    if (Date.parse(intent.expiresAt) <= Date.now()) {
       throw new Error('Recovery registration expired');
+    }
+
     await confirmRecoveryRegistration(
       {
         vaultId: intent.vaultId,
@@ -67,8 +69,9 @@ export const registerRecoveryAuthority = async (
       scope.signal,
       assertCurrent,
     );
-    if (registered.recoveryPublicKey !== recoveryPublicKey)
+    if (registered.recoveryPublicKey !== recoveryPublicKey) {
       throw new Error('Recovery registration confirmation unavailable');
+    }
   } finally {
     scope.dispose();
   }

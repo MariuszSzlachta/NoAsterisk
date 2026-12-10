@@ -1,1 +1,6 @@
-export type DictionaryType = 'firstNames' | 'surnames' | 'cities' | 'merchants' | 'phrases';
+export type DictionaryType =
+  | 'firstNames'
+  | 'surnames'
+  | 'cities'
+  | 'merchants'
+  | 'phrases';

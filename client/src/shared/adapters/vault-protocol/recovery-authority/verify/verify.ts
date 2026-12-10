@@ -11,8 +11,10 @@ export const verifyRecoveryMessage = (
     publicKey.length !== recoveryAuthorityFormat.publicKeyBytes ||
     signature.length !== recoveryAuthorityFormat.signatureBytes ||
     message.length > recoveryAuthorityFormat.maxMessageBytes
-  )
+  ) {
     return false;
+  }
+
   try {
     // RFC-8032 verification, not permissive ZIP-215 acceptance.
     return ed25519.verify(signature, message, publicKey, { zip215: false });

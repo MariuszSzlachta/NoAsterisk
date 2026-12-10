@@ -14,21 +14,35 @@ describe('createDemoTransactionForms', () => {
     expect(rows).toHaveLength(300);
     expect(rows[0]?.date).toBe(firstDate);
     expect(rows.at(-1)?.date).toBe(lastDate);
-    expect(rows.every(({ date }) => date >= firstDate && date <= lastDate)).toBe(true);
+    expect(
+      rows.every(({ date }) => date >= firstDate && date <= lastDate),
+    ).toBe(true);
   });
 
   it('maps the signs of sample amounts to income and expense', () => {
-    const rows = createDemoTransactionForms({ year: 2026, month: 11, count: 300 });
+    const rows = createDemoTransactionForms({
+      year: 2026,
+      month: 11,
+      count: 300,
+    });
 
-    expect(rows.filter(({ type }) => type === 'income').length).toBeGreaterThan(0);
-    expect(rows.filter(({ type }) => type === 'expense').length).toBeGreaterThan(0);
-    expect(rows.every(({ amount, type }) => type === (Number(amount) < 0 ? 'expense' : 'income')))
-      .toBe(true);
+    expect(rows.filter(({ type }) => type === 'income').length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      rows.filter(({ type }) => type === 'expense').length,
+    ).toBeGreaterThan(0);
+    expect(
+      rows.every(
+        ({ amount, type }) =>
+          type === (Number(amount) < 0 ? 'expense' : 'income'),
+      ),
+    ).toBe(true);
   });
 
   it('uses the first day when creating one transaction', () => {
-    expect(createDemoTransactionForms({ year: 2026, month: 11, count: 1 })).toEqual([
-      expect.objectContaining({ date: '2026-11-01' }),
-    ]);
+    expect(
+      createDemoTransactionForms({ year: 2026, month: 11, count: 1 }),
+    ).toEqual([expect.objectContaining({ date: '2026-11-01' })]);
   });
 });

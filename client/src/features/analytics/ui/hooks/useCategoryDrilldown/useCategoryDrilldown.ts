@@ -1,3 +1,5 @@
+import type { StoredTransaction } from '#model/transaction/types';
+
 import { useCategoryDrilldownQuery } from '#features/analytics/api/useCategoryDrilldownQuery';
 import type {
   CategoryBreakdownFilters,
@@ -6,7 +8,8 @@ import type {
 import type { QueryState } from '#shared/api';
 
 export const useCategoryDrilldown = (
-  category: string,
+  categoryId: string,
   filters: CategoryBreakdownFilters,
+  transactions: ReadonlyArray<StoredTransaction>,
 ): QueryState<CategoryDrilldownData> =>
-  useCategoryDrilldownQuery(category, filters);
+  useCategoryDrilldownQuery(categoryId, filters, transactions);

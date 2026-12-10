@@ -25,6 +25,8 @@ describe('productIdentity', () => {
       expect(privacyIntro).toContain(productIdentity.name);
       expect(termsIntro).toContain(productIdentity.name);
     }
-    expect(JSON.stringify(localizedBrandCopy)).not.toMatch(/BudgetFlow/i);
+    expect(JSON.stringify(localizedBrandCopy).toLowerCase()).not.toContain(
+      'budgetflow',
+    );
   });
 });

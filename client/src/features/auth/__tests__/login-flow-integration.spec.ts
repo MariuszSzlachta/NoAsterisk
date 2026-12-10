@@ -1,14 +1,19 @@
 import { act, renderHook } from '@testing-library/react';
-import type { ChangeEvent, FormEvent } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AuthResponse } from '#features/auth/model/types/auth-response';
 import { useLoginForm } from '#features/auth/ui/hooks/useLoginForm/useLoginForm';
+import type { JsonObject } from '#shared/types/json-value';
+
+type JsonAuthResponse = AuthResponse &
+  JsonObject & { readonly user: AuthResponse['user'] & JsonObject };
 
 // ─── Mock Setup ──────────────────────────────────────────────────
 
-const mockNavigate = vi.fn();
-const mockPost = vi.fn();
-const mockSetAccessToken = vi.fn();
+const mockNavigate = vi.fn<() => void>();
+const mockPost = vi.fn<typeof import('#shared/api').apiClient.post>();
+const mockSetAccessToken =
+  vi.fn<typeof import('#shared/api/auth-tokens').authTokens.setAccessToken>();
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
@@ -16,12 +21,19 @@ vi.mock('react-router-dom', () => ({
 
 vi.mock('#shared/api', () => ({
   apiClient: {
-    post: (...args: unknown[]) => mockPost(...args),
+    post: (
+      ...args: Parameters<typeof import('#shared/api').apiClient.post>
+    ): ReturnType<typeof import('#shared/api').apiClient.post> =>
+      mockPost(...args),
   },
   ApiError: class ApiError extends Error {
     readonly status: number;
-    readonly body: unknown;
-    constructor(message: string, status: number, body?: unknown) {
+    readonly body: import('#shared/api').ApiError['body'];
+    constructor(
+      message: string,
+      status: number,
+      body?: import('#shared/api').ApiError['body'],
+    ) {
       super(message);
       this.name = 'ApiError';
       this.status = status;
@@ -32,21 +44,38 @@ vi.mock('#shared/api', () => ({
 
 vi.mock('#shared/api/auth-tokens', () => ({
   authTokens: {
-    setAccessToken: (...args: unknown[]) => mockSetAccessToken(...args),
+    setAccessToken: (
+      ...args: Parameters<
+        typeof import('#shared/api/auth-tokens').authTokens.setAccessToken
+      >
+    ): ReturnType<
+      typeof import('#shared/api/auth-tokens').authTokens.setAccessToken
+    > => {
+      mockSetAccessToken(...args);
+    },
   },
 }));
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-const buildChangeEvent = (value: string): ChangeEvent<HTMLInputElement> =>
-  ({ target: { value } } satisfies ChangeEvent<HTMLInputElement>);
+const buildChangeEvent = (
+  value: string,
+): { readonly target: { readonly value: string } } => ({
+  target: { value },
+});
 
-const buildSubmitEvent = (): FormEvent =>
-  ({ preventDefault: vi.fn() } satisfies unknown satisfies FormEvent);
+const buildSubmitEvent = (): { readonly preventDefault: () => void } => ({
+  preventDefault: vi.fn<() => void>(),
+});
 
-const buildAuthResponse = () => ({
+const buildAuthResponse = (): JsonAuthResponse => ({
   accessToken: 'jwt-token-123',
-  user: { id: 'u-1', email: 'user@budget.pl', role: 'Member', workspaceId: 'ws-1' },
+  user: {
+    id: 'u-1',
+    email: 'user@budget.pl',
+    role: 'Member',
+    workspaceId: 'ws-1',
+  },
 });
 
 // ─── Tests ───────────────────────────────────────────────────────
@@ -73,6 +102,7 @@ describe('Login flow — integration', () => {
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(mockPost).toHaveBeenCalledWith(
@@ -117,6 +147,7 @@ describe('Login flow — integration', () => {
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(result.current.serverError).toBe('auth.login.invalidCredentials');
@@ -128,6 +159,7 @@ describe('Login flow — integration', () => {
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(mockSetAccessToken).toHaveBeenCalledWith('jwt-token-123');
@@ -183,6 +215,7 @@ describe('Login flow — integration', () => {
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(result.current.values.email).toBe('');

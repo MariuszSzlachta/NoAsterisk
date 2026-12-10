@@ -28,6 +28,13 @@ const EXPENSE_DATA = [
   { x: 'Cze', y: 6240 },
 ];
 
+const LINE_SERIES_DATA = [
+  { id: 'Przychód', data: INCOME_DATA },
+  { id: 'Wydatek', data: EXPENSE_DATA },
+];
+
+const LINE_COLORS = ['#34d399', '#3b82f6'];
+
 const CATEGORY_DATA = [
   { label: 'Zakupy', value: 1820 },
   { label: 'Rachunki', value: 1460 },
@@ -59,12 +66,9 @@ export const Showcase: Story = {
             subtitle="Ostatnie 6 miesięcy"
           />
           <LineChart
-            data={[
-              { id: 'Przychód', data: INCOME_DATA },
-              { id: 'Wydatek', data: EXPENSE_DATA },
-            ]}
+            data={LINE_SERIES_DATA}
             height={250}
-            colors={['#34d399', '#3b82f6']}
+            colors={LINE_COLORS}
             showLegend
             showGrid
           />

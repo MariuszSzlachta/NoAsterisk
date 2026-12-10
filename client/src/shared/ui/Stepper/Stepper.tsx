@@ -26,11 +26,9 @@ export const Stepper = ({
             <span
               aria-current={isActive ? 'step' : undefined}
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                isCompleted
+                isCompleted || isActive
                   ? 'bg-primary text-primary-foreground'
-                  : isActive
-                    ? 'bg-primary text-primary-foreground'
-                    : 'border border-border bg-surface text-muted-foreground'
+                  : 'border border-border bg-surface text-muted-foreground'
               }`}
             >
               {isCompleted ? <Check size={14} /> : i + 1}

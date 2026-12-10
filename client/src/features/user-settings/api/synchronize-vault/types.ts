@@ -1,3 +1,6 @@
+import type { VaultRecords } from '#features/user-settings/model/vault-payload';
+import type { VaultSessionContext } from '#shared/adapters/persistence/session/assert-vault-session-current/types';
+
 export interface RemoteVaultSnapshot {
   readonly vaultId: string;
   readonly keyId: string;
@@ -26,5 +29,15 @@ export interface VaultSyncHighWater {
 }
 
 export interface VaultSyncOptions {
+  readonly records: VaultRecords;
   readonly force?: boolean;
+}
+
+export interface PendingUpload {
+  readonly generation: number;
+  readonly context: VaultSessionContext;
+  readonly observedRevision: number | undefined;
+  readonly highWaterEnvelopeHash: string | undefined;
+  readonly snapshot: RemoteVaultSnapshot;
+  readonly mutationVersion: number;
 }

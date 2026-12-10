@@ -1,0 +1,1 @@
+export const VAULT_CHECKPOINT_MAX_BYTES = 2_048;

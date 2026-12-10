@@ -1,1 +1,1 @@
-export { VaultPayloadError } from './vault-payload-error';
+export { VaultPayloadError } from '#features/user-settings/errors/vault-payload-error';

@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
-import type { ChangeEvent, SubmitEvent } from 'react';
+import { useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  mapFormValuesToStored,
+  type StoredTransaction,
+} from '#model/transaction';
 
 import { createDemoTransactionForms } from '#features/admin/model/createDemoTransactionForms';
 import { demoSeedSchema } from '#features/admin/model/demoSeedSchema';
-import { mapFormValuesToStored, useTransactionsStore } from '#model/transaction';
 import type { SelectOption } from '#shared/ui/Select';
 
 type SeedStatus =
@@ -21,18 +23,19 @@ interface DemoTransactionsTabState {
   readonly changeMonth: (value: string) => void;
   readonly changeYear: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly changeCount: (event: ChangeEvent<HTMLInputElement>) => void;
-  readonly submit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>;
+  readonly submit: (event: SubmitEvent<HTMLFormElement>) => void;
 }
 
-export const useDemoTransactionsTab = (): DemoTransactionsTabState => {
+export const useDemoTransactionsTab = (
+  saveTransactions: (
+    transactions: ReadonlyArray<StoredTransaction>,
+  ) => Promise<void>,
+): DemoTransactionsTabState => {
   const { i18n } = useTranslation();
   const [month, setMonth] = useState(() => String(new Date().getMonth() + 1));
   const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [count, setCount] = useState('30');
   const [status, setStatus] = useState<SeedStatus>({ kind: 'idle' });
-  const saving = useRef(false);
-  const saveTransactions = useTransactionsStore((state) => state.saveTransactions);
-
   const monthFormat = new Intl.DateTimeFormat(i18n.language, {
     month: 'long',
     timeZone: 'UTC',
@@ -47,30 +50,33 @@ export const useDemoTransactionsTab = (): DemoTransactionsTabState => {
     count: Number(count),
   });
 
-  const changeYear = (event: ChangeEvent<HTMLInputElement>): void =>
+  const changeYear = (event: ChangeEvent<HTMLInputElement>): void => {
     setYear(event.currentTarget.value);
-  const changeCount = (event: ChangeEvent<HTMLInputElement>): void =>
+  };
+  const changeCount = (event: ChangeEvent<HTMLInputElement>): void => {
     setCount(event.currentTarget.value);
+  };
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
+  const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (saving.current || !input.success) return;
-
-    saving.current = true;
-    setStatus({ kind: 'saving' });
-    try {
-      const batchId = crypto.randomUUID();
-      const rows = createDemoTransactionForms(input.data).map((values) => ({
-        ...mapFormValuesToStored(values),
-        batchId,
-      }));
-      await saveTransactions(rows);
-      setStatus({ kind: 'success', count: rows.length });
-    } catch {
-      setStatus({ kind: 'error' });
-    } finally {
-      saving.current = false;
+    if (status.kind === 'saving' || !input.success) {
+      return;
     }
+
+    setStatus({ kind: 'saving' });
+    void (async () => {
+      try {
+        const batchId = crypto.randomUUID();
+        const rows = createDemoTransactionForms(input.data).map((values) => ({
+          ...mapFormValuesToStored(values),
+          batchId,
+        }));
+        await saveTransactions(rows);
+        setStatus({ kind: 'success', count: rows.length });
+      } catch {
+        setStatus({ kind: 'error' });
+      }
+    })();
   };
 
   return {

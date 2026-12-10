@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateMod97 } from './validate-mod97';
+import { validateMod97 } from '#features/csv-import/model/anonymization/detectors/iban-detector/validate-mod97/validate-mod97';
 
 describe('validateMod97', () => {
   describe('valid IBANs', () => {

@@ -8,41 +8,65 @@ import { upgradeRecoveryBackup } from '#features/user-settings/api/upgrade-recov
 import { useRecoveryBackupUpgradeMutation } from '#features/user-settings/api/useRecoveryBackupUpgradeMutation';
 
 vi.mock('#features/user-settings/api/upgrade-recovery-backup', () => ({
-  upgradeRecoveryBackup: vi.fn(),
+  upgradeRecoveryBackup: vi.fn<typeof upgradeRecoveryBackup>(),
 }));
 afterEach(() => {
   vi.resetAllMocks();
 });
 describe('useRecoveryBackupUpgradeMutation', () => {
-  it.each(['success', 'uncertain-failure'])(
-    'should refresh authority metadata without retrying registration after %s',
-    async (outcome) => {
-      const register = vi.mocked(upgradeRecoveryBackup);
-      if (outcome === 'success') register.mockResolvedValue('registered');
-      else register.mockRejectedValue(new Error('Response lost'));
-      const client = new QueryClient();
-      const key = [API_CONTRACT.QUERY_KEYS.RECOVERY_BACKUP];
-      client.setQueryData(key, { isRegistered: false });
-      const hook = renderHook(useRecoveryBackupUpgradeMutation, {
-        wrapper: ({ children }) =>
-          createElement(QueryClientProvider, { client }, children),
-      });
-      await act(async () => {
-        const operation = hook.result.current.registerBackup({
-          confirmBackup: async () => false,
+  it('refreshes authority metadata after success without retrying registration', async () => {
+    const register = vi.mocked(upgradeRecoveryBackup);
+    register.mockResolvedValue('registered');
+
+    const client = new QueryClient();
+    const key = [API_CONTRACT.QUERY_KEYS.RECOVERY_BACKUP];
+    client.setQueryData(key, { isRegistered: false });
+    const hook = renderHook(useRecoveryBackupUpgradeMutation, {
+      wrapper: ({ children }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await act(async () => {
+      await expect(
+        hook.result.current.registerBackup({
+          confirmBackup: () => Promise.resolve(false),
           assertCurrent: () => {},
-        });
-        if (outcome === 'success')
-          await expect(operation).resolves.toBe('registered');
-        else await expect(operation).rejects.toThrow('Response lost');
-      });
-      expect(register).toHaveBeenCalledTimes(1);
-      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-      hook.unmount();
-      await waitFor(() =>
-        expect(client.getMutationCache().getAll()).toHaveLength(0),
-      );
-      client.clear();
-    },
-  );
+        }),
+      ).resolves.toBe('registered');
+    });
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    hook.unmount();
+    await waitFor(() => {
+      expect(client.getMutationCache().getAll()).toHaveLength(0);
+    });
+    client.clear();
+  });
+
+  it('refreshes authority metadata after an uncertain failure without retrying registration', async () => {
+    const register = vi.mocked(upgradeRecoveryBackup);
+    register.mockRejectedValue(new Error('Response lost'));
+
+    const client = new QueryClient();
+    const key = [API_CONTRACT.QUERY_KEYS.RECOVERY_BACKUP];
+    client.setQueryData(key, { isRegistered: false });
+    const hook = renderHook(useRecoveryBackupUpgradeMutation, {
+      wrapper: ({ children }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await act(async () => {
+      await expect(
+        hook.result.current.registerBackup({
+          confirmBackup: () => Promise.resolve(false),
+          assertCurrent: () => {},
+        }),
+      ).rejects.toThrow('Response lost');
+    });
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    hook.unmount();
+    await waitFor(() => {
+      expect(client.getMutationCache().getAll()).toHaveLength(0);
+    });
+    client.clear();
+  });
 });

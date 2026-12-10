@@ -22,6 +22,9 @@ export const findSignedEnrollmentChallenge = async (
     )
     .limit(1);
   const row = rows[0];
-  if (row === undefined) throw new DomainError('Enrollment unavailable');
+  if (row === undefined) {
+    throw new DomainError('Enrollment unavailable');
+  }
+
   return row;
 };

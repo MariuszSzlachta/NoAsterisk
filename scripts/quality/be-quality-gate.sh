@@ -47,7 +47,7 @@ echo ""
 
 # ─── Step 2: ESLint ──────────────────────────────────────────
 echo "── [2/$TOTAL_STEPS] ESLint ──"
-if (cd "$BE_ROOT" && npx eslint src/ 2>&1); then
+if (cd "$BE_ROOT" && npm run lint 2>&1); then
   echo "✅ ESLint PASSED"
 else
   echo "❌ ESLint FAILED"

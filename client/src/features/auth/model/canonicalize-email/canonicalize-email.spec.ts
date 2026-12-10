@@ -32,7 +32,9 @@ describe('canonicalizeEmail', () => {
   });
 
   it('does not alter already canonical email', () => {
-    expect(canonicalizeEmail('already@canonical.io')).toBe('already@canonical.io');
+    expect(canonicalizeEmail('already@canonical.io')).toBe(
+      'already@canonical.io',
+    );
   });
 
   it('handles tabs and newlines as whitespace', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseAuthUser } from './parse-auth-user';
+import { parseAuthUser } from '#features/auth/model/parse-auth-response/parse-auth-user/parse-auth-user';
 
 const validUser = {
   id: 'user-1',

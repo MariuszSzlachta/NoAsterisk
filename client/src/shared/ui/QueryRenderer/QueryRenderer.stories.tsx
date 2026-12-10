@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import type { QueryState } from '#shared/api';
+import { QueryRenderer } from '#shared/ui/QueryRenderer/QueryRenderer';
 import { Skeleton } from '#shared/ui/Skeleton';
-
-import { QueryRenderer } from './QueryRenderer';
 
 const meta: Meta<typeof QueryRenderer> = {
   title: 'shared/ui/QueryRenderer',
@@ -13,7 +12,20 @@ const meta: Meta<typeof QueryRenderer> = {
 export default meta;
 type Story = StoryObj<typeof QueryRenderer>;
 
-const SampleWidget = ({ items }: { items: string[] }): React.JSX.Element => (
+const loadingState: QueryState<readonly string[]> = { status: 'loading' };
+const errorState: QueryState<readonly string[]> = {
+  status: 'error',
+  error: 'Nie udało się pobrać danych.',
+};
+const loadedState: QueryState<readonly string[]> = {
+  status: 'loaded',
+  data: ['BIEDRONKA', 'SPOTIFY', 'UBER'],
+};
+const SampleWidget = ({
+  items,
+}: {
+  readonly items: readonly string[];
+}): React.JSX.Element => (
   <div className="rounded-lg bg-surface p-4">
     <ul className="flex flex-col gap-2">
       {items.map((item) => (
@@ -25,12 +37,15 @@ const SampleWidget = ({ items }: { items: string[] }): React.JSX.Element => (
   </div>
 );
 
+const renderWidget = (data: readonly string[]): React.JSX.Element => (
+  <SampleWidget items={data} />
+);
+
 export const Loading: Story = {
   render: () => {
-    const state: QueryState<string[]> = { status: 'loading' };
     return (
-      <QueryRenderer state={state}>
-        {(data) => <SampleWidget items={data} />}
+      <QueryRenderer<readonly string[]> state={loadingState}>
+        {renderWidget}
       </QueryRenderer>
     );
   },
@@ -38,13 +53,9 @@ export const Loading: Story = {
 
 export const Error: Story = {
   render: () => {
-    const state: QueryState<string[]> = {
-      status: 'error',
-      error: 'Nie udało się pobrać danych.',
-    };
     return (
-      <QueryRenderer state={state}>
-        {(data) => <SampleWidget items={data} />}
+      <QueryRenderer<readonly string[]> state={errorState}>
+        {renderWidget}
       </QueryRenderer>
     );
   },
@@ -52,13 +63,9 @@ export const Error: Story = {
 
 export const Loaded: Story = {
   render: () => {
-    const state: QueryState<string[]> = {
-      status: 'loaded',
-      data: ['BIEDRONKA', 'SPOTIFY', 'UBER'],
-    };
     return (
-      <QueryRenderer state={state}>
-        {(data) => <SampleWidget items={data} />}
+      <QueryRenderer<readonly string[]> state={loadedState}>
+        {renderWidget}
       </QueryRenderer>
     );
   },
@@ -66,13 +73,12 @@ export const Loaded: Story = {
 
 export const CustomSkeleton: Story = {
   render: () => {
-    const state: QueryState<string[]> = { status: 'loading' };
     return (
-      <QueryRenderer
-        state={state}
+      <QueryRenderer<readonly string[]>
+        state={loadingState}
         skeleton={<Skeleton className="h-24 w-full" />}
       >
-        {(data) => <SampleWidget items={data} />}
+        {renderWidget}
       </QueryRenderer>
     );
   },

@@ -1,1 +1,1 @@
-export { rotationChallengePattern } from './rotation-challenge.pattern';
+export { rotationChallengePattern } from './rotation-challenge';

@@ -4,7 +4,10 @@ import { apiClient } from '#shared/api';
 import { finalizeDualRootRotation } from '#shared/api/vault-protocol/dual-root-rotation/finalize';
 import type { PrepareDualRootRotationInput } from '#shared/api/vault-protocol/dual-root-rotation/types';
 
-vi.mock('#shared/api', () => ({ apiClient: { post: vi.fn() } }));
+vi.mock('#shared/api', () => ({
+  apiClient: { post: vi.fn<typeof apiClient.post>() },
+}));
+const postRequest = vi.spyOn(apiClient, 'post');
 
 const input: PrepareDualRootRotationInput = {
   accountId: 'account-1',
@@ -35,7 +38,7 @@ describe('finalizeDualRootRotation', () => {
       deviceSignature: 'd'.repeat(128),
       recoverySignature: 'e'.repeat(128),
     });
-    expect(apiClient.post).toHaveBeenCalledWith(
+    expect(postRequest).toHaveBeenCalledWith(
       '/users/me/vault/rotate/finalize',
       expect.objectContaining({ transcript }),
       undefined,
@@ -51,7 +54,7 @@ describe('finalizeDualRootRotation', () => {
           recoverySignature: 'e'.repeat(128),
         }),
       ).rejects.toThrow('Invalid dual-root rotation proof');
-      expect(apiClient.post).not.toHaveBeenCalled();
+      expect(postRequest).not.toHaveBeenCalled();
     },
   );
 });

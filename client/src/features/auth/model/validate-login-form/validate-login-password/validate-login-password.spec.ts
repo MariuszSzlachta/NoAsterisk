@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateLoginPassword } from './validate-login-password';
+import { validateLoginPassword } from '#features/auth/model/validate-login-form/validate-login-password/validate-login-password';
 
 describe('validateLoginPassword', () => {
   it('accepts an existing password at the minimum length without enforcing registration complexity', () => {

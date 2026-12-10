@@ -1,10 +1,15 @@
-import type { FormEvent } from 'react';
+import {
+  useCallback,
+  useMemo,
+  type ChangeEvent,
+  type SubmitEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
+import { CATEGORY_SELECT_OPTIONS } from '#model/category';
 
 import { isMatcherType } from '#features/admin-rules/model';
 import type { RuleRecord } from '#features/admin-rules/model/types';
 import { useRuleForm } from '#features/admin-rules/ui/hooks/useRuleForm';
-import { CATEGORY_SELECT_OPTIONS } from '#model/category';
 import { Button } from '#shared/ui/Button';
 import { Input } from '#shared/ui/Input';
 import { Modal } from '#shared/ui/Modal';
@@ -31,19 +36,59 @@ export const RuleFormModal = ({
     handleCancel,
   } = useRuleForm(editingRule, onClose);
 
+  const matcherOptions = useMemo<readonly SelectOption[]>(
+    () => [
+      { value: 'Contains', label: t('rules.form.matcherContains') },
+      { value: 'Exact', label: t('rules.form.matcherExact') },
+    ],
+    [t],
+  );
+
+  const handleFormSubmit = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      handleSubmit();
+    },
+    [handleSubmit],
+  );
+
+  const handleKeywordChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      handleFieldChange('keyword', event.target.value);
+    },
+    [handleFieldChange],
+  );
+
+  const handleMatcherChange = useCallback(
+    (value: string): void => {
+      if (isMatcherType(value)) {
+        handleFieldChange('matcherType', value);
+      }
+    },
+    [handleFieldChange],
+  );
+
+  const handleCategoryChange = useCallback(
+    (value: string): void => {
+      handleFieldChange('categoryId', value);
+    },
+    [handleFieldChange],
+  );
+
+  const handlePriorityChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>): void => {
+      const value = event.target.value;
+      handleFieldChange(
+        'priority',
+        value === '' ? '' : Math.max(1, Number(value) || 1),
+      );
+    },
+    [handleFieldChange],
+  );
+
   if (!isOpen) {
     return null;
   }
-
-  const matcherOptions: readonly SelectOption[] = [
-    { value: 'Contains', label: t('rules.form.matcherContains') },
-    { value: 'Exact', label: t('rules.form.matcherExact') },
-  ];
-
-  const handleFormSubmit = (e: FormEvent): void => {
-    e.preventDefault();
-    handleSubmit();
-  };
 
   return (
     <Modal
@@ -61,7 +106,7 @@ export const RuleFormModal = ({
         <Input
           label={t('rules.form.keyword')}
           value={formValues.keyword}
-          onChange={(e) => handleFieldChange('keyword', e.target.value)}
+          onChange={handleKeywordChange}
           error={errors.keyword ? t(errors.keyword) : undefined}
           placeholder={t('rules.form.keywordPlaceholder')}
         />
@@ -80,11 +125,7 @@ export const RuleFormModal = ({
             id="rule-matcher-type"
             options={matcherOptions}
             value={formValues.matcherType}
-            onChange={(value) => {
-              if (isMatcherType(value)) {
-                handleFieldChange('matcherType', value);
-              }
-            }}
+            onChange={handleMatcherChange}
           />
         </div>
         <div
@@ -102,7 +143,7 @@ export const RuleFormModal = ({
             id="rule-category"
             options={CATEGORY_SELECT_OPTIONS}
             value={formValues.categoryId}
-            onChange={(value) => handleFieldChange('categoryId', value)}
+            onChange={handleCategoryChange}
             placeholder={t('rules.form.categoryPlaceholder')}
           />
           {errors.categoryId && (
@@ -116,13 +157,7 @@ export const RuleFormModal = ({
           type="number"
           min={1}
           value={formValues.priority === '' ? '' : String(formValues.priority)}
-          onChange={(e) => {
-            const value = e.target.value;
-            handleFieldChange(
-              'priority',
-              value === '' ? '' : Math.max(1, Number(value) || 1),
-            );
-          }}
+          onChange={handlePriorityChange}
           placeholder="1"
         />
         <div className="mt-2 flex gap-3">

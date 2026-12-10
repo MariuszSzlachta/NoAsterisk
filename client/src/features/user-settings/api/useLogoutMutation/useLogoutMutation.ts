@@ -18,15 +18,16 @@ export const useLogoutMutation = (): UseLogoutMutationResult => {
     setState({ isLoading: true, error: undefined });
 
     try {
-      await apiClient.post<Record<string, never>, Record<string, never>>(
-        USERS_ME_LOGOUT_PATH,
-        {},
-      );
-    } catch {}
+      await apiClient.post(USERS_ME_LOGOUT_PATH, {});
+    } catch {
+      // Local logout must complete even when the server session cannot be reached.
+    }
 
     try {
       encryptedPersistence.lock();
-    } catch {}
+    } catch {
+      // Clearing local auth state below remains required if persistence locking fails.
+    }
 
     authTokens.clear();
     passkeyUnlockHandoff.clear();

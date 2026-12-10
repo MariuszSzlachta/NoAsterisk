@@ -26,7 +26,7 @@ describe('ReadRetainedSubjectHandler', () => {
         ),
       );
     await expect(handler.execute(id)).resolves.toEqual(sections);
-    await expect(handler.execute(id)).rejects.toThrow();
-    await expect(handler.execute(id)).rejects.toThrow();
+    await expect(handler.execute(id)).rejects.toThrow(Error);
+    await expect(handler.execute(id)).rejects.toThrow(Error);
   });
 });

@@ -6,17 +6,21 @@ import type { ImportHistoryStoreState } from '#features/csv-import/store/useImpo
 export const useImportHistoryStore = create<ImportHistoryStoreState>()(
   (set) => ({
     history: [],
-    setHistory: (history) => set({ history: sortImportHistory(history) }),
-    addRecord: (record) =>
+    setHistory: (history) => {
+      set({ history: sortImportHistory(history) });
+    },
+    addRecord: (record) => {
       set((state) => ({
         history: sortImportHistory([
           ...state.history.filter((item) => item.batchId !== record.batchId),
           record,
         ]),
-      })),
-    removeRecord: (batchId) =>
+      }));
+    },
+    removeRecord: (batchId) => {
       set((state) => ({
         history: state.history.filter((record) => record.batchId !== batchId),
-      })),
+      }));
+    },
   }),
 );

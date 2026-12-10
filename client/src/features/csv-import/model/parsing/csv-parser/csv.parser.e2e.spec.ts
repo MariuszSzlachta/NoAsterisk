@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { CSV_PARSER_E2E_PATTERNS } from '#features/csv-import/model/parsing/csv-parser/e2e-patterns';
 import { parseCsvFile } from '#features/csv-import/model/parsing/csv-parser/parse-csv-file';
 
 const STUBS_DIR = resolve(process.cwd(), '../stubs/csv');
@@ -61,7 +62,10 @@ describe('parseCsvFile e2e: 01-easy-revolut.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('01-easy-revolut.csv'));
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Date']).toBe('2025-06-01');
     expect(row['Description']).toBe('Salary Jun 2025');
     expect(row['Amount']).toBe('8500.00');
@@ -75,7 +79,10 @@ describe('parseCsvFile e2e: 01-easy-revolut.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('01-easy-revolut.csv'));
     const row = result.rows[1];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Date']).toBe('2025-06-02');
     expect(row['Description']).toBe('To Biedronka Sklep 4412');
     expect(row['Amount']).toBe('-87.43');
@@ -87,7 +94,10 @@ describe('parseCsvFile e2e: 01-easy-revolut.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('01-easy-revolut.csv'));
     const lastRow = result.rows[result.rowCount - 1];
 
-    expect(lastRow).toBeDefined();
+    if (lastRow === undefined) {
+      throw new Error('Expected last parsed row');
+    }
+
     expect(lastRow['Date']).toBeDefined();
     expect(lastRow['Amount']).toBeDefined();
     expect(lastRow['Currency']).toBe('PLN');
@@ -126,7 +136,10 @@ describe('parseCsvFile e2e: 02-medium-mbank.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('02-medium-mbank.csv'));
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['#Data operacji']).toBe('15.06.2025');
     expect(row['#Data księgowania']).toBe('16.06.2025');
     expect(row['#Opis operacji']).toBe('PRZELEW PRZYCHODZĄCY');
@@ -143,7 +156,10 @@ describe('parseCsvFile e2e: 02-medium-mbank.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('02-medium-mbank.csv'));
     const row = result.rows[1];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['#Data operacji']).toBe('14.06.2025');
     expect(row['#Opis operacji']).toContain('ZAKUP PRZY UŻYCIU KARTY');
     expect(row['#Opis operacji']).toContain('ŻABKA');
@@ -157,7 +173,10 @@ describe('parseCsvFile e2e: 02-medium-mbank.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('02-medium-mbank.csv'));
     const row = result.rows[2];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['#Data operacji']).toBe('13.06.2025');
     expect(row['#Opis operacji']).toContain('PRZELEW WYCHODZĄCY');
     expect(row['#Opis operacji']).toContain('CZYNSZ LIPIEC');
@@ -175,7 +194,10 @@ describe('parseCsvFile e2e: 02-medium-mbank.csv', () => {
       (r['#Opis operacji'] ?? '').includes('BLIK'),
     );
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['#Opis operacji']).toContain('ALLEGRO');
     // Key: amounts are NOT shifted
     expect(row['#Kwota']).toBe('-239,99');
@@ -226,23 +248,32 @@ describe('parseCsvFile e2e: 03-hard-pkobp.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('03-hard-pkobp.csv'));
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
-    expect(row['Data waluty']).toMatch(/\d{4}-\d{2}-\d{2}/);
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
+    expect(row['Data waluty']).toMatch(CSV_PARSER_E2E_PATTERNS.isoDate);
   });
 
   it('maps amount field correctly for first row', async () => {
     const result = await parseCsvFile(loadStubAsFile('03-hard-pkobp.csv'));
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
-    expect(row['Kwota']).toMatch(/[+-]?\d/);
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
+    expect(row['Kwota']).toMatch(CSV_PARSER_E2E_PATTERNS.signedNumber);
   });
 
   it('maps currency field correctly', async () => {
     const result = await parseCsvFile(loadStubAsFile('03-hard-pkobp.csv'));
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Waluta']).toBe('PLN');
   });
 
@@ -251,10 +282,17 @@ describe('parseCsvFile e2e: 03-hard-pkobp.csv', () => {
     const result = await parseCsvFile(loadStubAsFile('03-hard-pkobp.csv'));
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     // Opis should contain multiple lines joined (papaparse handles this)
-    expect(row['Opis']).toBeDefined();
-    expect(row['Opis'].length).toBeGreaterThan(10);
+    const description = row['Opis'];
+    if (description === undefined) {
+      throw new Error('Expected parsed description');
+    }
+
+    expect(description.length).toBeGreaterThan(10);
   });
 });
 
@@ -290,7 +328,10 @@ describe('parseCsvFile e2e: 04-mixed-easy-structure-hard-data.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Date']).toBe('01/06/2025');
     expect(row['Type']).toBe('INCOME');
     expect(row['Title']).toContain('Wynagrodzenie');
@@ -304,7 +345,10 @@ describe('parseCsvFile e2e: 04-mixed-easy-structure-hard-data.csv', () => {
     );
     const row = result.rows[1];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Amount']).toBe('(8.50)');
   });
 
@@ -315,9 +359,9 @@ describe('parseCsvFile e2e: 04-mixed-easy-structure-hard-data.csv', () => {
 
     for (const row of result.rows) {
       // Type should be a known type keyword (includes P2P with digits)
-      expect(row['Type']).toMatch(/^[A-Z0-9]+$/);
+      expect(row['Type']).toMatch(CSV_PARSER_E2E_PATTERNS.typeCode);
       // Balance should look numeric (digits, dots, commas, spaces, parens)
-      expect(row['Balance']).toMatch(/[\d.,() ]+/);
+      expect(row['Balance']).toMatch(CSV_PARSER_E2E_PATTERNS.numericBalance);
     }
   });
 
@@ -328,9 +372,9 @@ describe('parseCsvFile e2e: 04-mixed-easy-structure-hard-data.csv', () => {
 
     // All Date values should be parseable date strings (various formats)
     for (const row of result.rows) {
-      expect(row['Date']).toMatch(/\d/);
+      expect(row['Date']).toMatch(CSV_PARSER_E2E_PATTERNS.containsDigit);
       // Type should NOT contain a date (would indicate shift)
-      expect(row['Type']).not.toMatch(/\d{4}/);
+      expect(row['Type']).not.toMatch(CSV_PARSER_E2E_PATTERNS.year);
     }
   });
 });
@@ -363,9 +407,14 @@ describe('parseCsvFile e2e: 05-mixed-hard-structure-mixed-data.csv', () => {
     );
 
     const firstRow = result.rows[0];
-    expect(firstRow).toBeDefined();
+    if (firstRow === undefined) {
+      throw new Error('Expected first parsed row');
+    }
+
     // First row should be real data, not metadata
-    expect(firstRow['DATA WALUTY']).toMatch(/\d{2}\.\d{2}\.\d{4}/);
+    expect(firstRow['DATA WALUTY']).toMatch(
+      CSV_PARSER_E2E_PATTERNS.dayMonthDate,
+    );
   });
 
   it('excludes footer from parsed data (PODSUMOWANIE section)', async () => {
@@ -386,7 +435,10 @@ describe('parseCsvFile e2e: 05-mixed-hard-structure-mixed-data.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['DATA WALUTY']).toBe('01.06.2025');
     expect(row['KWOTA (PLN)']).toBe('+8 750,00');
     expect(row['SALDO']).toBe('22 140,55');
@@ -401,9 +453,11 @@ describe('parseCsvFile e2e: 05-mixed-hard-structure-mixed-data.csv', () => {
     const dataRows = result.rows.slice(0, 3);
     for (const row of dataRows) {
       // DATA WALUTY should contain a date (DD.MM.YYYY or DD-MMM-YYYY)
-      expect(row['DATA WALUTY']).toMatch(/\d{2}[.-]/);
+      expect(row['DATA WALUTY']).toMatch(
+        CSV_PARSER_E2E_PATTERNS.dayMonthPrefix,
+      );
       // KWOTA should contain a number with sign
-      expect(row['KWOTA (PLN)']).toMatch(/[+-]?\d/);
+      expect(row['KWOTA (PLN)']).toMatch(CSV_PARSER_E2E_PATTERNS.signedNumber);
     }
   });
 });
@@ -440,7 +494,10 @@ describe('parseCsvFile e2e: 08-exotic-deceptive-simple.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Date']).toBe('2025-06-01');
     expect(row['Description']).toBe('Salary from TechCorp Ltd');
     expect(row['Amount']).toBe('8500.00');
@@ -456,7 +513,7 @@ describe('parseCsvFile e2e: 08-exotic-deceptive-simple.csv', () => {
     expect(result.rowCount).toBe(14);
     for (const row of result.rows) {
       expect(row['Currency']).toBe('EUR');
-      expect(row['Date']).toMatch(/\d{4}-\d{2}-\d{2}/);
+      expect(row['Date']).toMatch(CSV_PARSER_E2E_PATTERNS.isoDate);
     }
   });
 });
@@ -489,7 +546,10 @@ describe('parseCsvFile e2e: 11-overflow-indian-sbi.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Txn Date']).toBe('01/06/2025');
   });
 
@@ -499,9 +559,12 @@ describe('parseCsvFile e2e: 11-overflow-indian-sbi.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     // Indian number format: 23,47,892.14
-    expect(row['Balance (₹)']).toMatch(/[\d,]+\.\d{2}/);
+    expect(row['Balance (₹)']).toMatch(CSV_PARSER_E2E_PATTERNS.indianBalance);
   });
 });
 
@@ -533,7 +596,10 @@ describe('parseCsvFile e2e: 13-overflow-nigerian-gtb.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Trans Date']).toBe('01/06/2025');
   });
 
@@ -543,8 +609,11 @@ describe('parseCsvFile e2e: 13-overflow-nigerian-gtb.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
-    expect(row['Balance']).toMatch(/\d+/);
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
+    expect(row['Balance']).toMatch(CSV_PARSER_E2E_PATTERNS.digits);
   });
 });
 
@@ -578,7 +647,10 @@ describe('parseCsvFile e2e: 14-overflow-vietnamese-vcb.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['Ngay GD']).toBe('01/06/2025');
   });
 });
@@ -614,7 +686,10 @@ describe('parseCsvFile e2e: 15-overflow-turkish-ziraat.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
     expect(row['İşlem Tarihi']).toBe('01.06.2025');
   });
 
@@ -624,7 +699,10 @@ describe('parseCsvFile e2e: 15-overflow-turkish-ziraat.csv', () => {
     );
     const row = result.rows[0];
 
-    expect(row).toBeDefined();
-    expect(row['Bakiye']).toMatch(/[\d.,]+/);
+    if (row === undefined) {
+      throw new Error('Expected parsed row');
+    }
+
+    expect(row['Bakiye']).toMatch(CSV_PARSER_E2E_PATTERNS.decimalNumber);
   });
 });

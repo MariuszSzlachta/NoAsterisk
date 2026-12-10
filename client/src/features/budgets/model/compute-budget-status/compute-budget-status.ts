@@ -1,8 +1,7 @@
-import type { BudgetStatus } from '#features/budgets/model/types/budget-status';
-
 import { SURPLUS_SPENDING_THRESHOLD } from '#features/budgets/model/compute-budget-status/constants/surplus-spending-threshold';
 import { SURPLUS_TIME_THRESHOLD } from '#features/budgets/model/compute-budget-status/constants/surplus-time-threshold';
 import { WARNING_SPENDING_THRESHOLD } from '#features/budgets/model/compute-budget-status/constants/warning-spending-threshold';
+import type { BudgetStatus } from '#features/budgets/model/types/budget-status';
 
 /** Priority order: awaitingClosure > newPeriod > overBudget > warning > surplus > onTrack (ADR-009 D4) */
 export const computeBudgetStatus = (
@@ -32,7 +31,10 @@ export const computeBudgetStatus = (
     return 'warning';
   }
 
-  if (spentRatio < SURPLUS_SPENDING_THRESHOLD && timeRatio > SURPLUS_TIME_THRESHOLD) {
+  if (
+    spentRatio < SURPLUS_SPENDING_THRESHOLD &&
+    timeRatio > SURPLUS_TIME_THRESHOLD
+  ) {
     return 'surplus';
   }
 

@@ -2,6 +2,6 @@ import type { PersistenceCollection } from '#shared/adapters/persistence/ports/p
 
 export interface EncryptedRecordDeletion {
   readonly collection: Exclude<PersistenceCollection, 'sentinel'>;
-  readonly validator: (value: unknown) => value is object;
+  readonly validator: (value: object) => value is object;
   readonly shouldDelete: (record: object) => boolean;
 }

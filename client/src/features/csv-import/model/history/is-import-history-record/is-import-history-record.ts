@@ -1,9 +1,10 @@
 import type { ImportHistoryRecord } from '#features/csv-import/model/history/types';
 import { isRecord } from '#shared/lib/is-record';
 
-export const isImportHistoryRecord = (
-  value: unknown,
-): value is ImportHistoryRecord => {
+/** Validates persisted JSON from browser storage before treating it as history. */
+export const isImportHistoryRecord = <TValue>(
+  value: TValue,
+): value is TValue & ImportHistoryRecord => {
   if (!isRecord(value)) {
     return false;
   }

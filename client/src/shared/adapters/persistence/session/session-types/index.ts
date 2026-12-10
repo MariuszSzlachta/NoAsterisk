@@ -1,7 +1,7 @@
-export { INITIAL_PERSISTENCE_SNAPSHOT } from '#shared/adapters/persistence/session/session-types/session-types';
+export { INITIAL_PERSISTENCE_SNAPSHOT } from './initial-persistence-snapshot';
 export type {
   EncryptedPersistence,
   PersistentStorageStatus,
   PersistenceSessionSnapshot,
   PersistenceSessionStatus,
-} from '#shared/adapters/persistence/session/session-types/session-types';
+} from './types';

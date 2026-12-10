@@ -2,16 +2,11 @@ import { useTranslation } from 'react-i18next';
 
 import { getTrendClass } from '#features/analytics/model/getTrendClass';
 import type { AnalyticsKpi } from '#features/analytics/model/types';
+import { VALUE_TONE_CLASS } from '#features/analytics/ui/AnalyticsKpiRow/value-tone-class';
 import { Card } from '#shared/ui/Card';
 
-const VALUE_TONE_CLASS = {
-  income: 'text-income',
-  expense: 'text-expense',
-  neutral: 'text-muted-foreground',
-};
-
 interface AnalyticsKpiRowProps {
-  readonly kpis: AnalyticsKpi[];
+  readonly kpis: readonly AnalyticsKpi[];
 }
 
 export const AnalyticsKpiRow = ({

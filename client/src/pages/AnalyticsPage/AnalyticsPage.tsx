@@ -1,3 +1,4 @@
+import { useAnalyticsPageData } from '#pages/AnalyticsPage/useAnalyticsPageData';
 import {
   AnalyticsCategoryBreakdown,
   AnalyticsChart,
@@ -6,12 +7,11 @@ import {
 } from '#features/analytics';
 import { QueryRenderer } from '#shared/ui/QueryRenderer';
 
-import { useAnalyticsPageData } from '#pages/AnalyticsPage/useAnalyticsPageData';
-
 // ─── Page ────────────────────────────────────────────────────────
 
 export const AnalyticsPage = (): React.JSX.Element => {
-  const { filters, setFilters, state, breakdownFilters } = useAnalyticsPageData();
+  const { filters, setFilters, state, breakdownFilters, transactions } =
+    useAnalyticsPageData();
 
   return (
     <div className="flex flex-col gap-6">
@@ -19,12 +19,13 @@ export const AnalyticsPage = (): React.JSX.Element => {
       <QueryRenderer state={state}>
         {(data) => (
           <div className="flex flex-col gap-6">
-            <AnalyticsChart
-              series={data.series}
-            />
+            <AnalyticsChart series={data.series} />
             <AnalyticsKpiRow kpis={data.kpis} />
             {breakdownFilters !== undefined ? (
-              <AnalyticsCategoryBreakdown filters={breakdownFilters} />
+              <AnalyticsCategoryBreakdown
+                filters={breakdownFilters}
+                transactions={transactions}
+              />
             ) : null}
           </div>
         )}

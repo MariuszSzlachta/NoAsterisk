@@ -1,4 +1,2 @@
-export {
-  createVaultRestorePlan,
-  type VaultRestorePlan,
-} from './create-vault-restore-plan';
+export { createVaultRestorePlan } from './create-vault-restore-plan';
+export type { VaultRestorePlan } from './types';

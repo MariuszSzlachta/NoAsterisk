@@ -4,12 +4,11 @@ import {
   IV_LENGTH,
 } from '#shared/adapters/persistence/crypto/constants';
 import { encryptBytes } from '#shared/adapters/persistence/crypto/encrypt-bytes';
+import { utf8Encoder } from '#shared/adapters/persistence/crypto/utf8-encoder';
 import type {
   EncryptedRecordEnvelope,
   PersistenceCollection,
 } from '#shared/adapters/persistence/ports';
-
-const encoder = new TextEncoder();
 
 export const encryptRecord = async (
   collection: PersistenceCollection,
@@ -21,7 +20,7 @@ export const encryptRecord = async (
   const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH));
   const ciphertext = await encryptBytes(
     key,
-    encoder.encode(JSON.stringify(record)),
+    utf8Encoder.encode(JSON.stringify(record)),
     iv,
     new Uint8Array(composeRecordAad(collection, id)),
   );

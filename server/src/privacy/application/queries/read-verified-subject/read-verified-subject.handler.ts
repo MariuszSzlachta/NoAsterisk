@@ -25,10 +25,12 @@ export class ReadVerifiedSubjectHandler {
     if (verification?.kind !== 'Verified') {
       throw new PrivacyWorkflowError('Conflict');
     }
+
     const sources = scope.filter(isBackendDataSource);
     if (sources.length === 0) {
       return [];
     }
+
     const fresh = await this.source.read({
       accountId: verification.accountId,
       scope: sources,

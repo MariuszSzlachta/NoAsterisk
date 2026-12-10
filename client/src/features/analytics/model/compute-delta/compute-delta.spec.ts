@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeDelta, computeTrend } from './compute-delta';
+import {
+  computeDelta,
+  computeTrend,
+} from '#features/analytics/model/compute-delta';
 
 describe('computeDelta', () => {
   it.each([
@@ -18,14 +21,11 @@ describe('computeDelta', () => {
 });
 
 describe('computeTrend', () => {
-  it.each([
+  it.each<[number, number, 'up' | 'down' | 'neutral']>([
     [2, 1, 'up'],
     [1, 2, 'down'],
     [1, 1, 'neutral'],
-  ] as const)(
-    'compares current and previous values',
-    (current, previous, expected) => {
-      expect(computeTrend(current, previous)).toBe(expected);
-    },
-  );
+  ])('compares current and previous values', (current, previous, expected) => {
+    expect(computeTrend(current, previous)).toBe(expected);
+  });
 });

@@ -37,3 +37,8 @@ export interface VaultCheckpointRecoveryActions {
   readonly restore: () => void;
   readonly cancel: () => void;
 }
+
+export interface VaultCheckpointOperation {
+  readonly assertCurrent: () => void;
+  readonly timer: ReturnType<typeof setTimeout>;
+}

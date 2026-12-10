@@ -6,10 +6,23 @@ const ts = require(
 const scope = process.argv[2] ?? "all";
 const roots =
   scope === "be"
-    ? ["server/src"]
+    ? ["server/src", "server/test", "packages/domain/src"]
     : scope === "fe"
       ? ["client/src"]
-      : ["server/src", "client/src"];
+      : scope === "tooling"
+        ? ["scripts", "server/register-paths.js"]
+        : [
+            "server/src",
+            "server/test",
+            "client/src",
+            "client/service-worker",
+            "packages/domain/src",
+            "scripts",
+            "server/register-paths.js",
+          ];
+const absoluteRoots = roots.map((root) =>
+  path.resolve(__dirname, "../..", root),
+);
 const violations = [];
 const scan = (filename) => {
   const source = ts.createSourceFile(
@@ -25,24 +38,31 @@ const scan = (filename) => {
     violations.push(`${filename}:${location.line + 1}: ${rule}`);
   };
   const visit = (node) => {
-    if (node.kind === ts.SyntaxKind.AnyKeyword) report(node, "any");
-    if (ts.isNonNullExpression(node)) report(node, "non-null assertion");
-    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
-      // The reports permit only this technical enum-key assertion on BE.
-      const permitted =
-        filename.startsWith("server/") &&
-        /^Object\.keys\(([A-Za-z_$][\w$]*)\) as Array<keyof typeof \1>$/.test(
-          node.getText(source),
-        );
-      if (!permitted) report(node, "type assertion");
+    if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) {
+      report(node, "function keyword; use an arrow or method syntax");
     }
+
+    if (node.kind === ts.SyntaxKind.AnyKeyword) {
+      report(node, "any");
+    }
+
+    if (ts.isNonNullExpression(node)) {
+      report(node, "non-null assertion");
+    }
+
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+      report(node, "type assertion");
+    }
+
     if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
       if (
         ts.isIdentifier(node.expression) &&
         ["eval", "Function"].includes(node.expression.text)
-      )
+      ) {
         report(node, "dynamic execution");
+      }
     }
+
     ts.forEachChild(node, visit);
   };
   visit(source);
@@ -62,7 +82,7 @@ const scan = (filename) => {
         ts.SyntaxKind.SingleLineCommentTrivia,
         ts.SyntaxKind.MultiLineCommentTrivia,
       ].includes(token) &&
-      /@ts-(ignore|expect-error|nocheck)|eslint-disable/.test(
+      /@ts-(ignore|expect-error|nocheck)\b|(?:eslint|oxlint)-disable\b/.test(
         comments.getTokenText(),
       )
     ) {
@@ -73,28 +93,44 @@ const scan = (filename) => {
   }
 };
 const walk = (directory) => {
-  if (!fs.existsSync(directory)) return;
+  if (!fs.existsSync(directory)) {
+    return;
+  }
+
+  if (fs.statSync(directory).isFile()) {
+    scan(directory);
+    return;
+  }
+
   for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
     const filename = path.join(directory, item.name);
     if (
       item.isDirectory() &&
       !["node_modules", "dist", "build", "generated"].includes(item.name)
-    )
+    ) {
       walk(filename);
-    else if (
+    } else if (
       item.isFile() &&
-      /\.tsx?$/.test(item.name) &&
+      /\.[cm]?[jt]sx?$/.test(item.name) &&
       !/\.d\.ts$/.test(item.name)
-    )
+    ) {
       scan(filename);
+    }
   }
 };
 if (process.argv.length > 3) {
-  for (const filename of process.argv.slice(3)) scan(filename);
+  for (const filename of process.argv.slice(3)) {
+    scan(filename);
+  }
 } else {
-  for (const directory of roots) walk(directory);
+  for (const directory of absoluteRoots) {
+    walk(directory);
+  }
 }
-for (const violation of violations) console.error(violation);
+
+for (const violation of violations) {
+  console.error(violation);
+}
 console.log(
   `Strict AST check: ${violations.length} violation(s); tests are included.`,
 );

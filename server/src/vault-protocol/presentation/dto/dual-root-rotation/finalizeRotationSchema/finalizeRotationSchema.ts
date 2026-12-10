@@ -1,8 +1,8 @@
 import { isRotationDtoWithinLimit } from '@vault-protocol/presentation/dto/dual-root-rotation/isRotationDtoWithinLimit';
 import { z } from 'zod';
 import { dualRootRotationDtoLimits } from '@vault-protocol/presentation/dto/dual-root-rotation/constants';
-import { lowercaseHexPattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/lowercase-hex.pattern';
-import { rotationChallengePattern } from '@vault-protocol/presentation/dto/dual-root-rotation/rotation-challenge.pattern';
+import { lowercaseHexPattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/lowercase-hex';
+import { rotationChallengePattern } from '@vault-protocol/presentation/dto/dual-root-rotation/rotation-challenge';
 export const finalizeRotationSchema = z
   .object({
     transcript: z

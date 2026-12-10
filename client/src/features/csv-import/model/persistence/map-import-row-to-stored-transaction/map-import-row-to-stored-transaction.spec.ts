@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 import { mapImportRowToStoredTransaction } from '#features/csv-import/model/persistence/map-import-row-to-stored-transaction';
+import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 import { SHA_256_HEX_LENGTH } from '#shared/adapters/persistence/crypto/constants';
 
 const VALID_CONTENT_HASH = 'a'.repeat(SHA_256_HEX_LENGTH);

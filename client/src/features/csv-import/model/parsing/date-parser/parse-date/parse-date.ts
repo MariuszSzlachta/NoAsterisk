@@ -1,8 +1,7 @@
-import type { DateFormat } from '#features/csv-import/model/parsing/types/date-format';
-
 import { ALL_FORMATS } from '#features/csv-import/model/parsing/date-parser/formats/all-formats';
 import { isValidDate } from '#features/csv-import/model/parsing/date-parser/formats/is-valid-date';
 import { toIsoDateString } from '#features/csv-import/model/parsing/date-parser/formats/to-iso-date-string';
+import type { DateFormat } from '#features/csv-import/model/parsing/types/date-format';
 
 export const parseDate = (value: string, format: DateFormat): string | null => {
   const trimmed = value.trim();

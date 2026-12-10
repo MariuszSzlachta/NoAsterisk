@@ -4,17 +4,17 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { apiClient } from '#shared/api';
+import { fetchDictionaries } from '#features/csv-import/api/fetchDictionaries/fetchDictionaries';
 
-import { fetchDictionaries } from './fetchDictionaries';
+const mockGet = vi.hoisted(() =>
+  vi.fn<typeof import('#shared/api').apiClient.get>(),
+);
 
 vi.mock('#shared/api', () => ({
   apiClient: {
-    get: vi.fn(),
+    get: mockGet,
   },
 }));
-
-const mockGet = vi.mocked(apiClient.get);
 
 describe('fetchDictionaries', () => {
   afterEach(() => {
@@ -90,6 +90,20 @@ describe('fetchDictionaries', () => {
     expect(result.merchants.size).toBe(0);
     expect(result.cities.size).toBe(0);
     expect(result.phrases.size).toBe(0);
+  });
+
+  it('rejects dictionary responses with non-string entries', async () => {
+    mockGet.mockResolvedValue({
+      firstNames: [1],
+      surnames: [],
+      merchants: [],
+      cities: [],
+      phrases: [],
+    });
+
+    await expect(fetchDictionaries()).rejects.toThrow(
+      "Invalid response: 'firstNames' is not an array",
+    );
   });
 
   it('propagates API errors', async () => {

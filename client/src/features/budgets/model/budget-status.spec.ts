@@ -1,22 +1,31 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
 import { computeBudgetStatus } from '#features/budgets/model/compute-budget-status';
 
 describe('computeBudgetStatus', () => {
   describe('awaitingClosure', () => {
     it('returns awaitingClosure when periodEnded is true', () => {
-      expect(computeBudgetStatus(500, 2000, 30, 30, 5, true)).toBe('awaitingClosure');
+      expect(computeBudgetStatus(500, 2000, 30, 30, 5, true)).toBe(
+        'awaitingClosure',
+      );
     });
 
     it('returns awaitingClosure regardless of spending when periodEnded', () => {
-      expect(computeBudgetStatus(0, 2000, 30, 30, 0, true)).toBe('awaitingClosure');
+      expect(computeBudgetStatus(0, 2000, 30, 30, 0, true)).toBe(
+        'awaitingClosure',
+      );
     });
 
     it('returns awaitingClosure even when over budget and periodEnded', () => {
-      expect(computeBudgetStatus(3000, 2000, 30, 30, 10, true)).toBe('awaitingClosure');
+      expect(computeBudgetStatus(3000, 2000, 30, 30, 10, true)).toBe(
+        'awaitingClosure',
+      );
     });
 
     it('does not return awaitingClosure when periodEnded is false', () => {
-      expect(computeBudgetStatus(500, 2000, 15, 30, 5, false)).not.toBe('awaitingClosure');
+      expect(computeBudgetStatus(500, 2000, 15, 30, 5, false)).not.toBe(
+        'awaitingClosure',
+      );
     });
   });
 
@@ -32,11 +41,15 @@ describe('computeBudgetStatus', () => {
 
   describe('overBudget', () => {
     it('returns overBudget when spent exceeds limit', () => {
-      expect(computeBudgetStatus(2500, 2000, 15, 30, 5, false)).toBe('overBudget');
+      expect(computeBudgetStatus(2500, 2000, 15, 30, 5, false)).toBe(
+        'overBudget',
+      );
     });
 
     it('returns overBudget when spent barely exceeds limit', () => {
-      expect(computeBudgetStatus(2001, 2000, 1, 30, 1, false)).toBe('overBudget');
+      expect(computeBudgetStatus(2001, 2000, 1, 30, 1, false)).toBe(
+        'overBudget',
+      );
     });
   });
 

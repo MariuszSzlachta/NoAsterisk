@@ -1,22 +1,24 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Plus } from 'lucide-react';
 
-import { Button } from '#shared/ui/Button';
-import { ConfirmDialog } from '#shared/ui/ConfirmDialog';
-import {
-  BudgetKpiRow,
-  BudgetFilters,
-  BudgetGrid,
-  BudgetFormModal,
-  SavingsBudgetCard,
-  PeriodClosureModal,
-  useBudgetsStore,
-} from '#features/budgets';
-import type { BudgetRecord } from '#features/budgets';
 // ARCH-EXCEPTION: cross-feature import — page needs transaction data for closure modal VM.
 
 import { useBudgetsPage } from '#pages/BudgetsPage/useBudgetsPage';
+import {
+  AssignTransactionModal,
+  BudgetFilters,
+  BudgetFormModal,
+  BudgetGrid,
+  BudgetKpiRow,
+  PeriodClosureModal,
+  SavingsBudgetCard,
+  useBudgetsStore,
+  type BudgetRecord,
+} from '#features/budgets';
+import { useTransactionsStore } from '#features/transactions';
+import { Button } from '#shared/ui/Button';
+import { ConfirmDialog } from '#shared/ui/ConfirmDialog';
 
 // ─── Page ────────────────────────────────────────────────────────
 
@@ -24,8 +26,13 @@ export const BudgetsPage = (): React.JSX.Element => {
   const { t } = useTranslation();
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [deletingBudgetId, setDeletingBudgetId] = useState<string | null>(null);
+  const [assigningBudgetId, setAssigningBudgetId] = useState<string | null>(
+    null,
+  );
   const budgets = useBudgetsStore((state) => state.budgets);
   const deleteBudget = useBudgetsStore((state) => state.deleteBudget);
+  const transactions = useTransactionsStore((state) => state.transactions);
+  const assignBudget = useTransactionsStore((state) => state.assignBudget);
   const {
     activeTab,
     selectedPeriod,
@@ -48,39 +55,46 @@ export const BudgetsPage = (): React.JSX.Element => {
     ? budgets.find((budget) => budget.id === editingBudgetId)
     : undefined;
 
-  const handleOpenCreateForm = (): void => {
+  const handleOpenCreateForm = useCallback((): void => {
     setEditingBudgetId(null);
     handleOpenSavingsForm();
-  };
+  }, [handleOpenSavingsForm]);
 
-  const handleOpenEditForm = (budgetId: string): void => {
-    setEditingBudgetId(budgetId);
-    handleOpenSavingsForm();
-  };
+  const handleOpenEditForm = useCallback(
+    (budgetId: string): void => {
+      setEditingBudgetId(budgetId);
+      handleOpenSavingsForm();
+    },
+    [handleOpenSavingsForm],
+  );
 
-  const handleCloseBudgetForm = (): void => {
+  const handleCloseBudgetForm = useCallback((): void => {
     setEditingBudgetId(null);
     handleCloseSavingsForm();
-  };
+  }, [handleCloseSavingsForm]);
 
-  const handleRequestDeleteBudget = (budgetId: string): void => {
+  const handleRequestDeleteBudget = useCallback((budgetId: string): void => {
     setDeletingBudgetId(budgetId);
-  };
+  }, []);
 
-  const handleCancelDeleteBudget = (): void => {
+  const handleCancelDeleteBudget = useCallback((): void => {
     setDeletingBudgetId(null);
-  };
+  }, []);
 
-  const handleConfirmDeleteBudget = (): void => {
-    if (!deletingBudgetId) {
-      return;
+  const handleConfirmDeleteBudget = useCallback((): void => {
+    if (deletingBudgetId) {
+      deleteBudget(deletingBudgetId);
+      if (editingBudgetId === deletingBudgetId) {
+        handleCloseBudgetForm();
+      }
+
+      setDeletingBudgetId(null);
     }
-    deleteBudget(deletingBudgetId);
-    if (editingBudgetId === deletingBudgetId) {
-      handleCloseBudgetForm();
-    }
-    setDeletingBudgetId(null);
-  };
+  }, [deleteBudget, deletingBudgetId, editingBudgetId, handleCloseBudgetForm]);
+
+  const handleCloseAssignmentModal = useCallback((): void => {
+    setAssigningBudgetId(null);
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6">
@@ -90,7 +104,7 @@ export const BudgetsPage = (): React.JSX.Element => {
           {t('budgets.create')}
         </Button>
       </div>
-      <BudgetKpiRow />
+      <BudgetKpiRow transactions={transactions} />
       <BudgetFilters
         statusTabs={statusTabs}
         activeTab={activeTab}
@@ -101,6 +115,8 @@ export const BudgetsPage = (): React.JSX.Element => {
         onCustomRangeChange={handleCustomRangeChange}
       />
       <BudgetGrid
+        transactions={transactions}
+        onAssignTransaction={setAssigningBudgetId}
         activeTab={activeTab}
         selectedPeriod={selectedPeriod}
         customRange={customRange}
@@ -108,6 +124,16 @@ export const BudgetsPage = (): React.JSX.Element => {
         onEditBudget={handleOpenEditForm}
         onDeleteBudget={handleRequestDeleteBudget}
       />
+
+      {assigningBudgetId && (
+        <AssignTransactionModal
+          isOpen
+          budgetId={assigningBudgetId}
+          transactions={transactions}
+          onAssignTransactions={assignBudget}
+          onClose={handleCloseAssignmentModal}
+        />
+      )}
 
       {closingBudgetId && closingBudgetVm && (
         <PeriodClosureModal

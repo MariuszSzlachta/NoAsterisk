@@ -21,14 +21,12 @@ describe('FinalizeDualRootRotationHandler', () => {
       repository,
       new VaultSignatureVerifierAdapter(),
     ).execute(signVaultRotation(transcript, fixture));
-    expect(repository.finalize).toHaveBeenCalledWith(
-      transcript,
-      expect.objectContaining({
-        deviceSignature: expect.any(String),
-        recoverySignature: expect.any(String),
-      }),
-      expect.any(Number),
-    );
+    const finalizeCall = repository.finalize.mock.calls[0];
+    const proof = finalizeCall?.[1];
+    expect(finalizeCall?.[0]).toEqual(transcript);
+    expect(typeof proof?.deviceSignature).toBe('string');
+    expect(typeof proof?.recoverySignature).toBe('string');
+    expect(typeof finalizeCall?.[2]).toBe('number');
   });
   it.each(['device', 'recovery'])(
     'should reject an invalid %s signature without reaching persistence',

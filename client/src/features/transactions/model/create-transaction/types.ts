@@ -4,7 +4,16 @@
 
 // ─── Form Values ─────────────────────────────────────────────────
 
-export type { CreateTransactionFormValues } from '#model/transaction';
+import type { CreateTransactionFormValues as TransactionFormValues } from '#model/transaction';
+
+export type CreateTransactionFormValues = TransactionFormValues;
+
+export type CreateTransactionCandidate = Omit<
+  CreateTransactionFormValues,
+  'type'
+> & {
+  readonly type: string;
+};
 
 // ─── Validation Errors ───────────────────────────────────────────
 

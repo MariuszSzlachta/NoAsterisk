@@ -24,32 +24,57 @@ export const mapBudgetRecordToViewModel = (
   periodHistory?: readonly PeriodHistoryRecord[],
 ): BudgetViewModel => {
   if (!isStandardBudget(budget)) {
-    throw new Error(`mapBudgetRecordToViewModel called on savings budget "${budget.id}". Use mapSavingsBudgetToViewModel instead.`);
+    throw new Error(
+      `mapBudgetRecordToViewModel called on savings budget "${budget.id}". Use mapSavingsBudgetToViewModel instead.`,
+    );
   }
 
   const standardBudget: StandardBudgetRecord = budget;
   const { from, to } = getPeriodRange(standardBudget.period, now);
 
-  const budgetTransactions = filterTransactionsForBudget(allTransactions, standardBudget.id, from, to);
+  const budgetTransactions = filterTransactionsForBudget(
+    allTransactions,
+    standardBudget.id,
+    from,
+    to,
+  );
   const rawSpent = -budgetTransactions.reduce((sum, tx) => sum + tx.amount, 0);
   const spent = Math.max(MIN_PROGRESS, rawSpent);
 
   const totalDays = differenceInDays(to, from) + DAY_OFFSET;
-  const daysElapsed = Math.max(MIN_PROGRESS, differenceInDays(now, from) + DAY_OFFSET);
+  const daysElapsed = Math.max(
+    MIN_PROGRESS,
+    differenceInDays(now, from) + DAY_OFFSET,
+  );
   const daysRemaining = Math.max(MIN_PROGRESS, differenceInDays(to, now));
 
   const remaining = standardBudget.limitAmount - spent;
-  const rawProgressPercent = standardBudget.limitAmount > 0
-    ? Math.round((spent / standardBudget.limitAmount) * PERCENTAGE_MULTIPLIER)
-    : MIN_PROGRESS;
+  const rawProgressPercent =
+    standardBudget.limitAmount > 0
+      ? Math.round((spent / standardBudget.limitAmount) * PERCENTAGE_MULTIPLIER)
+      : MIN_PROGRESS;
   const progressPercent = Math.min(MAX_PROGRESS, rawProgressPercent);
 
-  const periodEnded = now > to && !hasBeenClosed(standardBudget.id, from, to, periodHistory);
+  const periodEnded =
+    now > to && !hasBeenClosed(standardBudget.id, from, to, periodHistory);
 
-  const status = computeBudgetStatus(spent, standardBudget.limitAmount, daysElapsed, totalDays, budgetTransactions.length, periodEnded);
+  const status = computeBudgetStatus(
+    spent,
+    standardBudget.limitAmount,
+    daysElapsed,
+    totalDays,
+    budgetTransactions.length,
+    periodEnded,
+  );
 
-  const spentPercent = standardBudget.limitAmount > 0 ? Math.round((spent / standardBudget.limitAmount) * PERCENTAGE_MULTIPLIER) : MIN_PROGRESS;
-  const timePercent = totalDays > 0 ? Math.round((daysElapsed / totalDays) * PERCENTAGE_MULTIPLIER) : MIN_PROGRESS;
+  const spentPercent =
+    standardBudget.limitAmount > 0
+      ? Math.round((spent / standardBudget.limitAmount) * PERCENTAGE_MULTIPLIER)
+      : MIN_PROGRESS;
+  const timePercent =
+    totalDays > 0
+      ? Math.round((daysElapsed / totalDays) * PERCENTAGE_MULTIPLIER)
+      : MIN_PROGRESS;
 
   return {
     id: standardBudget.id,

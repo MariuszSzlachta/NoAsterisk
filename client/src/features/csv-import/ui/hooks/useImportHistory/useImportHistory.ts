@@ -1,18 +1,16 @@
 import { useRef, useState } from 'react';
 
+import { deleteImportHistoryBatch } from '#features/csv-import/api/persistence';
 import type { ImportHistoryRecord } from '#features/csv-import/model/history/types';
-import { deleteImportHistoryBatch } from '#features/csv-import/model/persistence';
 import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 import { IMPORT_HISTORY_DELETE_FAILED } from '#features/csv-import/ui/hooks/useImportHistory/constants/delete-failed';
 import type { UseImportHistoryResult } from '#features/csv-import/ui/hooks/useImportHistory/types';
-import { useTransactionsStore } from '#model/transaction';
 
-export const useImportHistory = (): UseImportHistoryResult => {
+export const useImportHistory = (
+  removeTransactionsByBatchId: (batchId: string) => void,
+): UseImportHistoryResult => {
   const history = useImportHistoryStore((state) => state.history);
   const removeRecord = useImportHistoryStore((state) => state.removeRecord);
-  const removeTransactionsByBatchId = useTransactionsStore(
-    (state) => state.removeTransactionsByBatchId,
-  );
   const [pendingDelete, setPendingDelete] = useState<ImportHistoryRecord>();
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string>();
@@ -43,7 +41,7 @@ export const useImportHistory = (): UseImportHistoryResult => {
       removeTransactionsByBatchId(pendingDelete.batchId);
       removeRecord(pendingDelete.batchId);
       setPendingDelete(undefined);
-    } catch (cause: unknown) {
+    } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : IMPORT_HISTORY_DELETE_FAILED,
       );
@@ -51,6 +49,10 @@ export const useImportHistory = (): UseImportHistoryResult => {
       deletionInFlight.current = false;
       setIsDeleting(false);
     }
+  };
+
+  const handleConfirmDelete = (): void => {
+    void confirmDelete();
   };
 
   return {
@@ -61,5 +63,6 @@ export const useImportHistory = (): UseImportHistoryResult => {
     requestDelete,
     cancelDelete,
     confirmDelete,
+    handleConfirmDelete,
   };
 };

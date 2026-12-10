@@ -2,17 +2,16 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useLoginForm } from '#features/auth/ui/hooks/useLoginForm';
+import { isRecord } from '#shared/lib/is-record';
 import { Button } from '#shared/ui/Button';
 import { Input } from '#shared/ui/Input';
 
 export const LoginForm = (): React.JSX.Element => {
   const { t } = useTranslation();
   const location = useLocation();
+  const locationState: unknown = location.state;
   const requiresFreshAuthentication =
-    typeof location.state === 'object' &&
-    location.state !== null &&
-    'reason' in location.state &&
-    location.state.reason === 'step-up-required';
+    isRecord(locationState) && locationState.reason === 'step-up-required';
   const {
     values,
     errors,
@@ -26,20 +25,34 @@ export const LoginForm = (): React.JSX.Element => {
   } = useLoginForm();
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      className="flex w-full max-w-sm flex-col gap-6"
+      noValidate
+    >
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold text-foreground">{t('auth.login.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('auth.login.subtitle')}</p>
+        <h1 className="text-2xl font-semibold text-foreground">
+          {t('auth.login.title')}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t('auth.login.subtitle')}
+        </p>
       </div>
 
       {requiresFreshAuthentication && (
-        <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning" role="status">
+        <p
+          className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning"
+          role="status"
+        >
           {t('auth.login.freshAuthenticationRequired')}
         </p>
       )}
 
       {serverError && (
-        <p className="rounded-md bg-expense-soft px-3 py-2 text-sm text-expense" role="alert">
+        <p
+          className="rounded-md bg-expense-soft px-3 py-2 text-sm text-expense"
+          role="alert"
+        >
           {t(serverError)}
         </p>
       )}

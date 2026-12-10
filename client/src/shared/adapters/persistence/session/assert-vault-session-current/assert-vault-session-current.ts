@@ -8,8 +8,10 @@ export const assertVaultSessionCurrent = (
   generation: number,
   context: VaultSessionContext,
 ): void => {
-  if (!session.isUnlocked() || session.getGeneration() !== generation)
+  if (!session.isUnlocked() || session.getGeneration() !== generation) {
     throw new Error('Vault operation session changed');
+  }
+
   const current = session.requireVaultSyncMaterial().context;
   if (
     current.accountId !== context.accountId ||
@@ -17,6 +19,7 @@ export const assertVaultSessionCurrent = (
     current.vaultId !== context.vaultId ||
     current.keyId !== context.keyId ||
     current.deviceId !== context.deviceId
-  )
+  ) {
     throw new Error('Vault operation context changed');
+  }
 };

@@ -1,14 +1,9 @@
-import type { ChangeEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import type { DateRange } from 'react-day-picker';
 
+import { useTransactionFilters } from '#features/transactions/ui/hooks/useTransactionFilters';
+import { SEARCH_DEBOUNCE_MS } from '#features/transactions/ui/hooks/useTransactionToolbar/constants';
 import { useDebounce } from '#shared/hooks/useDebounce';
-
-import { useTransactionFilters } from '../useTransactionFilters';
-
-// ─── Constants ───────────────────────────────────────────────────
-
-const SEARCH_DEBOUNCE_MS = 300;
 
 // ─── Types ───────────────────────────────────────────────────────
 

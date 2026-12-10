@@ -1,9 +1,9 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  error?: string;
-  icon?: ReactNode;
+  readonly label?: string;
+  readonly error?: string;
+  readonly icon?: ReactNode;
 }
 
 export const Input = ({
@@ -15,7 +15,9 @@ export const Input = ({
   type,
   ...props
 }: InputProps): React.JSX.Element => {
-  const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const errorId = `${inputId}-error`;
   const numberInputClass =
     type === 'number'
       ? '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
@@ -40,7 +42,7 @@ export const Input = ({
         <input
           id={inputId}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${inputId}-error` : undefined}
+          aria-describedby={error ? errorId : undefined}
           className={[
             'flex h-9 w-full rounded-md border bg-surface px-3 text-sm text-foreground',
             'placeholder:text-subtle',
@@ -57,11 +59,7 @@ export const Input = ({
         />
       </div>
       {error && (
-        <p
-          id={`${inputId}-error`}
-          className="text-xs text-expense"
-          role="alert"
-        >
+        <p id={errorId} className="text-xs text-expense" role="alert">
           {error}
         </p>
       )}

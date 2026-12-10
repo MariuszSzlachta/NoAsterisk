@@ -27,7 +27,12 @@ describe('isValidRulePayload', () => {
   });
 
   it('returns false for invalid matcherType', () => {
-    expect(isValidRulePayload({ ...validPayload, matcherType: 'Invalid' satisfies 'Contains' })).toBe(false);
+    expect(
+      isValidRulePayload({
+        ...validPayload,
+        matcherType: 'Invalid',
+      }),
+    ).toBe(false);
   });
 
   it('returns false for priority below 1', () => {
@@ -39,6 +44,8 @@ describe('isValidRulePayload', () => {
   });
 
   it('returns false for Infinity priority', () => {
-    expect(isValidRulePayload({ ...validPayload, priority: Infinity })).toBe(false);
+    expect(isValidRulePayload({ ...validPayload, priority: Infinity })).toBe(
+      false,
+    );
   });
 });

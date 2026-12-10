@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Select, type SelectOption } from './Select';
+import { Select, type SelectOption } from '#shared/ui/Select';
 
-const OPTIONS: SelectOption[] = [
+const OPTIONS: readonly SelectOption[] = [
   { value: 'date', label: 'Data' },
   { value: 'title', label: 'Tytuł operacji' },
   { value: 'amount', label: 'Kwota' },
@@ -12,10 +12,11 @@ const OPTIONS: SelectOption[] = [
 
 describe('Select', () => {
   it('renders placeholder when no value selected', () => {
+    const handleChange = vi.fn<(value: string) => void>();
     render(
       <Select
         options={OPTIONS}
-        onChange={() => {}}
+        onChange={handleChange}
         placeholder="Wybierz pole"
       />,
     );
@@ -24,13 +25,15 @@ describe('Select', () => {
   });
 
   it('renders selected option label', () => {
-    render(<Select options={OPTIONS} value="title" onChange={() => {}} />);
+    const handleChange = vi.fn<(value: string) => void>();
+    render(<Select options={OPTIONS} value="title" onChange={handleChange} />);
 
     expect(screen.getByText('Tytuł operacji')).toBeInTheDocument();
   });
 
   it('opens listbox on click', async () => {
-    render(<Select options={OPTIONS} onChange={() => {}} />);
+    const handleChange = vi.fn<(value: string) => void>();
+    render(<Select options={OPTIONS} onChange={handleChange} />);
 
     await userEvent.click(screen.getByRole('combobox'));
 
@@ -39,7 +42,7 @@ describe('Select', () => {
   });
 
   it('calls onChange when option clicked', async () => {
-    const handleChange = vi.fn();
+    const handleChange = vi.fn<() => void>();
     render(<Select options={OPTIONS} onChange={handleChange} />);
 
     await userEvent.click(screen.getByRole('combobox'));
@@ -49,7 +52,8 @@ describe('Select', () => {
   });
 
   it('closes listbox after selection', async () => {
-    render(<Select options={OPTIONS} onChange={() => {}} />);
+    const handleChange = vi.fn<(value: string) => void>();
+    render(<Select options={OPTIONS} onChange={handleChange} />);
 
     await userEvent.click(screen.getByRole('combobox'));
     await userEvent.click(screen.getByRole('option', { name: 'Data' }));
@@ -58,7 +62,7 @@ describe('Select', () => {
   });
 
   it('supports keyboard navigation', async () => {
-    const handleChange = vi.fn();
+    const handleChange = vi.fn<() => void>();
     render(<Select options={OPTIONS} onChange={handleChange} />);
 
     const trigger = screen.getByRole('combobox');
@@ -69,7 +73,8 @@ describe('Select', () => {
   });
 
   it('closes on Escape', async () => {
-    render(<Select options={OPTIONS} onChange={() => {}} />);
+    const handleChange = vi.fn<(value: string) => void>();
+    render(<Select options={OPTIONS} onChange={handleChange} />);
 
     await userEvent.click(screen.getByRole('combobox'));
     await userEvent.keyboard('{Escape}');
@@ -78,8 +83,9 @@ describe('Select', () => {
   });
 
   it('shows dot indicator when showDot is true and value selected', () => {
+    const handleChange = vi.fn<(value: string) => void>();
     const { container } = render(
-      <Select options={OPTIONS} value="date" onChange={() => {}} showDot />,
+      <Select options={OPTIONS} value="date" onChange={handleChange} showDot />,
     );
 
     expect(
@@ -88,7 +94,8 @@ describe('Select', () => {
   });
 
   it('is disabled when disabled prop set', () => {
-    render(<Select options={OPTIONS} onChange={() => {}} disabled />);
+    const handleChange = vi.fn<(value: string) => void>();
+    render(<Select options={OPTIONS} onChange={handleChange} disabled />);
 
     expect(screen.getByRole('combobox')).toBeDisabled();
   });

@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { WORKSPACE_REPOSITORY } from '@workspaces/domain/ports/workspace.repository';
-import { InMemoryWorkspaceRepository } from '@workspaces/infrastructure/in-memory-workspace.repository';
+import { InMemoryWorkspaceRepository } from '@workspaces/infrastructure/in-memory-workspace';
 import { PostgresWorkspaceRepository } from '@workspaces/infrastructure/postgres-workspace.repository';
-import { createRepositoryProvider } from '@shared/infrastructure/database/persistence.provider';
+import { createRepositoryProvider } from '@shared/infrastructure/database/persistence-provider';
 
 @Module({
   providers: [

@@ -1,35 +1,114 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import {
+  act,
+  renderHook,
+  waitFor,
+  type RenderHookResult,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { EnrollmentBootstrap } from '#app/routing/useVaultUnlock/enroll-vmk/types';
+import { useVaultUnlock } from '#app/routing/useVaultUnlock/useVaultUnlock';
 import type { PersistenceSessionSnapshot } from '#shared/adapters/persistence';
+import type { EnrollmentTranscriptSnapshot } from '#shared/adapters/vault-protocol/enrollment-transcript';
+import type {
+  SignedTrustedPending,
+  SignedTrustedResponse,
+} from '#shared/adapters/vault-protocol/signed-trusted-enrollment/types';
+import type {
+  EnrollmentContext,
+  TrustedDeviceRequest,
+  TrustedDeviceResponse,
+} from '#shared/adapters/vault-protocol/trusted-device-enrollment';
+import { allowlistedWebauthnDto } from '#shared/adapters/webauthn/allowlisted-webauthn-dto';
 import { NetworkError } from '#shared/api';
-import type { AvailableVaultBootstrapMetadata } from '#shared/api/vault-protocol/get-vault-bootstrap/types';
+import type {
+  AvailableVaultBootstrapMetadata,
+  EmptyVaultBootstrapMetadata,
+  EnrollmentRequiredVaultBootstrapMetadata,
+} from '#shared/api/vault-protocol/get-vault-bootstrap/types';
+import { vaultDevices } from '#shared/api/vault-protocol/vault-devices';
 import { productIdentity } from '#shared/config/product-identity/product-identity';
 
-import { useVaultUnlock } from './useVaultUnlock';
-
 const mocks = vi.hoisted(() => ({
-  bootstrapGet: vi.fn(),
-  consumeHandoff: vi.fn(),
-  createRecoveryBackup: vi.fn(),
-  createSignedTrustedRequest: vi.fn(),
-  enrollVmk: vi.fn(),
-  getPersistenceSnapshot: vi.fn(),
-  issueServerShare: vi.fn(),
-  listDevices: vi.fn(),
-  parseSignedTrustedQr: vi.fn(),
-  parseSignedTrustedResponse: vi.fn(),
-  passkeyRun: vi.fn(),
-  readVaultLocalShare: vi.fn(),
-  recoverWithCode: vi.fn(),
-  recoveryQrRender: vi.fn(),
-  renderSignedTrustedQr: vi.fn(),
-  restoreSignedTrustedApproval: vi.fn(),
-  resumePending: vi.fn(),
+  bootstrapGet:
+    vi.fn<
+      typeof import('#shared/api/vault-protocol/vault-bootstrap').vaultBootstrap.get
+    >(),
+  consumeHandoff:
+    vi.fn<
+      typeof import('#shared/adapters/webauthn/passkey-unlock-handoff').passkeyUnlockHandoff.consume
+    >(),
+  createRecoveryBackup:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/recovery-backup').createRecoveryBackup
+    >(),
+  createSignedTrustedRequest:
+    vi.fn<
+      typeof import('#app/routing/useVaultUnlock/create-signed-trusted-request').createSignedTrustedRequest
+    >(),
+  enrollVmk:
+    vi.fn<typeof import('#app/routing/useVaultUnlock/enroll-vmk').enrollVmk>(),
+  getPersistenceSnapshot:
+    vi.fn<
+      typeof import('#shared/adapters/persistence').encryptedPersistence.getSnapshot
+    >(),
+  issueServerShare:
+    vi.fn<
+      typeof import('#shared/api/vault-protocol/issue-server-share').issueServerShare
+    >(),
+  listDevices:
+    vi.fn<
+      typeof import('#shared/api/vault-protocol/vault-devices').vaultDevices.list
+    >(),
+  parseSignedTrustedQr:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/signed-trusted-qr').parseSignedTrustedQr
+    >(),
+  parseSignedTrustedResponse:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/signed-trusted-enrollment').parseSignedTrustedResponse
+    >(),
+  passkeyRun:
+    vi.fn<
+      typeof import('#shared/adapters/webauthn/vault-passkey-ceremony').vaultPasskeyCeremony.run
+    >(),
+  readVaultLocalShare:
+    vi.fn<
+      typeof import('#shared/adapters/persistence').encryptedPersistence.readVaultLocalShare
+    >(),
+  recoverWithCode:
+    vi.fn<
+      typeof import('#app/routing/useVaultUnlock/recover-with-code').recoverWithCode
+    >(),
+  recoveryQrRender:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/recovery-qr').recoveryQr.render
+    >(),
+  renderSignedTrustedQr:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/signed-trusted-qr').renderSignedTrustedQr
+    >(),
+  restoreSignedTrustedApproval:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/signed-trusted-enrollment').restoreSignedTrustedApproval
+    >(),
+  resumePending:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/vault-rotation').vaultRotation.resumePending
+    >(),
   subscribers: new Set<() => void>(),
-  trustedPublicKeyIsValid: vi.fn(),
-  unlock: vi.fn(),
-  unlockWithVaultKeys: vi.fn(),
+  trustedPublicKeyIsValid:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/trusted-device-enrollment').trustedDeviceEnrollment.isP256PublicJwk
+    >(),
+  unlock:
+    vi.fn<
+      typeof import('#shared/adapters/vault-protocol/unlock-coordinator').unlockCoordinator.unlock
+    >(),
+  unlockWithVaultKeys:
+    vi.fn<
+      typeof import('#shared/adapters/persistence').encryptedPersistence.unlockWithVaultKeys
+    >(),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -45,7 +124,10 @@ vi.mock('#app/routing/useVaultUnlock/enroll-vmk', () => ({
 }));
 
 vi.mock('#app/routing/useVaultUnlock/hydrate-unlocked-vault', () => ({
-  hydrateUnlockedVault: vi.fn(),
+  hydrateUnlockedVault:
+    vi.fn<
+      typeof import('#app/routing/useVaultUnlock/hydrate-unlocked-vault').hydrateUnlockedVault
+    >(),
 }));
 
 vi.mock('#app/routing/useVaultUnlock/recover-with-code', () => ({
@@ -56,10 +138,12 @@ vi.mock('#shared/adapters/persistence', () => ({
   encryptedPersistence: {
     getSnapshot: mocks.getPersistenceSnapshot,
     readVaultLocalShare: mocks.readVaultLocalShare,
-    subscribe: (listener: () => void) => {
+    subscribe: vi.fn<
+      typeof import('#shared/adapters/persistence').encryptedPersistence.subscribe
+    >((listener) => {
       mocks.subscribers.add(listener);
       return () => mocks.subscribers.delete(listener);
-    },
+    }),
     unlockWithVaultKeys: mocks.unlockWithVaultKeys,
   },
 }));
@@ -142,60 +226,238 @@ const availableBootstrap = (
   ...overrides,
 });
 
+const emptyBootstrapMetadata = (
+  deviceId = 'device-1',
+): EmptyVaultBootstrapMetadata => ({
+  status: 'empty',
+  protocolVersion: 2,
+  cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+  deviceId,
+});
+
+const enrollmentRequiredBootstrapMetadata = (
+  deviceId = 'device-1',
+): EnrollmentRequiredVaultBootstrapMetadata => ({
+  status: 'enrollment-required',
+  protocolVersion: 2,
+  cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+  deviceId,
+});
+
+type VaultDevice = Awaited<ReturnType<typeof vaultDevices.list>>[number];
+
+const activeVaultDevice = (
+  overrides: Partial<VaultDevice> = {},
+): VaultDevice => ({
+  deviceId: 'trusted-device',
+  vaultId: 'vault-1',
+  keyId: 'key-1',
+  status: 'active',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  lastSeenAt: '2026-01-01T00:00:00.000Z',
+  ...overrides,
+});
+
+const trustedEnrollmentFixtures = (
+  context: EnrollmentContext,
+  signingKeyPair: CryptoKeyPair,
+  privateKey: CryptoKey,
+  signingPublicKey: JsonWebKey,
+  ephemeralPublicKey: JsonWebKey,
+): {
+  readonly pending: SignedTrustedPending;
+  readonly response: SignedTrustedResponse;
+} => {
+  const intent: Readonly<
+    Extract<EnrollmentTranscriptSnapshot, { readonly purpose: 'trusted' }>
+  > = {
+    purpose: 'trusted',
+    accountId: context.accountId,
+    workspaceId: context.workspaceId,
+    vaultId: context.vaultId,
+    keyId: context.keyId,
+    deviceId: context.newDeviceId,
+    challenge: 'challenge-1',
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    signingPublicKey: JSON.stringify(signingPublicKey),
+    deviceEnvelope: 'opaque-device-envelope',
+    oldDeviceId: context.oldDeviceId,
+    newEphemeralPublicKey: JSON.stringify(ephemeralPublicKey),
+    delegationDigest: 'delegation-digest',
+  };
+  const transferRequest: TrustedDeviceRequest = {
+    ...context,
+    formatVersion: 1,
+    kind: 'budgetflow/trusted-device-qr',
+    requestId: intent.challenge,
+    newEphemeralPublicKey: ephemeralPublicKey,
+  };
+  const pendingRequest = {
+    kind: 'budgetflow/trusted-device-qr-v2',
+    formatVersion: 2,
+    intent,
+    transferRequest,
+  } satisfies SignedTrustedPending['request'];
+  const transferResponse: TrustedDeviceResponse = {
+    ...context,
+    formatVersion: 1,
+    kind: 'budgetflow/trusted-device-qr',
+    requestId: intent.challenge,
+    oldEphemeralPublicKey: ephemeralPublicKey,
+    signingPublicKey,
+    nonce: 'nonce',
+    ciphertext: 'opaque-ciphertext',
+    signature: 'signature',
+  };
+  const response: SignedTrustedResponse = {
+    kind: 'budgetflow/trusted-device-qr-v2',
+    formatVersion: 2,
+    intent,
+    transferResponse,
+    delegationSignature: 'delegation-signature',
+  };
+
+  return {
+    pending: {
+      request: pendingRequest,
+      privateKey,
+      signingKeyPair,
+      prepared: { intent, serverShare: 'opaque-server-share' },
+    },
+    response,
+  };
+};
+
+const passkeyAssertion = (
+  credentialId: string,
+): ReturnType<typeof allowlistedWebauthnDto.serializeAssertion> => ({
+  id: credentialId,
+  rawId: 'AA',
+  type: 'public-key',
+  response: {
+    clientDataJSON: 'AA',
+    authenticatorData: 'AA',
+    signature: 'AA',
+  },
+});
+
 const renderSubject = (
   snapshot = unlockedSnapshot,
   accountId = 'account-1',
   workspaceId = 'workspace-1',
-) => renderHook(() => useVaultUnlock(snapshot, accountId, workspaceId));
+): RenderHookResult<ReturnType<typeof useVaultUnlock>, undefined> =>
+  renderHook<ReturnType<typeof useVaultUnlock>, undefined>(() =>
+    useVaultUnlock(snapshot, accountId, workspaceId),
+  );
 
-const createDeferred = <Value>() => {
-  let resolve!: (value: Value) => void;
-  const promise = new Promise<Value>((resolvePromise) => {
-    resolve = resolvePromise;
-  });
+class Deferred<Value> {
+  private resolvePromise: (value: Value) => void = () => undefined;
+  readonly promise: Promise<Value>;
 
-  return { promise, resolve };
-};
+  constructor() {
+    this.promise = new Promise<Value>((resolve) => {
+      this.resolvePromise = resolve;
+    });
+  }
+
+  resolve(value: Value): void {
+    this.resolvePromise(value);
+  }
+}
+
+const createDeferred = <Value>(): Deferred<Value> => new Deferred<Value>();
 
 describe('useVaultUnlock lifecycle', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const testKey = await crypto.subtle.importKey(
+      'raw',
+      new Uint8Array(32),
+      'AES-GCM',
+      false,
+      ['encrypt', 'decrypt'],
+    );
+    const signingKeyPair = await crypto.subtle.generateKey(
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign', 'verify'],
+    );
+    const ephemeralKeyPair = await crypto.subtle.generateKey(
+      { name: 'ECDH', namedCurve: 'P-256' },
+      true,
+      ['deriveBits'],
+    );
+    const signingPublicKey = await crypto.subtle.exportKey(
+      'jwk',
+      signingKeyPair.publicKey,
+    );
+    const ephemeralPublicKey = await crypto.subtle.exportKey(
+      'jwk',
+      ephemeralKeyPair.publicKey,
+    );
     vi.clearAllMocks();
     mocks.subscribers.clear();
     mocks.bootstrapGet.mockResolvedValue(availableBootstrap());
     mocks.consumeHandoff.mockReturnValue(undefined);
-    mocks.readVaultLocalShare.mockResolvedValue({} satisfies CryptoKey);
-    mocks.issueServerShare.mockImplementation(async () =>
-      new Uint8Array(32).fill(7),
+    mocks.readVaultLocalShare.mockResolvedValue(testKey);
+    mocks.issueServerShare.mockImplementation(() =>
+      Promise.resolve(new Uint8Array(32).fill(7)),
     );
-    mocks.unlock.mockImplementation(async () => ({
-      local: {} satisfies CryptoKey,
-      sync: {} satisfies CryptoKey,
-      check: {} satisfies CryptoKey,
-      vmk: new Uint8Array(32).fill(9),
-    }));
+    mocks.unlock.mockImplementation(() =>
+      Promise.resolve({
+        local: testKey,
+        sync: testKey,
+        check: testKey,
+        method: 'split',
+        vmk: new Uint8Array(32).fill(9),
+      }),
+    );
     mocks.unlockWithVaultKeys.mockResolvedValue(undefined);
     mocks.resumePending.mockResolvedValue(false);
     mocks.recoverWithCode.mockResolvedValue(undefined);
-    mocks.createRecoveryBackup.mockImplementation(async () => ({
-      code: 'BF2:recovery',
-      vmk: new Uint8Array([1, 2, 3]),
-      recoverySeed: new Uint8Array([4, 5, 6]),
-    }));
+    mocks.createRecoveryBackup.mockImplementation(() =>
+      Promise.resolve({
+        code: 'BF2:recovery',
+        vmk: new Uint8Array([1, 2, 3]),
+        recoverySeed: new Uint8Array([4, 5, 6]),
+      }),
+    );
     mocks.recoveryQrRender.mockResolvedValue('<svg>recovery</svg>');
     mocks.enrollVmk.mockResolvedValue(undefined);
     mocks.listDevices.mockResolvedValue([]);
     mocks.trustedPublicKeyIsValid.mockReturnValue(true);
-    mocks.createSignedTrustedRequest.mockResolvedValue({
-      request: { requestId: 'request-1' },
-      privateKey: {} satisfies CryptoKey,
-      prepared: { challenge: 'challenge' },
-      signingKeyPair: {} satisfies CryptoKeyPair,
-    });
+    mocks.createSignedTrustedRequest.mockImplementation((context) =>
+      Promise.resolve(
+        trustedEnrollmentFixtures(
+          context,
+          signingKeyPair,
+          ephemeralKeyPair.privateKey,
+          signingPublicKey,
+          ephemeralPublicKey,
+        ).pending,
+      ),
+    );
     mocks.renderSignedTrustedQr.mockResolvedValue('<svg>trusted</svg>');
-    mocks.parseSignedTrustedQr.mockReturnValue({ encoded: true });
-    mocks.parseSignedTrustedResponse.mockReturnValue({ response: true });
-    mocks.restoreSignedTrustedApproval.mockImplementation(
-      async () => new Uint8Array([8, 8, 8]),
+    const signedTrustedFixtures = trustedEnrollmentFixtures(
+      {
+        accountId: 'account-1',
+        workspaceId: 'workspace-1',
+        vaultId: 'vault-1',
+        keyId: 'key-1',
+        oldDeviceId: 'old-device',
+        newDeviceId: 'device-1',
+      },
+      signingKeyPair,
+      ephemeralKeyPair.privateKey,
+      signingPublicKey,
+      ephemeralPublicKey,
+    );
+    mocks.parseSignedTrustedQr.mockReturnValue(signedTrustedFixtures.response);
+    mocks.parseSignedTrustedResponse.mockReturnValue(
+      signedTrustedFixtures.response,
+    );
+    mocks.restoreSignedTrustedApproval.mockImplementation(() =>
+      Promise.resolve(new Uint8Array([8, 8, 8])),
     );
     mocks.getPersistenceSnapshot.mockReturnValue(unlockedSnapshot);
   });
@@ -205,38 +467,48 @@ describe('useVaultUnlock lifecycle', () => {
       new NetworkError(new TypeError('offline')),
     );
     const { result } = renderSubject(lockedSnapshot);
-    await waitFor(() =>
-      expect(result.current.error).toBe('connectionError.description'),
-    );
+    await waitFor(() => {
+      expect(result.current.error).toBe('connectionError.description');
+    });
     expect(result.current.requiresRecovery).toBe(false);
-    act(() => result.current.handleRetry());
-    await waitFor(() =>
-      expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce(),
-    );
+    act(() => {
+      result.current.handleRetry();
+    });
+    await waitFor(() => {
+      expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce();
+    });
     expect(result.current.error).toBeUndefined();
   });
 
   it('automatically unlocks a standard vault and clears transient key material', async () => {
+    const testKey = await crypto.subtle.importKey(
+      'raw',
+      new Uint8Array(32),
+      'AES-GCM',
+      false,
+      ['encrypt', 'decrypt'],
+    );
     const serverShare = new Uint8Array(32).fill(7);
     const vmk = new Uint8Array(32).fill(9);
     mocks.issueServerShare.mockResolvedValue(serverShare);
     mocks.unlock.mockResolvedValue({
-      local: {} satisfies CryptoKey,
-      sync: {} satisfies CryptoKey,
-      check: {} satisfies CryptoKey,
+      local: testKey,
+      sync: testKey,
+      check: testKey,
+      method: 'split',
       vmk,
     });
 
     renderSubject(lockedSnapshot);
 
-    await waitFor(() =>
-      expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce(),
-    );
+    await waitFor(() => {
+      expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce();
+    });
     expect(mocks.readVaultLocalShare).toHaveBeenCalledOnce();
     expect(mocks.unlock).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'standard',
-        localShare: expect.anything(),
+        localShare: testKey,
       }),
     );
     expect(mocks.resumePending).toHaveBeenCalledOnce();
@@ -248,7 +520,13 @@ describe('useVaultUnlock lifecycle', () => {
   });
 
   it('uses a high-security passkey ceremony without reading a local share', async () => {
-    const prfKey = {} satisfies CryptoKey;
+    const prfKey = await crypto.subtle.importKey(
+      'raw',
+      new Uint8Array(32),
+      'AES-GCM',
+      false,
+      ['encrypt', 'decrypt'],
+    );
     mocks.bootstrapGet.mockResolvedValue(
       availableBootstrap({
         securityProfile: 'high-security',
@@ -259,19 +537,19 @@ describe('useVaultUnlock lifecycle', () => {
     mocks.passkeyRun.mockResolvedValue({
       credentialId: 'credential-1',
       prfKey,
+      assertion: passkeyAssertion('credential-1'),
     });
 
     renderSubject(lockedSnapshot);
 
-    await waitFor(() => expect(mocks.unlock).toHaveBeenCalledOnce());
+    await waitFor(() => {
+      expect(mocks.unlock).toHaveBeenCalledOnce();
+    });
     expect(mocks.readVaultLocalShare).not.toHaveBeenCalled();
-    expect(mocks.unlock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        mode: 'high-security',
-        prfKey,
-        context: expect.objectContaining({ credentialId: 'credential-1' }),
-      }),
-    );
+    const unlockInput = mocks.unlock.mock.calls.at(-1)?.[0];
+    expect(unlockInput?.mode).toBe('high-security');
+    expect(unlockInput?.prfKey).toBe(prfKey);
+    expect(unlockInput?.context.credentialId).toBe('credential-1');
   });
 
   it('falls back to the explicit standard envelope when a passkey ceremony fails', async () => {
@@ -284,13 +562,12 @@ describe('useVaultUnlock lifecycle', () => {
 
     renderSubject(lockedSnapshot);
 
-    await waitFor(() => expect(mocks.unlock).toHaveBeenCalledOnce());
-    expect(mocks.unlock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        mode: 'standard',
-        localShare: expect.anything(),
-      }),
-    );
+    await waitFor(() => {
+      expect(mocks.unlock).toHaveBeenCalledOnce();
+    });
+    const unlockInput = mocks.unlock.mock.calls.at(-1)?.[0];
+    expect(unlockInput?.mode).toBe('standard');
+    expect(unlockInput?.localShare).toBeDefined();
   });
 
   it('fails closed when high-security handoff lacks a PRF key', async () => {
@@ -301,13 +578,23 @@ describe('useVaultUnlock lifecycle', () => {
         passkeyEnvelope: '{}',
       }),
     );
-    mocks.consumeHandoff.mockReturnValue({ credentialId: 'credential-1' });
+    mocks.consumeHandoff.mockReturnValue({
+      context: {
+        accountId: 'account-1',
+        workspaceId: 'workspace-1',
+        vaultId: 'vault-1',
+        keyId: 'key-1',
+        deviceId: 'device-1',
+      },
+      credentialId: 'credential-1',
+      prfKey: undefined,
+    });
 
     const { result } = renderSubject(lockedSnapshot);
 
-    await waitFor(() =>
-      expect(result.current.error).toBe('vaultUnlock.errors.failed'),
-    );
+    await waitFor(() => {
+      expect(result.current.error).toBe('vaultUnlock.errors.failed');
+    });
     expect(mocks.unlock).not.toHaveBeenCalled();
   });
 
@@ -323,21 +610,20 @@ describe('useVaultUnlock lifecycle', () => {
 
     const { result } = renderSubject(lockedSnapshot);
 
-    await waitFor(() =>
-      expect(result.current.error).toBe('vaultUnlock.errors.failed'),
-    );
+    await waitFor(() => {
+      expect(result.current.error).toBe('vaultUnlock.errors.failed');
+    });
     expect(mocks.unlock).not.toHaveBeenCalled();
   });
 
   it('requires recovery when bootstrap or split authority is unavailable', async () => {
-    mocks.bootstrapGet.mockResolvedValueOnce({
-      status: 'enrollment-required',
-      deviceId: 'device-1',
-    });
-    const unavailable = renderSubject(lockedSnapshot);
-    await waitFor(() =>
-      expect(unavailable.result.current.requiresRecovery).toBe(true),
+    mocks.bootstrapGet.mockResolvedValueOnce(
+      enrollmentRequiredBootstrapMetadata(),
     );
+    const unavailable = renderSubject(lockedSnapshot);
+    await waitFor(() => {
+      expect(unavailable.result.current.requiresRecovery).toBe(true);
+    });
     unavailable.unmount();
 
     mocks.bootstrapGet.mockResolvedValue(
@@ -345,26 +631,36 @@ describe('useVaultUnlock lifecycle', () => {
     );
     mocks.readVaultLocalShare.mockResolvedValue(undefined);
     const missingShare = renderSubject(lockedSnapshot, 'account-2');
-    await waitFor(() =>
+    await waitFor(() => {
       expect(missingShare.result.current.error).toBe(
         'vaultUnlock.errors.failed',
-      ),
-    );
+      );
+    });
     expect(mocks.unlock).not.toHaveBeenCalled();
   });
 
   it('starts a fresh bootstrap after an account switch', async () => {
+    const staleBootstrap = createDeferred<AvailableVaultBootstrapMetadata>();
+    mocks.bootstrapGet.mockReturnValueOnce(staleBootstrap.promise);
     const { rerender } = renderHook(
       ({ accountId }: { readonly accountId: string }) =>
         useVaultUnlock(lockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
 
-    await waitFor(() =>
-      expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce(),
-    );
+    await waitFor(() => {
+      expect(mocks.bootstrapGet).toHaveBeenCalledOnce();
+    });
     rerender({ accountId: 'account-2' });
-    await waitFor(() => expect(mocks.bootstrapGet).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      staleBootstrap.resolve(availableBootstrap());
+      await staleBootstrap.promise;
+    });
+
+    await waitFor(() => {
+      expect(mocks.bootstrapGet).toHaveBeenCalledTimes(2);
+    });
+    expect(mocks.unlockWithVaultKeys).toHaveBeenCalledOnce();
     expect(mocks.unlockWithVaultKeys).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ accountId: 'account-2' }),
@@ -374,50 +670,70 @@ describe('useVaultUnlock lifecycle', () => {
 
   it('recovers with a code and keeps a retryable error on failure', async () => {
     const { result } = renderSubject();
-    act(() => result.current.handleRecoveryCodeChange('BF2:code'));
-    act(() => result.current.handleRecovery());
+    act(() => {
+      result.current.handleRecoveryCodeChange('BF2:code');
+    });
+    act(() => {
+      result.current.handleRecovery();
+    });
 
-    await waitFor(() => expect(mocks.recoverWithCode).toHaveBeenCalled());
-    await waitFor(() => expect(result.current.recoveryCode).toBe(''));
+    await waitFor(() => {
+      expect(mocks.recoverWithCode).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(result.current.recoveryCode).toBe('');
+    });
 
     mocks.recoverWithCode.mockRejectedValueOnce(new Error('invalid'));
-    act(() => result.current.handleRecoveryCodeChange('BF2:bad'));
-    act(() => result.current.handleRecovery());
-    await waitFor(() =>
-      expect(result.current.error).toBe('vaultUnlock.errors.recoveryFailed'),
-    );
+    act(() => {
+      result.current.handleRecoveryCodeChange('BF2:bad');
+    });
+    act(() => {
+      result.current.handleRecovery();
+    });
+    await waitFor(() => {
+      expect(result.current.error).toBe('vaultUnlock.errors.recoveryFailed');
+    });
   });
 
   it('discards a recovery completion from a previous account context', async () => {
-    const recovery = createDeferred<void>();
+    const recovery = createDeferred<undefined>();
     mocks.recoverWithCode.mockReturnValueOnce(recovery.promise);
     const { result, rerender } = renderHook(
       ({ accountId }: { readonly accountId: string }) =>
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleRecoveryCodeChange('BF2:code'));
-    act(() => result.current.handleRecovery());
-    await waitFor(() => expect(mocks.recoverWithCode).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.handleRecoveryCodeChange('BF2:code');
+    });
+    act(() => {
+      result.current.handleRecovery();
+    });
+    await waitFor(() => {
+      expect(mocks.recoverWithCode).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
-      recovery.resolve();
+      recovery.resolve(undefined);
       await recovery.promise;
     });
 
-    await waitFor(() => expect(result.current.isUnlocking).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isUnlocking).toBe(false);
+    });
     expect(result.current.error).toBeUndefined();
     expect(result.current.recoveryCode).toBe('');
   });
 
   it('cancels recovery through the operation guard after an account switch', async () => {
-    const operation = createDeferred<void>();
+    const operation = createDeferred<undefined>();
     mocks.recoverWithCode.mockImplementationOnce(
       async (
         _accountId: string,
         _workspaceId: string,
-        _bootstrap: unknown,
+        _bootstrap: EnrollmentBootstrap,
         _recoveryCode: string,
         assertCurrent: () => void,
       ) => {
@@ -430,26 +746,33 @@ describe('useVaultUnlock lifecycle', () => {
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleRecoveryCodeChange('BF2:code'));
-    act(() => result.current.handleRecovery());
-    await waitFor(() => expect(mocks.recoverWithCode).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.handleRecoveryCodeChange('BF2:code');
+    });
+    act(() => {
+      result.current.handleRecovery();
+    });
+    await waitFor(() => {
+      expect(mocks.recoverWithCode).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
-      operation.resolve();
+      operation.resolve(undefined);
       await operation.promise;
     });
 
-    await waitFor(() => expect(result.current.isUnlocking).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isUnlocking).toBe(false);
+    });
     expect(result.current.error).toBeUndefined();
   });
 
   it('creates, renders, copies, downloads and confirms initial recovery setup', async () => {
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
-    const clipboardWrite = vi.fn().mockResolvedValue(undefined);
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
+    const clipboardWrite = vi
+      .fn<Clipboard['writeText']>()
+      .mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText: clipboardWrite } });
     const createObjectUrl = vi
       .spyOn(URL, 'createObjectURL')
@@ -462,16 +785,22 @@ describe('useVaultUnlock lifecycle', () => {
       .mockImplementation(() => undefined);
     const { result } = renderSubject();
 
-    act(() => result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(result.current.recoverySetupCode).toBe('BF2:recovery'),
-    );
-    await waitFor(() =>
-      expect(result.current.recoverySetupQrSvg).toBe('<svg>recovery</svg>'),
-    );
-    act(() => result.current.handleCopyRecoveryCode());
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(result.current.recoverySetupCode).toBe('BF2:recovery');
+    });
+    await waitFor(() => {
+      expect(result.current.recoverySetupQrSvg).toBe('<svg>recovery</svg>');
+    });
+    act(() => {
+      result.current.handleCopyRecoveryCode();
+    });
     expect(clipboardWrite).toHaveBeenCalledWith('BF2:recovery');
-    act(() => result.current.handleDownloadRecoveryCode());
+    act(() => {
+      result.current.handleDownloadRecoveryCode();
+    });
     expect(createObjectUrl).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
     expect(click.mock.instances[0]).toHaveProperty(
@@ -480,18 +809,19 @@ describe('useVaultUnlock lifecycle', () => {
     );
     expect(revokeObjectUrl).toHaveBeenCalledWith('blob:recovery');
 
-    act(() => result.current.handleConfirmInitialSetup());
-    await waitFor(() => expect(mocks.enrollVmk).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(result.current.recoverySetupCode).toBeUndefined(),
-    );
+    act(() => {
+      result.current.handleConfirmInitialSetup();
+    });
+    await waitFor(() => {
+      expect(mocks.enrollVmk).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(result.current.recoverySetupCode).toBeUndefined();
+    });
   });
 
   it('clears pending recovery secrets when the account context changes', async () => {
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
     const vmk = new Uint8Array([1, 2]);
     const recoverySeed = new Uint8Array([3, 4]);
     mocks.createRecoveryBackup.mockResolvedValue({
@@ -504,10 +834,12 @@ describe('useVaultUnlock lifecycle', () => {
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(result.current.recoverySetupCode).toBe('BF2:pending'),
-    );
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(result.current.recoverySetupCode).toBe('BF2:pending');
+    });
 
     rerender({ accountId: 'account-2' });
     expect([...vmk]).toEqual([0, 0]);
@@ -515,10 +847,7 @@ describe('useVaultUnlock lifecycle', () => {
   });
 
   it('zeroes setup material created after its account context was cancelled', async () => {
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
     const created = {
       code: 'BF2:stale',
       vmk: new Uint8Array([1, 2]),
@@ -531,10 +860,12 @@ describe('useVaultUnlock lifecycle', () => {
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(mocks.createRecoveryBackup).toHaveBeenCalledOnce(),
-    );
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(mocks.createRecoveryBackup).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
@@ -542,49 +873,49 @@ describe('useVaultUnlock lifecycle', () => {
       await backup.promise;
     });
 
-    await waitFor(() =>
-      expect(created.vmk.every((value) => value === 0)).toBe(true),
-    );
+    await waitFor(() => {
+      expect(created.vmk.every((value) => value === 0)).toBe(true);
+    });
     expect(created.recoverySeed.every((value) => value === 0)).toBe(true);
     expect(result.current.recoverySetupCode).toBeUndefined();
     expect(result.current.error).toBeUndefined();
   });
 
   it('cancels setup before creating key material when bootstrap becomes stale', async () => {
-    const bootstrap = createDeferred<{
-      readonly status: 'empty';
-      readonly deviceId: string;
-    }>();
+    const bootstrap = createDeferred<EmptyVaultBootstrapMetadata>();
     mocks.bootstrapGet.mockReturnValueOnce(bootstrap.promise);
     const { result, rerender } = renderHook(
       ({ accountId }: { readonly accountId: string }) =>
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleStartInitialSetup());
-    await waitFor(() => expect(mocks.bootstrapGet).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(mocks.bootstrapGet).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
-      bootstrap.resolve({ status: 'empty', deviceId: 'device-1' });
+      bootstrap.resolve(emptyBootstrapMetadata());
       await bootstrap.promise;
     });
 
-    await waitFor(() => expect(result.current.error).toBeUndefined());
+    await waitFor(() => {
+      expect(result.current.error).toBeUndefined();
+    });
     expect(mocks.createRecoveryBackup).not.toHaveBeenCalled();
   });
 
   it('cancels setup enrollment through its operation guard', async () => {
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
-    const enrollment = createDeferred<void>();
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
+    const enrollment = createDeferred<undefined>();
     mocks.enrollVmk.mockImplementationOnce(
       async (
         _accountId: string,
         _workspaceId: string,
-        _bootstrap: unknown,
+        _bootstrap: EnrollmentBootstrap,
         _vmk: Uint8Array,
         assertCurrent: () => void,
       ) => {
@@ -597,98 +928,139 @@ describe('useVaultUnlock lifecycle', () => {
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(result.current.recoverySetupCode).toBe('BF2:recovery'),
-    );
-    act(() => result.current.handleConfirmInitialSetup());
-    await waitFor(() => expect(mocks.enrollVmk).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(result.current.recoverySetupCode).toBe('BF2:recovery');
+    });
+    act(() => {
+      result.current.handleConfirmInitialSetup();
+    });
+    await waitFor(() => {
+      expect(mocks.enrollVmk).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
-      enrollment.resolve();
+      enrollment.resolve(undefined);
       await enrollment.promise;
     });
 
-    await waitFor(() => expect(result.current.isUnlocking).toBe(false));
+    await waitFor(() => {
+      expect(result.current.isUnlocking).toBe(false);
+    });
     expect(result.current.error).toBeUndefined();
   });
 
   it('reports initial setup and enrollment failures without discarding a retryable backup', async () => {
     const existing = renderSubject();
-    act(() => existing.result.current.handleStartInitialSetup());
-    await waitFor(() =>
+    act(() => {
+      existing.result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
       expect(existing.result.current.error).toBe(
         'vaultUnlock.errors.setupFailed',
-      ),
-    );
+      );
+    });
     existing.unmount();
 
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
     mocks.enrollVmk.mockRejectedValueOnce(new Error('network'));
     const enrollment = renderSubject(unlockedSnapshot, 'account-2');
-    act(() => enrollment.result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(enrollment.result.current.recoverySetupCode).toBe('BF2:recovery'),
-    );
-    act(() => enrollment.result.current.handleConfirmInitialSetup());
-    await waitFor(() =>
+    act(() => {
+      enrollment.result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(enrollment.result.current.recoverySetupCode).toBe('BF2:recovery');
+    });
+    act(() => {
+      enrollment.result.current.handleConfirmInitialSetup();
+    });
+    await waitFor(() => {
       expect(enrollment.result.current.error).toBe(
         'vaultUnlock.errors.setupFailed',
-      ),
-    );
+      );
+    });
     expect(enrollment.result.current.recoverySetupCode).toBe('BF2:recovery');
   });
 
   it('handles unavailable recovery-code actions and QR rendering failure', async () => {
     const empty = renderSubject();
-    act(() => empty.result.current.handleCopyRecoveryCode());
-    act(() => empty.result.current.handleDownloadRecoveryCode());
-
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
+    act(() => {
+      empty.result.current.handleCopyRecoveryCode();
     });
+    act(() => {
+      empty.result.current.handleDownloadRecoveryCode();
+    });
+
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
     mocks.recoveryQrRender.mockRejectedValueOnce(new Error('qr'));
     const setup = renderSubject(unlockedSnapshot, 'account-2');
-    act(() => setup.result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(setup.result.current.recoverySetupCode).toBe('BF2:recovery'),
-    );
-    await waitFor(() =>
-      expect(mocks.recoveryQrRender).toHaveBeenCalledWith('BF2:recovery'),
-    );
+    act(() => {
+      setup.result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(setup.result.current.recoverySetupCode).toBe('BF2:recovery');
+    });
+    await waitFor(() => {
+      expect(mocks.recoveryQrRender).toHaveBeenCalledWith('BF2:recovery');
+    });
     expect(setup.result.current.recoverySetupQrSvg).toBeUndefined();
+  });
+
+  it('discards a recovery QR rendered after an account switch', async () => {
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
+    const qr = createDeferred<string>();
+    mocks.recoveryQrRender.mockReturnValueOnce(qr.promise);
+    const { result, rerender } = renderHook(
+      ({ accountId }: { readonly accountId: string }) =>
+        useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
+      { initialProps: { accountId: 'account-1' } },
+    );
+
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(mocks.recoveryQrRender).toHaveBeenCalledWith('BF2:recovery');
+    });
+    rerender({ accountId: 'account-2' });
+    await act(async () => {
+      qr.resolve('<svg>stale</svg>');
+      await qr.promise;
+    });
+
+    expect(result.current.recoverySetupQrSvg).toBeUndefined();
   });
 
   it('completes trusted-device enrollment and zeroes the transferred VMK', async () => {
     mocks.listDevices.mockResolvedValue([
-      {
-        deviceId: 'trusted-device',
-        vaultId: 'vault-1',
-        keyId: 'key-1',
-        status: 'active',
+      activeVaultDevice({
         signingPublicKey: JSON.stringify({ kty: 'EC', crv: 'P-256' }),
-      },
+      }),
     ]);
     const transferredVmk = new Uint8Array([8, 8, 8]);
     mocks.restoreSignedTrustedApproval.mockResolvedValue(transferredVmk);
     const { result } = renderSubject();
 
-    act(() => result.current.handleStartTrustedDeviceEnrollment());
-    await waitFor(() =>
-      expect(result.current.trustedDeviceFlow).toBe('show-request'),
-    );
+    act(() => {
+      result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
+      expect(result.current.trustedDeviceFlow).toBe('show-request');
+    });
     expect(result.current.trustedDeviceRequestQrSvg).toBe('<svg>trusted</svg>');
-    act(() => result.current.handleStartTrustedDeviceResponseScan());
+    act(() => {
+      result.current.handleStartTrustedDeviceResponseScan();
+    });
     expect(result.current.trustedDeviceFlow).toBe('scan-response');
-    act(() =>
-      result.current.handleTrustedDeviceResponseScan('signed-response'),
-    );
-    await waitFor(() => expect(result.current.trustedDeviceFlow).toBe('idle'));
+    act(() => {
+      result.current.handleTrustedDeviceResponseScan('signed-response');
+    });
+    await waitFor(() => {
+      expect(result.current.trustedDeviceFlow).toBe('idle');
+    });
     expect(mocks.parseSignedTrustedQr).toHaveBeenCalledWith('signed-response');
     expect(mocks.enrollVmk).toHaveBeenCalledWith(
       'account-1',
@@ -704,48 +1076,58 @@ describe('useVaultUnlock lifecycle', () => {
 
   it('surfaces trusted-device errors and supports explicit cancellation', async () => {
     const { result } = renderSubject();
-    act(() => result.current.handleStartTrustedDeviceEnrollment());
-    await waitFor(() =>
+    act(() => {
+      result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
       expect(result.current.trustedDeviceError).toBe(
         'vaultUnlock.trustedDeviceError',
-      ),
-    );
-    act(() => result.current.handleTrustedDeviceError());
+      );
+    });
+    act(() => {
+      result.current.handleTrustedDeviceError();
+    });
     expect(result.current.trustedDeviceError).toBe(
       'vaultUnlock.trustedDeviceError',
     );
-    act(() => result.current.handleCancelTrustedDeviceEnrollment());
+    act(() => {
+      result.current.handleCancelTrustedDeviceEnrollment();
+    });
     expect(result.current.trustedDeviceFlow).toBe('idle');
     expect(result.current.trustedDeviceError).toBeUndefined();
   });
 
   it('rejects trusted enrollment when vault authority is unavailable', async () => {
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
     const { result } = renderSubject();
 
-    act(() => result.current.handleStartTrustedDeviceEnrollment());
+    act(() => {
+      result.current.handleStartTrustedDeviceEnrollment();
+    });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(result.current.trustedDeviceError).toBe(
         'vaultUnlock.trustedDeviceError',
-      ),
-    );
+      );
+    });
     expect(mocks.listDevices).not.toHaveBeenCalled();
   });
 
   it('discards trusted-device discovery completed after an account switch', async () => {
-    const devices = createDeferred<readonly unknown[]>();
+    const devices =
+      createDeferred<Awaited<ReturnType<typeof vaultDevices.list>>>();
     mocks.listDevices.mockReturnValueOnce(devices.promise);
     const { result, rerender } = renderHook(
       ({ accountId }: { readonly accountId: string }) =>
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleStartTrustedDeviceEnrollment());
-    await waitFor(() => expect(mocks.listDevices).toHaveBeenCalledOnce());
+    act(() => {
+      result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
+      expect(mocks.listDevices).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
@@ -753,19 +1135,17 @@ describe('useVaultUnlock lifecycle', () => {
       await devices.promise;
     });
 
-    await waitFor(() => expect(result.current.trustedDeviceFlow).toBe('idle'));
+    await waitFor(() => {
+      expect(result.current.trustedDeviceFlow).toBe('idle');
+    });
     expect(result.current.trustedDeviceError).toBeUndefined();
   });
 
   it('discards a trusted-device QR rendered after an account switch', async () => {
     mocks.listDevices.mockResolvedValue([
-      {
-        deviceId: 'trusted-device',
-        vaultId: 'vault-1',
-        keyId: 'key-1',
-        status: 'active',
+      activeVaultDevice({
         signingPublicKey: JSON.stringify({ kty: 'EC', crv: 'P-256' }),
-      },
+      }),
     ]);
     const qr = createDeferred<string>();
     mocks.renderSignedTrustedQr.mockReturnValueOnce(qr.promise);
@@ -774,10 +1154,12 @@ describe('useVaultUnlock lifecycle', () => {
         useVaultUnlock(unlockedSnapshot, accountId, 'workspace-1'),
       { initialProps: { accountId: 'account-1' } },
     );
-    act(() => result.current.handleStartTrustedDeviceEnrollment());
-    await waitFor(() =>
-      expect(mocks.renderSignedTrustedQr).toHaveBeenCalledOnce(),
-    );
+    act(() => {
+      result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
+      expect(mocks.renderSignedTrustedQr).toHaveBeenCalledOnce();
+    });
 
     rerender({ accountId: 'account-2' });
     await act(async () => {
@@ -785,49 +1167,57 @@ describe('useVaultUnlock lifecycle', () => {
       await qr.promise;
     });
 
-    await waitFor(() => expect(result.current.trustedDeviceFlow).toBe('idle'));
+    await waitFor(() => {
+      expect(result.current.trustedDeviceFlow).toBe('idle');
+    });
     expect(result.current.trustedDeviceRequestQrSvg).toBeUndefined();
     expect(result.current.trustedDeviceError).toBeUndefined();
   });
 
   it('surfaces a trusted approval restoration failure without enrolling', async () => {
     mocks.listDevices.mockResolvedValue([
-      {
-        deviceId: 'trusted-device',
-        vaultId: 'vault-1',
-        keyId: 'key-1',
-        status: 'active',
+      activeVaultDevice({
         signingPublicKey: JSON.stringify({ kty: 'EC', crv: 'P-256' }),
-      },
+      }),
     ]);
     mocks.restoreSignedTrustedApproval.mockRejectedValueOnce(
       new Error('invalid approval'),
     );
     const { result } = renderSubject();
-    act(() => result.current.handleStartTrustedDeviceEnrollment());
-    await waitFor(() =>
-      expect(result.current.trustedDeviceFlow).toBe('show-request'),
-    );
+    act(() => {
+      result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
+      expect(result.current.trustedDeviceFlow).toBe('show-request');
+    });
 
-    act(() =>
-      result.current.handleTrustedDeviceResponseScan('signed-response'),
-    );
+    act(() => {
+      result.current.handleTrustedDeviceResponseScan('signed-response');
+    });
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(result.current.trustedDeviceError).toBe(
         'vaultUnlock.trustedDeviceError',
-      ),
-    );
+      );
+    });
     expect(mocks.enrollVmk).not.toHaveBeenCalled();
   });
 
   it('ignores guarded actions before their required state exists', () => {
     const { result } = renderSubject();
 
-    act(() => result.current.handleRecovery());
-    act(() => result.current.handleConfirmInitialSetup());
-    act(() => result.current.handleStartTrustedDeviceResponseScan());
-    act(() => result.current.handleTrustedDeviceResponseScan('response'));
+    act(() => {
+      result.current.handleRecovery();
+    });
+    act(() => {
+      result.current.handleConfirmInitialSetup();
+    });
+    act(() => {
+      result.current.handleStartTrustedDeviceResponseScan();
+    });
+    act(() => {
+      result.current.handleTrustedDeviceResponseScan('response');
+    });
 
     expect(mocks.recoverWithCode).not.toHaveBeenCalled();
     expect(mocks.enrollVmk).not.toHaveBeenCalled();
@@ -837,52 +1227,45 @@ describe('useVaultUnlock lifecycle', () => {
 
   it('rejects an invalid trusted signing key and a malformed approval response', async () => {
     mocks.listDevices.mockResolvedValue([
-      {
-        deviceId: 'trusted-device',
-        vaultId: 'vault-1',
-        keyId: 'key-1',
-        status: 'active',
-        signingPublicKey: '{}',
-      },
+      activeVaultDevice({ signingPublicKey: '{}' }),
     ]);
     mocks.trustedPublicKeyIsValid.mockReturnValueOnce(false);
     const invalidKey = renderSubject();
-    act(() => invalidKey.result.current.handleStartTrustedDeviceEnrollment());
-    await waitFor(() =>
+    act(() => {
+      invalidKey.result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
       expect(invalidKey.result.current.trustedDeviceError).toBe(
         'vaultUnlock.trustedDeviceError',
-      ),
-    );
+      );
+    });
     invalidKey.unmount();
 
     mocks.trustedPublicKeyIsValid.mockReturnValue(true);
     const invalidResponse = renderSubject(unlockedSnapshot, 'account-2');
-    act(() =>
-      invalidResponse.result.current.handleStartTrustedDeviceEnrollment(),
-    );
-    await waitFor(() =>
+    act(() => {
+      invalidResponse.result.current.handleStartTrustedDeviceEnrollment();
+    });
+    await waitFor(() => {
       expect(invalidResponse.result.current.trustedDeviceFlow).toBe(
         'show-request',
-      ),
-    );
+      );
+    });
     mocks.parseSignedTrustedQr.mockImplementationOnce(() => {
       throw new Error('malformed');
     });
-    act(() =>
-      invalidResponse.result.current.handleTrustedDeviceResponseScan('bad'),
-    );
-    await waitFor(() =>
+    act(() => {
+      invalidResponse.result.current.handleTrustedDeviceResponseScan('bad');
+    });
+    await waitFor(() => {
       expect(invalidResponse.result.current.trustedDeviceError).toBe(
         'vaultUnlock.trustedDeviceError',
-      ),
-    );
+      );
+    });
   });
 
   it('cancels sensitive pending state when persistence locks', async () => {
-    mocks.bootstrapGet.mockResolvedValue({
-      status: 'empty',
-      deviceId: 'device-1',
-    });
+    mocks.bootstrapGet.mockResolvedValue(emptyBootstrapMetadata());
     const vmk = new Uint8Array([1, 2]);
     const recoverySeed = new Uint8Array([3, 4]);
     mocks.createRecoveryBackup.mockResolvedValue({
@@ -891,10 +1274,12 @@ describe('useVaultUnlock lifecycle', () => {
       recoverySeed,
     });
     const { result } = renderSubject();
-    act(() => result.current.handleStartInitialSetup());
-    await waitFor(() =>
-      expect(result.current.recoverySetupCode).toBe('BF2:pending'),
-    );
+    act(() => {
+      result.current.handleStartInitialSetup();
+    });
+    await waitFor(() => {
+      expect(result.current.recoverySetupCode).toBe('BF2:pending');
+    });
     mocks.getPersistenceSnapshot.mockReturnValue({
       ...lockedSnapshot,
       status: 'error',
@@ -902,7 +1287,9 @@ describe('useVaultUnlock lifecycle', () => {
     });
 
     act(() => {
-      for (const listener of mocks.subscribers) listener();
+      for (const listener of mocks.subscribers) {
+        listener();
+      }
     });
 
     expect(result.current.recoverySetupCode).toBeUndefined();
@@ -916,7 +1303,9 @@ describe('useVaultUnlock lifecycle', () => {
       error: 'persistence failure',
     });
     act(() => {
-      for (const listener of mocks.subscribers) listener();
+      for (const listener of mocks.subscribers) {
+        listener();
+      }
     });
     expect(result.current.error).toBe('vaultUnlock.errors.failed');
   });

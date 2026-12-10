@@ -7,7 +7,7 @@ import { useRulesTablePresentation } from '#features/admin-rules/ui/hooks/useRul
 import { i18n } from '#shared/i18n';
 
 vi.mock('#features/admin-rules/ui/hooks/useRulesTable', () => ({
-  useRulesTable: vi.fn(),
+  useRulesTable: vi.fn<() => void>(),
 }));
 describe('useRulesTablePresentation', () => {
   it('requires confirmation for the selected rule and clears cancelled deletion', () => {
@@ -22,21 +22,33 @@ describe('useRulesTablePresentation', () => {
       priority: 1,
       createdAt: '2026-09-13',
     };
-    const remove = vi.fn();
+    const remove = vi.fn<() => void>();
     vi.mocked(useRulesTable).mockReturnValue({
       rules: [rule],
       handleDelete: remove,
     });
-    const { result } = renderHook(() => useRulesTablePresentation(vi.fn()));
-    act(() => result.current.confirmDelete());
+    const { result } = renderHook(() =>
+      useRulesTablePresentation(vi.fn<() => void>()),
+    );
+    act(() => {
+      result.current.confirmDelete();
+    });
     expect(remove).not.toHaveBeenCalled();
-    act(() => result.current.requestDelete(rule.id));
+    act(() => {
+      result.current.requestDelete(rule.id);
+    });
     expect(result.current.pendingDelete).toEqual(rule);
     expect(remove).not.toHaveBeenCalled();
-    act(() => result.current.cancelDelete());
+    act(() => {
+      result.current.cancelDelete();
+    });
     expect(result.current.pendingDelete).toBeUndefined();
-    act(() => result.current.requestDelete(rule.id));
-    act(() => result.current.confirmDelete());
+    act(() => {
+      result.current.requestDelete(rule.id);
+    });
+    act(() => {
+      result.current.confirmDelete();
+    });
     expect(remove).toHaveBeenCalledWith(rule.id);
     expect(result.current.pendingDelete).toBeUndefined();
     expect(result.current.getRowKey(rule)).toBe(rule.id);

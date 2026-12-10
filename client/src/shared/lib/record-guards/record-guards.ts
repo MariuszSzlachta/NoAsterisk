@@ -1,17 +1,7 @@
-const hasString = (record: Record<string, unknown>, key: string): boolean =>
-  typeof record[key] === 'string';
-
-const hasFiniteNumber = (record: Record<string, unknown>, key: string): boolean =>
-  typeof record[key] === 'number' && Number.isFinite(record[key]);
-
-const isOptionalString = (record: Record<string, unknown>, key: string): boolean =>
-  record[key] === undefined || typeof record[key] === 'string';
-
-const isStringMap = (value: unknown): value is Readonly<Record<string, string>> =>
-  isRecordValue(value) && Object.values(value).every((entry) => typeof entry === 'string');
-
-const isRecordValue = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+import { hasFiniteNumber } from '#shared/lib/record-guards/has-finite-number';
+import { hasString } from '#shared/lib/record-guards/has-string';
+import { isOptionalString } from '#shared/lib/record-guards/is-optional-string';
+import { isStringMap } from '#shared/lib/record-guards/is-string-map';
 
 export const recordGuards = {
   hasFiniteNumber,

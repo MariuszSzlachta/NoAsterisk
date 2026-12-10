@@ -1,1 +1,1 @@
-export { EXCLUSION_PATTERNS } from './exclusion-patterns';
+export { EXCLUSION_PATTERNS } from './exclusion-patterns.pattern';

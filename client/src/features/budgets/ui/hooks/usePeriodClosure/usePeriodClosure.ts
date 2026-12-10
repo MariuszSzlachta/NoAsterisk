@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 
-import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { computeNextPeriod } from '#features/budgets/model/compute-next-period';
 import { getPeriodRange } from '#features/budgets/model/get-period-range';
 import type { BudgetViewModel } from '#features/budgets/model/types/budget-view-model';
 import type { RolloverOption } from '#features/budgets/model/types/rollover-option';
+import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import type { SelectOption } from '#shared/ui/Select';
 
 // ─── Types ───────────────────────────────────────────────────────
@@ -32,7 +32,11 @@ interface UsePeriodClosureReturn {
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export const usePeriodClosure = ({ budgetId, vm, onClose }: UsePeriodClosureProps): UsePeriodClosureReturn => {
+export const usePeriodClosure = ({
+  budgetId,
+  vm,
+  onClose,
+}: UsePeriodClosureProps): UsePeriodClosureReturn => {
   const allBudgets = useBudgetsStore((s) => s.budgets);
   const closeBudgetPeriod = useBudgetsStore((s) => s.closeBudgetPeriod);
 
@@ -51,7 +55,8 @@ export const usePeriodClosure = ({ budgetId, vm, onClose }: UsePeriodClosureProp
   const hasSavingsBudgets = savingsBudgetOptions.length > 0;
 
   // Disable submit when savings selected but no target
-  const isSubmitDisabled = selectedOption === 'savings' && selectedSavingsBudgetId === '';
+  const isSubmitDisabled =
+    selectedOption === 'savings' && selectedSavingsBudgetId === '';
 
   const handleOptionChange = (option: ClosureOption): void => {
     setSelectedOption(option);
@@ -68,7 +73,9 @@ export const usePeriodClosure = ({ budgetId, vm, onClose }: UsePeriodClosureProp
     }
 
     // Read fresh budget data from store (not stale VM)
-    const budget = useBudgetsStore.getState().budgets.find((b) => b.id === budgetId);
+    const budget = useBudgetsStore
+      .getState()
+      .budgets.find((b) => b.id === budgetId);
     if (!budget || budget.period === null) {
       return;
     }
@@ -78,11 +85,12 @@ export const usePeriodClosure = ({ budgetId, vm, onClose }: UsePeriodClosureProp
     const periodTo = format(to, 'yyyy-MM-dd');
     const nextPeriod = computeNextPeriod(budget.period);
 
-    const rolloverOption: RolloverOption = selectedOption === 'carry_forward'
-      ? { type: 'carry_forward' }
-      : selectedOption === 'savings'
-        ? { type: 'savings', targetBudgetId: selectedSavingsBudgetId }
-        : { type: 'discard' };
+    const rolloverOptions: Readonly<Record<ClosureOption, RolloverOption>> = {
+      carry_forward: { type: 'carry_forward' },
+      savings: { type: 'savings', targetBudgetId: selectedSavingsBudgetId },
+      discard: { type: 'discard' },
+    };
+    const rolloverOption = rolloverOptions[selectedOption];
 
     // Use VM values for spent/remaining — they are the latest rendered values
     // The store-level closeBudgetPeriod validates these are finite numbers

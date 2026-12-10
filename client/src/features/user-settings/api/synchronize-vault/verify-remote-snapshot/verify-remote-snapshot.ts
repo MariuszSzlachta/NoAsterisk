@@ -13,15 +13,18 @@ export const verifyRemoteSnapshot = async (
   metadata: VaultSyncHighWater,
   assertCurrent: () => void,
 ): Promise<void> => {
-  if (!shouldForce && !isRemoteAtHighWater(remote, metadata))
+  if (!shouldForce && !isRemoteAtHighWater(remote, metadata)) {
     throw new Error(
       'Remote snapshot is newer or local high-water mark is missing',
     );
+  }
+
   if (
     metadata.observedRevision !== undefined &&
     remote.revision < metadata.observedRevision
-  )
+  ) {
     throw new Error('Remote snapshot rollback detected');
+  }
 
   await openRemoteVaultSnapshot(
     remote,

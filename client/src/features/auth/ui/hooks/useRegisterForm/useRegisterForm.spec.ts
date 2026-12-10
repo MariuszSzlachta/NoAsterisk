@@ -1,28 +1,36 @@
 import { act, renderHook } from '@testing-library/react';
-import type { ChangeEvent, FormEvent } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRegisterForm } from '#features/auth/ui/hooks/useRegisterForm';
 
 // ─── Mock Setup ──────────────────────────────────────────────────
 
-const mockNavigate = vi.fn();
-const mockMutateAsync = vi.fn();
-const mockReset = vi.fn();
-let mockIsLoading = false;
-let mockError: string | undefined;
+const mockNavigate = vi.fn<() => void>();
+const mockMutateAsync =
+  vi.fn<() => Promise<{ readonly accessToken: string }>>();
+const mockReset = vi.fn<() => void>();
+
+interface MockRegisterMutationState {
+  readonly isLoading: boolean;
+  readonly error: string | undefined;
+  readonly mutateAsync: typeof mockMutateAsync;
+  readonly reset: typeof mockReset;
+}
+
+const mockUseRegisterMutation = vi.fn<() => MockRegisterMutationState>();
+const initialMutationState: MockRegisterMutationState = {
+  isLoading: false,
+  error: undefined,
+  mutateAsync: mockMutateAsync,
+  reset: mockReset,
+};
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock('#features/auth/api/useRegisterMutation', () => ({
-  useRegisterMutation: () => ({
-    isLoading: mockIsLoading,
-    error: mockError,
-    mutateAsync: mockMutateAsync,
-    reset: mockReset,
-  }),
+vi.mock('#features/auth/ui/hooks/useRegisterMutation', () => ({
+  useRegisterMutation: () => mockUseRegisterMutation(),
 }));
 
 // ─── Helpers ─────────────────────────────────────────────────────
@@ -30,25 +38,35 @@ vi.mock('#features/auth/api/useRegisterMutation', () => ({
 /** Strong password meeting ADR-010 policy */
 const STRONG_PASSWORD = 'P@ssw0rd!x';
 
-const buildChangeEvent = (value: string): ChangeEvent<HTMLInputElement> =>
-  ({ target: { value } } satisfies ChangeEvent<HTMLInputElement>);
+const buildChangeEvent = (
+  value: string,
+): { readonly target: { readonly value: string } } => ({
+  target: { value },
+});
 
-const buildSubmitEvent = (): FormEvent =>
-  ({ preventDefault: vi.fn() } satisfies unknown satisfies FormEvent);
+const buildSubmitEvent = (): { readonly preventDefault: () => void } => ({
+  preventDefault: vi.fn<() => void>(),
+});
 
 // ─── Tests ───────────────────────────────────────────────────────
 
 describe('useRegisterForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockIsLoading = false;
-    mockError = undefined;
+    mockUseRegisterMutation.mockReturnValue(initialMutationState);
   });
 
   it('returns initial empty form values', () => {
     const { result } = renderHook(() => useRegisterForm());
 
-    expect(result.current.values).toEqual({ email: '', password: '', confirmPassword: '', inviteCode: '', privacyAccepted: false, termsAccepted: false });
+    expect(result.current.values).toEqual({
+      email: '',
+      password: '',
+      confirmPassword: '',
+      inviteCode: '',
+      privacyAccepted: false,
+      termsAccepted: false,
+    });
     expect(result.current.errors).toEqual({});
     expect(result.current.serverError).toBeUndefined();
     expect(result.current.isSubmitting).toBe(false);
@@ -118,8 +136,12 @@ describe('useRegisterForm', () => {
     });
 
     expect(result.current.errors.email).toBe('auth.validation.emailRequired');
-    expect(result.current.errors.password).toBe('auth.validation.passwordRequired');
-    expect(result.current.errors.confirmPassword).toBe('auth.validation.confirmPasswordRequired');
+    expect(result.current.errors.password).toBe(
+      'auth.validation.passwordRequired',
+    );
+    expect(result.current.errors.confirmPassword).toBe(
+      'auth.validation.confirmPasswordRequired',
+    );
     expect(mockMutateAsync).not.toHaveBeenCalled();
   });
 
@@ -136,7 +158,9 @@ describe('useRegisterForm', () => {
       result.current.handleSubmit(buildSubmitEvent());
     });
 
-    expect(result.current.errors.confirmPassword).toBe('auth.validation.passwordsMismatch');
+    expect(result.current.errors.confirmPassword).toBe(
+      'auth.validation.passwordsMismatch',
+    );
   });
 
   it('rejects weak password that meets login but not register policy', () => {
@@ -145,7 +169,9 @@ describe('useRegisterForm', () => {
     act(() => {
       result.current.handleEmailChange(buildChangeEvent('test@example.com'));
       result.current.handlePasswordChange(buildChangeEvent('simplepassword'));
-      result.current.handleConfirmPasswordChange(buildChangeEvent('simplepassword'));
+      result.current.handleConfirmPasswordChange(
+        buildChangeEvent('simplepassword'),
+      );
     });
 
     act(() => {
@@ -180,16 +206,28 @@ describe('useRegisterForm', () => {
     act(() => {
       result.current.handleEmailChange(buildChangeEvent('  New@User.COM  '));
       result.current.handlePasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handleConfirmPasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handlePrivacyAcceptedChange({ target: { checked: true } } satisfies ChangeEvent<HTMLInputElement>);
-      result.current.handleTermsAcceptedChange({ target: { checked: true } } satisfies ChangeEvent<HTMLInputElement>);
+      result.current.handleConfirmPasswordChange(
+        buildChangeEvent(STRONG_PASSWORD),
+      );
+      result.current.handlePrivacyAcceptedChange({
+        target: { checked: true },
+      });
+      result.current.handleTermsAcceptedChange({
+        target: { checked: true },
+      });
     });
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
-    expect(mockMutateAsync).toHaveBeenCalledWith({ email: 'new@user.com', password: STRONG_PASSWORD, privacyPolicyVersion: 'privacy-alpha-1', termsVersion: 'terms-alpha-1' });
+    expect(mockMutateAsync).toHaveBeenCalledWith({
+      email: 'new@user.com',
+      password: STRONG_PASSWORD,
+      privacyPolicyVersion: 'privacy-alpha-1',
+      termsVersion: 'terms-alpha-1',
+    });
   });
 
   it('includes inviteCode when provided', async () => {
@@ -200,14 +238,21 @@ describe('useRegisterForm', () => {
     act(() => {
       result.current.handleEmailChange(buildChangeEvent('new@user.com'));
       result.current.handlePasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handleConfirmPasswordChange(buildChangeEvent(STRONG_PASSWORD));
+      result.current.handleConfirmPasswordChange(
+        buildChangeEvent(STRONG_PASSWORD),
+      );
       result.current.handleInviteCodeChange(buildChangeEvent('ABC123'));
-      result.current.handlePrivacyAcceptedChange({ target: { checked: true } } satisfies ChangeEvent<HTMLInputElement>);
-      result.current.handleTermsAcceptedChange({ target: { checked: true } } satisfies ChangeEvent<HTMLInputElement>);
+      result.current.handlePrivacyAcceptedChange({
+        target: { checked: true },
+      });
+      result.current.handleTermsAcceptedChange({
+        target: { checked: true },
+      });
     });
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(mockMutateAsync).toHaveBeenCalledWith({
@@ -227,13 +272,20 @@ describe('useRegisterForm', () => {
     act(() => {
       result.current.handleEmailChange(buildChangeEvent('new@user.com'));
       result.current.handlePasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handleConfirmPasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handlePrivacyAcceptedChange({ target: { checked: true } } satisfies ChangeEvent<HTMLInputElement>);
-      result.current.handleTermsAcceptedChange({ target: { checked: true } } satisfies ChangeEvent<HTMLInputElement>);
+      result.current.handleConfirmPasswordChange(
+        buildChangeEvent(STRONG_PASSWORD),
+      );
+      result.current.handlePrivacyAcceptedChange({
+        target: { checked: true },
+      });
+      result.current.handleTermsAcceptedChange({
+        target: { checked: true },
+      });
     });
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
@@ -247,11 +299,14 @@ describe('useRegisterForm', () => {
     act(() => {
       result.current.handleEmailChange(buildChangeEvent('new@user.com'));
       result.current.handlePasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handleConfirmPasswordChange(buildChangeEvent(STRONG_PASSWORD));
+      result.current.handleConfirmPasswordChange(
+        buildChangeEvent(STRONG_PASSWORD),
+      );
     });
 
     await act(async () => {
       result.current.handleSubmit(buildSubmitEvent());
+      await Promise.resolve();
     });
 
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -270,14 +325,19 @@ describe('useRegisterForm', () => {
   });
 
   it('guards against double submit when isLoading', () => {
-    mockIsLoading = true;
+    mockUseRegisterMutation.mockReturnValue({
+      ...initialMutationState,
+      isLoading: true,
+    });
 
     const { result } = renderHook(() => useRegisterForm());
 
     act(() => {
       result.current.handleEmailChange(buildChangeEvent('test@example.com'));
       result.current.handlePasswordChange(buildChangeEvent(STRONG_PASSWORD));
-      result.current.handleConfirmPasswordChange(buildChangeEvent(STRONG_PASSWORD));
+      result.current.handleConfirmPasswordChange(
+        buildChangeEvent(STRONG_PASSWORD),
+      );
     });
 
     act(() => {

@@ -1,16 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 
+import { FileInfoSection } from '#features/csv-import/ui/FileInfoSection';
+import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
 import { Button } from '#shared/ui/Button';
 import { Dropzone } from '#shared/ui/Dropzone';
 
-import { FileInfoSection } from '#features/csv-import/ui/FileInfoSection';
-import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
-
 export const UploadStepCard = (): React.JSX.Element => {
   const { t } = useTranslation();
-  const { parseError, isFileLoaded, handleFileSelect, handleNextStep } =
-    useImportWizard();
+  const {
+    parseError,
+    isFileLoaded,
+    handleFileSelectFromDropzone,
+    handleNextStep,
+  } = useImportWizard();
 
   return (
     <>
@@ -23,7 +26,7 @@ export const UploadStepCard = (): React.JSX.Element => {
         </p>
 
         <Dropzone
-          onFileSelect={handleFileSelect}
+          onFileSelect={handleFileSelectFromDropzone}
           error={parseError}
           className="mt-5"
         />

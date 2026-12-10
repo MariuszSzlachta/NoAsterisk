@@ -8,4 +8,5 @@ export interface UseImportHistoryResult {
   readonly requestDelete: (record: ImportHistoryRecord) => void;
   readonly cancelDelete: () => void;
   readonly confirmDelete: () => Promise<void>;
+  readonly handleConfirmDelete: () => void;
 }

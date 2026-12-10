@@ -9,11 +9,14 @@ export const determineStatus = (
   if (hasBelowThreshold) {
     return 'needs_review';
   }
+
   if (spans.length === 0) {
     return 'safe';
   }
+
   if (spans.every((s) => s.confidence >= AUTO_ACCEPT_THRESHOLD)) {
     return 'anonymized';
   }
+
   return 'needs_review';
 };

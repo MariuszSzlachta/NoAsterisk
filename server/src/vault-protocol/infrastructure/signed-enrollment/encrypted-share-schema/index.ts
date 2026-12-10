@@ -1,1 +1,1 @@
-export { encryptedEnrollmentShareSchema } from './encrypted-share.schema';
+export { encryptedEnrollmentShareSchema } from './encrypted-share';

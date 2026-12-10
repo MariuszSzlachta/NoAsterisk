@@ -1,4 +1,3 @@
-import type { PendingBatchEdit } from '#features/csv-import/store/useImportWizardStore/pending-batch-edit';
 import type {
   AnonymizationEntry,
   ColumnMapping,
@@ -6,6 +5,7 @@ import type {
   TransactionRow,
   WizardStep,
 } from '#features/csv-import/model/types';
+import type { PendingBatchEdit } from '#features/csv-import/store/useImportWizardStore/pending-batch-edit';
 
 export interface ImportWizardData {
   readonly step: WizardStep;

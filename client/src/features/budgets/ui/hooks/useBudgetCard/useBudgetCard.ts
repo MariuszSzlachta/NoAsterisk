@@ -30,9 +30,8 @@ export const useBudgetCard = ({
 
   const isAwaitingClosure = status === 'awaitingClosure';
 
-  const closePeriodLabel = remaining > 0
-    ? 'budgets.card.closePeriod'
-    : 'budgets.card.closeAndReopen';
+  const closePeriodLabel =
+    remaining > 0 ? 'budgets.card.closePeriod' : 'budgets.card.closeAndReopen';
 
   const handleToggleExpand = (): void => {
     setIsExpanded((prev) => !prev);

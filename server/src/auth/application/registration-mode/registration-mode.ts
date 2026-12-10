@@ -1,0 +1,1 @@
+export const REGISTRATION_MODE = Symbol('REGISTRATION_MODE');

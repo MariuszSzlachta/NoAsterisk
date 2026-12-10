@@ -1,47 +1,37 @@
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { useCategoriesStore } from '#model/category';
-import { useTransactionsStore } from '#model/transaction';
-
-import { useCategoryBreakdownQuery } from './useCategoryBreakdownQuery';
+import { useCategoryBreakdownQuery } from '#features/dashboard-widgets/api/useCategoryBreakdownQuery/useCategoryBreakdownQuery';
 
 const currentMonthDate = (day: string): string =>
   `${new Date().toISOString().slice(0, 7)}-${day}`;
 
 describe('useCategoryBreakdownQuery', () => {
-  afterEach(() => {
-    useTransactionsStore.setState({ transactions: [] });
-    useCategoriesStore.setState({ categories: [] });
-  });
-
   it('returns category labels instead of category ids', () => {
-    useCategoriesStore.setState({
-      categories: [
-        {
-          id: 'cat-groceries',
-          label: 'Zakupy spożywcze',
-          color: '#4ade80',
-        },
-      ],
-    });
-    useTransactionsStore.setState({
-      transactions: [
-        {
-          id: 'tx-1',
-          date: currentMonthDate('10'),
-          description: 'Sklep',
-          amount: -125,
-          currency: 'PLN',
-          categoryId: 'cat-groceries',
-          contentHash: 'hash-1',
-          batchId: 'batch-1',
-          importedAt: currentMonthDate('10'),
-        },
-      ],
-    });
+    const categories = [
+      {
+        id: 'cat-groceries',
+        label: 'Zakupy spożywcze',
+        color: '#4ade80',
+      },
+    ];
+    const transactions = [
+      {
+        id: 'tx-1',
+        date: currentMonthDate('10'),
+        description: 'Sklep',
+        amount: -125,
+        currency: 'PLN',
+        categoryId: 'cat-groceries',
+        contentHash: 'hash-1',
+        batchId: 'batch-1',
+        importedAt: currentMonthDate('10'),
+      },
+    ];
 
-    const { result } = renderHook(() => useCategoryBreakdownQuery());
+    const { result } = renderHook(() =>
+      useCategoryBreakdownQuery(transactions, categories),
+    );
 
     expect(result.current).toEqual({
       status: 'loaded',
@@ -50,23 +40,23 @@ describe('useCategoryBreakdownQuery', () => {
   });
 
   it('uses default category labels when the category store is empty', () => {
-    useTransactionsStore.setState({
-      transactions: [
-        {
-          id: 'tx-1',
-          date: currentMonthDate('10'),
-          description: 'Sklep',
-          amount: -125,
-          currency: 'PLN',
-          categoryId: 'cat-groceries',
-          contentHash: 'hash-1',
-          batchId: 'batch-1',
-          importedAt: currentMonthDate('10'),
-        },
-      ],
-    });
+    const transactions = [
+      {
+        id: 'tx-1',
+        date: currentMonthDate('10'),
+        description: 'Sklep',
+        amount: -125,
+        currency: 'PLN',
+        categoryId: 'cat-groceries',
+        contentHash: 'hash-1',
+        batchId: 'batch-1',
+        importedAt: currentMonthDate('10'),
+      },
+    ];
 
-    const { result } = renderHook(() => useCategoryBreakdownQuery());
+    const { result } = renderHook(() =>
+      useCategoryBreakdownQuery(transactions, []),
+    );
 
     expect(result.current).toMatchObject({
       status: 'loaded',

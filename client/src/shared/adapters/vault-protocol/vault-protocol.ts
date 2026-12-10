@@ -21,7 +21,11 @@ interface SnapshotHeader extends VaultContext {
   readonly nonce: string;
 }
 interface EncryptedEnvelope {
-  readonly header: Record<string, unknown>;
+  readonly header: RecordContext & {
+    readonly formatVersion: typeof vaultProtocolConstants.protocolVersion;
+    readonly cryptoSuite: typeof vaultProtocolConstants.cryptoSuite;
+    readonly nonce: string;
+  };
   readonly ciphertext: string;
 }
 interface SnapshotEnvelope {
@@ -34,7 +38,13 @@ interface WrapContext extends VaultContext {
   readonly credentialId?: string;
 }
 interface VmkEnvelope {
-  readonly header: Record<string, unknown>;
+  readonly header: WrapContext & {
+    readonly formatVersion: typeof vaultProtocolConstants.vmkEnvelopeVersion;
+    readonly cryptoSuite: typeof vaultProtocolConstants.cryptoSuite;
+    readonly purpose: string;
+    readonly credentialId: string;
+    readonly nonce: string;
+  };
   readonly ciphertext: string;
 }
 interface VaultProtocol {
@@ -66,7 +76,7 @@ interface VaultProtocol {
     purpose: string,
   ) => Promise<VmkEnvelope>;
   readonly unwrapVmk: (
-    envelope: unknown,
+    envelope: object,
     wrappingKey: CryptoKey,
     context: WrapContext,
     purpose: string,
@@ -77,7 +87,7 @@ interface VaultProtocol {
     key: CryptoKey,
   ) => Promise<EncryptedEnvelope>;
   readonly decryptRecord: (
-    envelope: unknown,
+    envelope: object,
     context: RecordContext,
     key: CryptoKey,
   ) => Promise<string>;
@@ -86,7 +96,7 @@ interface VaultProtocol {
     key: CryptoKey,
   ) => Promise<EncryptedEnvelope>;
   readonly verifySentinel: (
-    sentinel: unknown,
+    sentinel: object,
     context: VaultContext,
     key: CryptoKey,
   ) => Promise<void>;
@@ -97,27 +107,29 @@ interface VaultProtocol {
     signingKey: CryptoKey,
   ) => Promise<SnapshotEnvelope>;
   readonly decryptSnapshot: (
-    envelope: unknown,
+    envelope: object,
     context: VaultContext,
     key: CryptoKey,
     verifyKey: CryptoKey,
   ) => Promise<string>;
   readonly hashEnvelope: (envelope: SnapshotEnvelope) => Promise<string>;
   readonly assertFreshSnapshot: (
-    envelope: unknown,
+    envelope: object,
     highWaterRevision: number,
     highWaterHash: string | undefined,
   ) => Promise<void>;
-  readonly canonicalize: (value: unknown) => string;
+  readonly canonicalize: (value: object) => string;
   readonly composeAad: (context: RecordContext | SnapshotHeader) => Uint8Array;
 }
 
-const createVaultProtocol = (): VaultProtocol => ({
+export const vaultProtocol: VaultProtocol = {
   generateVmk: (): Uint8Array =>
     crypto.getRandomValues(new Uint8Array(vaultProtocolConstants.vmkLength)),
   deriveKeys: async (vmk, context) => {
-    if (vmk.length !== vaultProtocolConstants.vmkLength)
+    if (vmk.length !== vaultProtocolConstants.vmkLength) {
       throw new Error('VMK must contain 32 bytes');
+    }
+
     return {
       local: await vaultProtocolUtils.derivePurposeKey(
         vmk,
@@ -188,8 +200,10 @@ const createVaultProtocol = (): VaultProtocol => ({
     );
   },
   wrapVmk: async (vmk, wrappingKey, context, purpose) => {
-    if (vmk.length !== vaultProtocolConstants.vmkLength)
+    if (vmk.length !== vaultProtocolConstants.vmkLength) {
       throw new Error('VMK must contain 32 bytes');
+    }
+
     const header = {
       formatVersion: vaultProtocolConstants.vmkEnvelopeVersion,
       cryptoSuite: vaultProtocolConstants.cryptoSuite,
@@ -215,8 +229,10 @@ const createVaultProtocol = (): VaultProtocol => ({
     return { header, ciphertext: encrypted.ciphertext };
   },
   unwrapVmk: async (envelope, wrappingKey, context, purpose) => {
-    if (!vaultProtocolUtils.validateWrapEnvelope(envelope))
+    if (!vaultProtocolUtils.validateWrapEnvelope(envelope)) {
       throw new Error('Invalid VMK envelope');
+    }
+
     if (
       envelope.header.purpose !== purpose ||
       envelope.header.accountId !== context.accountId ||
@@ -225,17 +241,21 @@ const createVaultProtocol = (): VaultProtocol => ({
       envelope.header.keyId !== context.keyId ||
       envelope.header.deviceId !== context.deviceId ||
       envelope.header.credentialId !== (context.credentialId ?? '')
-    )
+    ) {
       throw new Error('VMK envelope context mismatch');
+    }
+
     const plaintext = await vaultProtocolUtils.decrypt(
       envelope.ciphertext,
-      vaultProtocolUtils.getString(envelope.header, 'nonce'),
+      envelope.header.nonce,
       vaultProtocolUtils.composeAad(envelope.header),
       wrappingKey,
     );
     const vmk = vaultProtocolUtils.fromBase64(plaintext);
-    if (vmk.length !== vaultProtocolConstants.vmkLength)
+    if (vmk.length !== vaultProtocolConstants.vmkLength) {
       throw new Error('Invalid VMK envelope payload');
+    }
+
     return vmk;
   },
   encryptRecord: async (plaintext, context, key) => {
@@ -249,15 +269,17 @@ const createVaultProtocol = (): VaultProtocol => ({
   decryptRecord: async (envelope, context, key) => {
     if (
       !vaultProtocolUtils.validateEnvelope(envelope) ||
-      !vaultProtocolUtils.isRecord(envelope.header) ||
+      !('collection' in envelope.header) ||
       envelope.header.collection !== context.collection ||
       envelope.header.recordId !== context.recordId
-    )
+    ) {
       throw new Error('Invalid record envelope');
+    }
+
     vaultProtocolUtils.assertContext(envelope.header, context);
     return vaultProtocolUtils.decrypt(
       envelope.ciphertext,
-      vaultProtocolUtils.getString(envelope.header, 'nonce'),
+      envelope.header.nonce,
       vaultProtocolUtils.composeAad(context),
       key,
     );
@@ -283,18 +305,22 @@ const createVaultProtocol = (): VaultProtocol => ({
         },
       })),
   verifySentinel: async (sentinel, context, key) => {
-    if (!vaultProtocolUtils.validateEnvelope(sentinel))
+    if (!vaultProtocolUtils.validateEnvelope(sentinel)) {
       throw new Error('Invalid sentinel envelope');
+    }
+
     if (
-      !vaultProtocolUtils.isRecord(sentinel.header) ||
+      !('collection' in sentinel.header) ||
       sentinel.header.collection !== 'sentinel' ||
       sentinel.header.recordId !== 'key-check'
-    )
+    ) {
       throw new Error('Invalid sentinel envelope');
+    }
+
     vaultProtocolUtils.assertContext(sentinel.header, context);
     const plaintext = await vaultProtocolUtils.decrypt(
       sentinel.ciphertext,
-      vaultProtocolUtils.getString(sentinel.header, 'nonce'),
+      sentinel.header.nonce,
       vaultProtocolUtils.composeAad({
         ...context,
         collection: 'sentinel',
@@ -305,8 +331,9 @@ const createVaultProtocol = (): VaultProtocol => ({
     if (
       plaintext !==
       JSON.stringify({ value: vaultProtocolConstants.sentinelValue })
-    )
+    ) {
       throw new Error('Vault key confirmation failed');
+    }
   },
   createSnapshot: async (plaintext, header, key, signingKey) => {
     const nonce = crypto.getRandomValues(
@@ -340,13 +367,17 @@ const createVaultProtocol = (): VaultProtocol => ({
     if (
       new TextEncoder().encode(vaultProtocolUtils.canonicalize(snapshot))
         .length > vaultProtocolConstants.maxSnapshotBytes
-    )
+    ) {
       throw new Error('Snapshot exceeds protocol limit');
+    }
+
     return snapshot;
   },
   decryptSnapshot: async (envelope, context, key, verifyKey) => {
-    if (!vaultProtocolUtils.validateSnapshot(envelope))
+    if (!vaultProtocolUtils.validateSnapshot(envelope)) {
       throw new Error('Invalid snapshot envelope');
+    }
+
     vaultProtocolUtils.assertContext(envelope.header, context);
     const valid = await crypto.subtle.verify(
       { name: 'ECDSA', hash: vaultProtocolConstants.sha256Algorithm },
@@ -361,10 +392,13 @@ const createVaultProtocol = (): VaultProtocol => ({
         ),
       ),
     );
-    if (!valid) throw new Error('Snapshot signature verification failed');
+    if (!valid) {
+      throw new Error('Snapshot signature verification failed');
+    }
+
     return vaultProtocolUtils.decrypt(
       envelope.ciphertext,
-      vaultProtocolUtils.getString(envelope.header, 'nonce'),
+      envelope.header.nonce,
       vaultProtocolUtils.composeAad(envelope.header),
       key,
     );
@@ -381,19 +415,23 @@ const createVaultProtocol = (): VaultProtocol => ({
       ),
     ),
   assertFreshSnapshot: async (envelope, highWaterRevision, highWaterHash) => {
-    if (!vaultProtocolUtils.validateSnapshot(envelope))
+    if (!vaultProtocolUtils.validateSnapshot(envelope)) {
       throw new Error('Invalid snapshot envelope');
+    }
+
     const revision = envelope.header.revision;
-    if (typeof revision !== 'number')
-      throw new Error('Invalid snapshot revision');
-    if (revision < highWaterRevision)
+    if (revision < highWaterRevision) {
       throw new Error('Snapshot rollback detected');
-    if (highWaterRevision > 0 && !highWaterHash)
+    }
+
+    if (highWaterRevision > 0 && !highWaterHash) {
       throw new Error('Snapshot checkpoint hash is missing');
+    }
+
     if (
       revision === highWaterRevision &&
       highWaterHash !== undefined &&
-      (await vaultProtocolUtils.toBase64(
+      vaultProtocolUtils.toBase64(
         new Uint8Array(
           await crypto.subtle.digest(
             vaultProtocolConstants.sha256Algorithm,
@@ -404,19 +442,20 @@ const createVaultProtocol = (): VaultProtocol => ({
             ),
           ),
         ),
-      )) !== highWaterHash
-    )
+      ) !== highWaterHash
+    ) {
       throw new Error('Snapshot replay detected');
+    }
+
     if (
       revision > highWaterRevision &&
       highWaterHash !== undefined &&
       (revision !== highWaterRevision + 1 ||
         envelope.header.previousEnvelopeHash !== highWaterHash)
-    )
+    ) {
       throw new Error('Snapshot chain mismatch');
+    }
   },
   canonicalize: vaultProtocolUtils.canonicalize,
   composeAad: vaultProtocolUtils.composeAad,
-});
-
-export const vaultProtocol: VaultProtocol = createVaultProtocol();
+};

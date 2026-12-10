@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { recordGuards } from './record-guards';
+import { recordGuards } from '#shared/lib/record-guards/record-guards';
 
 describe('recordGuards', () => {
   describe('hasString', () => {

@@ -4,7 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RequireAuth } from '#app/routing/RequireAuth';
 
-const mockUseAuthBootstrap = vi.hoisted(() => vi.fn());
+const DASHBOARD_ENTRY = ['/dashboard'];
+
+const mockUseAuthBootstrap = vi.hoisted(() =>
+  vi.fn<
+    () => {
+      readonly isAuthenticated: boolean;
+      readonly isBootstrapped: boolean;
+    }
+  >(),
+);
 
 vi.mock('#app/routing/useAuthBootstrap', () => ({
   useAuthBootstrap: mockUseAuthBootstrap,
@@ -28,7 +37,7 @@ describe('RequireAuth', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={DASHBOARD_ENTRY}>
         <Routes>
           <Route element={<RequireAuth />}>
             <Route path="/dashboard" element={<div>protected content</div>} />

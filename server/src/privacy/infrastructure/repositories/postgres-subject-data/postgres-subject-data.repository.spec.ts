@@ -121,11 +121,13 @@ describe('PostgresSubjectDataRepository read coordination', () => {
           ],
         };
       }
+
       if (text.includes('from "invite_codes"')) {
         return {
           rows: [['invite', false, 'Used', receivedAt, null, receivedAt]],
         };
       }
+
       return { rows: [] };
     });
     await expect(

@@ -24,8 +24,10 @@ export const createSignedTrustedApproval = async (
     intent.keyId !== context.keyId ||
     intent.oldDeviceId !== context.deviceId ||
     Date.now() >= intent.expiresAt
-  )
+  ) {
     throw new Error('Trusted-device approval context mismatch');
+  }
+
   const material = encryptedPersistence.getVaultTransferMaterial(context);
   try {
     const publicJwk = await deviceSigningKey.exportPublicJwk(
@@ -44,8 +46,10 @@ export const createSignedTrustedApproval = async (
       publicJwk,
     );
     assertVaultSessionCurrent(encryptedPersistence, generation, context);
-    if (Date.now() >= intent.expiresAt)
+    if (Date.now() >= intent.expiresAt) {
       throw new Error('Trusted-device approval expired');
+    }
+
     return {
       kind: request.kind,
       formatVersion: request.formatVersion,

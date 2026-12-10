@@ -13,8 +13,8 @@ const boundary = vi.hoisted(() => ({
   snapshot: vi.fn<typeof encryptedPersistence.getSnapshot>(),
   subscribe: vi.fn<typeof encryptedPersistence.subscribe>(),
   material: vi.fn<typeof encryptedPersistence.requireVaultSyncMaterial>(),
-  generation: vi.fn(() => 5),
-  unlocked: vi.fn(() => true),
+  generation: vi.fn<() => number>(() => 5),
+  unlocked: vi.fn<() => boolean>(() => true),
 }));
 vi.mock('#shared/adapters/persistence', () => ({
   encryptedPersistence: {
@@ -75,16 +75,17 @@ describe('useRecoveryBackupAvailabilityQuery', () => {
       const wrapper = ({ children }: PropsWithChildren): React.JSX.Element =>
         createElement(QueryClientProvider, { client }, children);
       const hook = renderHook(useRecoveryBackupAvailabilityQuery, { wrapper });
-      await waitFor(() =>
-        expect(hook.result.current.status).toBe(
-          result === 'foreign' ? 'error' : 'loaded',
-        ),
-      );
-      if (result !== 'foreign')
-        expect(hook.result.current).toEqual({
-          status: 'loaded',
-          data: { isRegistered: result === 'registered' },
-        });
+      const expectedState =
+        result === 'foreign'
+          ? { status: 'error', error: 'Recovery status unavailable' }
+          : {
+              status: 'loaded',
+              data: { isRegistered: result === 'registered' },
+            };
+      await waitFor(() => {
+        expect(hook.result.current).toEqual(expectedState);
+      });
+
       hook.unmount();
       client.clear();
     },

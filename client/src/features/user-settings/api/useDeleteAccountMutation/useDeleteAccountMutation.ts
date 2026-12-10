@@ -1,11 +1,10 @@
+import { useState } from 'react';
+
 import { USERS_ME_DELETE_PATH } from '#features/user-settings/api/constants/users-me-delete-path';
 import type { DeleteAccountBody } from '#features/user-settings/api/useDeleteAccountMutation/delete-account-body';
 import type { MutationState } from '#features/user-settings/api/useDeleteAccountMutation/mutation-state';
 import type { UseDeleteAccountMutationResult } from '#features/user-settings/api/useDeleteAccountMutation/use-delete-account-mutation-result';
-
-import { useState } from 'react';
-
-import { ApiError, apiClient } from '#shared/api';
+import { apiClient, ApiError } from '#shared/api';
 
 export const useDeleteAccountMutation = (): UseDeleteAccountMutationResult => {
   const [state, setState] = useState<MutationState>({
@@ -17,10 +16,7 @@ export const useDeleteAccountMutation = (): UseDeleteAccountMutationResult => {
     setState({ isLoading: true, error: undefined });
 
     try {
-      await apiClient.delete<Record<string, never>, DeleteAccountBody>(
-        USERS_ME_DELETE_PATH,
-        body,
-      );
+      await apiClient.delete(USERS_ME_DELETE_PATH, body);
       setState({ isLoading: false, error: undefined });
       return true;
     } catch (error) {

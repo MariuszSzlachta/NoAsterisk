@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { hydrateFinancialStores } from '#app/providers/hydrate-financial-stores';
+import { completeEnrollmentRestore } from '#app/routing/useVaultUnlock/complete-enrollment-restore';
 import { enrollVmk } from '#app/routing/useVaultUnlock/enroll-vmk';
+import { prepareEnrollmentRestore } from '#app/routing/useVaultUnlock/prepare-enrollment-restore';
 import { encryptedPersistence } from '#shared/adapters/persistence';
 import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing-key';
 import {
@@ -10,7 +13,7 @@ import {
   type SignedEnrollmentInput,
 } from '#shared/adapters/vault-protocol/enrollment-transcript';
 import { hashEnrollmentMessage } from '#shared/adapters/vault-protocol/enrollment-transcript/hash-message';
-import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex.pattern';
+import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex';
 import {
   deriveRecoveryPublicKey,
   verifyRecoveryMessage,
@@ -18,14 +21,17 @@ import {
 import { createSignedTrustedFixture } from '#shared/adapters/vault-protocol/signed-trusted-enrollment/testing/create-signed-trusted-fixture';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { vaultProtocolConstants } from '#shared/adapters/vault-protocol/vault-protocol-constants';
+import { signedEnrollmentPreparationSchema } from '#shared/api/vault-protocol/signed-enrollment/prepare/schema';
 import { vaultEnrollment } from '#shared/api/vault-protocol/vault-enrollment';
+import { isRecord } from '#shared/lib/is-record';
+import { parseJsonValue } from '#shared/lib/parse-json-value';
 
 const boundary = vi.hoisted(() => ({
   prepare: vi.fn<typeof vaultEnrollment.prepare>(),
   finalize: vi.fn<typeof vaultEnrollment.finalize>(),
   confirm: vi.fn<typeof vaultEnrollment.confirm>(),
   unlock: vi.fn<typeof encryptedPersistence.unlockWithVaultKeys>(),
-  lock: vi.fn(),
+  lock: vi.fn<typeof encryptedPersistence.lock>(),
 }));
 vi.mock('#shared/api/vault-protocol/vault-enrollment', () => ({
   vaultEnrollment: boundary,
@@ -37,40 +43,42 @@ vi.mock('#shared/adapters/persistence', () => ({
   },
 }));
 vi.mock('#app/providers/hydrate-financial-stores', () => ({
-  hydrateFinancialStores: vi.fn(),
+  hydrateFinancialStores: vi.fn<typeof hydrateFinancialStores>(),
 }));
 vi.mock('#app/routing/useVaultUnlock/prepare-enrollment-restore', () => ({
-  prepareEnrollmentRestore: vi.fn(async () => async () => undefined),
+  prepareEnrollmentRestore: vi.fn<typeof prepareEnrollmentRestore>(() =>
+    Promise.resolve(() => Promise.resolve()),
+  ),
 }));
 vi.mock('#app/routing/useVaultUnlock/complete-enrollment-restore', () => ({
-  completeEnrollmentRestore: vi.fn(async () => undefined),
+  completeEnrollmentRestore: vi.fn<typeof completeEnrollmentRestore>(() =>
+    Promise.resolve(),
+  ),
 }));
 
 describe('enrollVmk', () => {
   const serverShare = new Uint8Array(32).fill(3);
   beforeEach(() => {
     vi.resetAllMocks();
-    boundary.prepare.mockImplementation(
-      async (input: SignedEnrollmentInput) => {
-        const createdAt = Date.now();
-        const common = {
-          ...input,
-          accountId: 'account',
-          workspaceId: 'workspace',
-          challenge: 'A'.repeat(43),
-          createdAt,
-          expiresAt: createdAt + 60_000,
-          deviceEnvelope: '{}',
-        };
-        return {
-          serverShare: btoa(String.fromCharCode(...serverShare)),
-          intent:
-            input.purpose === 'trusted'
-              ? { ...common, ...input, delegationDigest: '0'.repeat(64) }
-              : { ...common, ...input },
-        };
-      },
-    );
+    boundary.prepare.mockImplementation((input: SignedEnrollmentInput) => {
+      const createdAt = Date.now();
+      const common = {
+        ...input,
+        accountId: 'account',
+        workspaceId: 'workspace',
+        challenge: 'A'.repeat(43),
+        createdAt,
+        expiresAt: createdAt + 60_000,
+        deviceEnvelope: '{}',
+      };
+      return Promise.resolve({
+        serverShare: btoa(String.fromCharCode(...serverShare)),
+        intent:
+          input.purpose === 'trusted'
+            ? { ...common, ...input, delegationDigest: '0'.repeat(64) }
+            : { ...common, ...input },
+      });
+    });
     boundary.finalize.mockResolvedValue(undefined);
     boundary.confirm.mockResolvedValue(undefined);
     boundary.unlock.mockImplementation(
@@ -101,19 +109,25 @@ describe('enrollVmk', () => {
             ? { purpose: 'initial', recoverySeed }
             : { purpose: 'recovery', recoverySeed },
         );
-        const prepared = await boundary.prepare.mock.results[0]?.value;
+        const preparedResult = signedEnrollmentPreparationSchema.safeParse(
+          await boundary.prepare.mock.results[0]?.value,
+        );
         const finalize = boundary.finalize.mock.calls[0]?.[0];
         const confirm = boundary.confirm.mock.calls[0]?.[0];
         const unlock = boundary.unlock.mock.calls[0];
         if (
-          prepared === undefined ||
+          !preparedResult.success ||
           finalize === undefined ||
           confirm === undefined ||
           unlock === undefined ||
-          prepared.intent.purpose === 'trusted' ||
+          preparedResult.data.intent.purpose === 'trusted' ||
           finalize.purpose === 'trusted'
-        )
+        ) {
           throw new Error('Expected recovery-root enrollment');
+        }
+
+        const prepared = preparedResult.data;
+
         const transcript: EnrollmentTranscriptSnapshot = {
           ...prepared.intent,
           deviceEnvelope: finalize.deviceEnvelope,
@@ -132,7 +146,11 @@ describe('enrollVmk', () => {
             recoverySignature,
           ),
         ).toBe(true);
-        const publicJwk: unknown = JSON.parse(prepared.intent.signingPublicKey);
+        const publicJwk = parseJsonValue(prepared.intent.signingPublicKey);
+        if (publicJwk === undefined) {
+          throw new Error('Signing public key must be serialized JSON');
+        }
+
         const publicKey = await deviceSigningKey.importPublicJwk(publicJwk);
         const signatures: readonly (readonly [
           string,
@@ -161,15 +179,21 @@ describe('enrollVmk', () => {
         }
         expect(confirm.digest).toBe(await hashEnrollmentMessage(message));
         const [material, context] = unlock;
-        if (material.localShare === undefined)
+        if (material.localShare === undefined) {
           throw new Error('Missing local split share');
+        }
+
         expect(material.localShare.extractable).toBe(false);
         const wrapKey = await vaultProtocol.deriveDeviceKey(
           material.localShare,
           serverShare,
           context,
         );
-        const envelope: unknown = JSON.parse(finalize.deviceEnvelope);
+        const envelope = parseJsonValue(finalize.deviceEnvelope);
+        if (!isRecord(envelope)) {
+          throw new Error('Device envelope must be a serialized JSON object');
+        }
+
         const restored = await vaultProtocol.unwrapVmk(
           envelope,
           wrapKey,
@@ -266,12 +290,14 @@ describe('enrollVmk', () => {
         });
       boundary.confirm.mockReset().mockResolvedValue(undefined);
       boundary.lock.mockClear();
-      if (phase === 'unlock')
+      if (phase === 'unlock') {
         boundary.unlock.mockRejectedValue(
           new Error('Local initialization rejected'),
         );
-      else
+      } else {
         boundary.confirm.mockRejectedValue(new Error('Confirmation rejected'));
+      }
+
       await expect(
         enrollVmk(
           'account',
@@ -286,7 +312,11 @@ describe('enrollVmk', () => {
           () => {},
           { purpose: 'initial', recoverySeed: new Uint8Array(32) },
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow(
+        phase === 'unlock'
+          ? 'Local initialization rejected'
+          : 'Confirmation rejected',
+      );
       expect(boundary.lock).toHaveBeenCalledOnce();
       expect(boundary.confirm).toHaveBeenCalledTimes(
         phase === 'unlock' ? 0 : 1,

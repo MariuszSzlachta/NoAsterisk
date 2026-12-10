@@ -8,5 +8,6 @@ export const getLegacyRecordId = (record: object): string => {
   ) {
     return record.id;
   }
+
   throw new Error('Legacy record is missing an id');
 };

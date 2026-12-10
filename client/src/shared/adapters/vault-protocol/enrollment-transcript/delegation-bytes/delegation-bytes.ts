@@ -7,8 +7,10 @@ export const encodeEnrollmentDelegation = (
   input: EnrollmentTranscriptSnapshot,
 ): Uint8Array<ArrayBuffer> => {
   const parsed = enrollmentTranscriptSchema.safeParse(input);
-  if (!parsed.success || parsed.data.purpose !== 'trusted')
+  if (!parsed.success || parsed.data.purpose !== 'trusted') {
     throw new Error('Invalid enrollment delegation');
+  }
+
   const snapshot = parsed.data;
   return encodeEnrollmentBytes([
     enrollmentTranscriptFormat.delegationDomain,

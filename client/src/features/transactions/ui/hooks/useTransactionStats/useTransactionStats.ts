@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 
-import { computeStats, filterTransactions } from '#features/transactions/model/filter-engine';
+import {
+  computeStats,
+  filterTransactions,
+} from '#features/transactions/model/filter-engine';
 import { mapStoredToViewModel } from '#features/transactions/model/transformers';
 import type { TransactionStats } from '#features/transactions/model/types';
 import { useTransactionsStore } from '#features/transactions/store/useTransactionsStore';
-
-import { useTransactionFilters } from '../useTransactionFilters';
+import { useTransactionFilters } from '#features/transactions/ui/hooks/useTransactionFilters';
 
 // ─── Hook ────────────────────────────────────────────────────────
 

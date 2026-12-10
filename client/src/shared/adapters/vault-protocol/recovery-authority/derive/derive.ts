@@ -5,8 +5,10 @@ import { recoveryAuthorityFormat } from '#shared/adapters/vault-protocol/recover
 export const deriveRecoveryPublicKey = (
   recoverySeed: Uint8Array,
 ): Uint8Array<ArrayBuffer> => {
-  if (recoverySeed.length !== recoveryAuthorityFormat.seedBytes)
+  if (recoverySeed.length !== recoveryAuthorityFormat.seedBytes) {
     throw new Error('Invalid recovery authority');
+  }
+
   const ownedSeed = recoverySeed.slice();
   try {
     return Uint8Array.from(ed25519.getPublicKey(ownedSeed));

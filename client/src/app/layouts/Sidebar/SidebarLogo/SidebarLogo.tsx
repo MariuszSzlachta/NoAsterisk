@@ -6,7 +6,7 @@ export const SidebarLogo = (): React.JSX.Element => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center gap-2.5 p-5 pb-[18px]">
+    <div className="flex items-center gap-2.5 p-5 pb-4">
       <img
         src={productIdentity.markPath}
         alt=""

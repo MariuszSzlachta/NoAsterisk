@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mapRegisterError } from '#features/auth/api/useRegisterMutation/map-register-error/map-register-error';
 import { ApiError } from '#shared/api';
-
-import { mapRegisterError } from './map-register-error';
 
 describe('mapRegisterError', () => {
   it.each([

@@ -16,7 +16,7 @@ export const createEncryptedDexieRepository = <TRecord extends object>(
   getDatabase: () => BudgetDatabase,
   collection: Exclude<PersistenceCollection, 'sentinel'>,
   getKey: () => CryptoKey,
-  validator: (value: unknown) => value is TRecord,
+  validator: (value: object) => value is TRecord,
   getId: (record: TRecord) => string,
   runExclusive: <TResult>(task: () => Promise<TResult>) => Promise<TResult>,
 ): EncryptedRepository<TRecord> => {
@@ -27,6 +27,7 @@ export const createEncryptedDexieRepository = <TRecord extends object>(
     if (envelope === undefined) {
       return undefined;
     }
+
     return decryptRecord(envelope, collection, key, validator);
   };
 
@@ -91,6 +92,7 @@ export const createEncryptedDexieRepository = <TRecord extends object>(
         if (seenKeys.has(duplicateKey)) {
           return false;
         }
+
         seenKeys.add(duplicateKey);
         return true;
       });

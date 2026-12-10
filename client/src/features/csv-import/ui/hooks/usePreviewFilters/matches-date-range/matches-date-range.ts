@@ -8,12 +8,15 @@ export const matchesDateRange = (
   if (!dateFrom && !dateTo) {
     return true;
   }
+
   const rowDate = row.date;
   if (dateFrom && rowDate < dateFrom) {
     return false;
   }
+
   if (dateTo && rowDate > dateTo) {
     return false;
   }
+
   return true;
 };

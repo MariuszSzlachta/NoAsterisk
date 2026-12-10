@@ -20,10 +20,12 @@ export class RetainVerifiedSubjectHandler {
     if (verification?.kind !== 'Verified') {
       return null;
     }
+
     const sections = await this.readSubject.execute(request);
     if (!sections.some(({ outcome }) => outcome === 'Found')) {
       return null;
     }
+
     return this.protector.seal(
       JSON.stringify(sections),
       JSON.stringify([RETAINED_COLLECTION_PURPOSE, id]),

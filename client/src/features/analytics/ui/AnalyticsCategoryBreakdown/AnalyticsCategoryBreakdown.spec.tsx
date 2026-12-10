@@ -1,24 +1,45 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import type { StoredTransaction } from '#model/transaction/types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CategoryBreakdownFilters } from '#features/analytics/model/types';
-
-import { AnalyticsCategoryBreakdown } from './AnalyticsCategoryBreakdown';
+import type {
+  CategoryBreakdownFilters,
+  CategoryBreakdownItem,
+} from '#features/analytics/model/types';
+import { AnalyticsCategoryBreakdown } from '#features/analytics/ui/AnalyticsCategoryBreakdown/AnalyticsCategoryBreakdown';
+import type { QueryState } from '#shared/api';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 vi.mock('#shared/ui/Card', () => ({
-  Card: ({ children, className }: { children: React.ReactNode; className?: string }) => (
-    <div data-testid="card" className={className}>{children}</div>
+  Card: ({
+    children,
+    className,
+  }: {
+    readonly children: React.ReactNode;
+    readonly className?: string;
+  }) => (
+    <div data-testid="card" className={className}>
+      {children}
+    </div>
   ),
-  CardHeader: ({ title }: { title: string }) => <h3>{title}</h3>,
+  CardHeader: ({ title }: { readonly title: string }) => <h3>{title}</h3>,
 }));
 
 vi.mock('#shared/ui/QueryRenderer', () => ({
-  QueryRenderer: ({ state, children }: { state: { status: string; data: unknown }; children: (data: unknown) => React.ReactNode }) => {
-    if (state.status === 'loaded') return <>{children(state.data)}</>;
+  QueryRenderer: <TData,>({
+    state,
+    children,
+  }: {
+    readonly state: QueryState<TData>;
+    readonly children: (data: TData) => React.JSX.Element;
+  }) => {
+    if (state.status === 'loaded') {
+      return <>{children(state.data)}</>;
+    }
+
     return <div>Loading...</div>;
   },
 }));
@@ -27,20 +48,36 @@ vi.mock('#features/analytics/ui/CategoryDrilldown', () => ({
   CategoryDrilldown: () => <div data-testid="drilldown">Drilldown</div>,
 }));
 
-const mockCreateHandler = vi.fn(() => vi.fn());
-let mockData: unknown[] = [
-  { categoryId: 'cat-groceries', category: 'Spożywcze', amount: 500, percentage: 50 },
-  { categoryId: 'cat-transport', category: 'Transport', amount: 300, percentage: 30 },
+const mockCreateHandler = vi.fn<(categoryId: string) => () => void>(() =>
+  vi.fn<() => void>(),
+);
+const mockData: readonly CategoryBreakdownItem[] = [
+  {
+    categoryId: 'cat-groceries',
+    categoryLabelKey: 'categories.groceries',
+    amount: 500,
+    percentage: 50,
+  },
+  {
+    categoryId: 'cat-transport',
+    categoryLabelKey: 'categories.transport',
+    amount: 300,
+    percentage: 30,
+  },
 ];
-let mockSelected: string | undefined = undefined;
+interface MockCategoryBreakdownResult {
+  readonly state: QueryState<readonly CategoryBreakdownItem[]>;
+  readonly selectedCategoryId: string | undefined;
+  readonly createCategoryClickHandler: (categoryId: string) => () => void;
+  readonly handleDrilldownClose: () => void;
+}
+
+const mockUseCategoryBreakdown = vi.hoisted(() =>
+  vi.fn<() => MockCategoryBreakdownResult>(),
+);
 
 vi.mock('#features/analytics/ui/hooks/useCategoryBreakdown', () => ({
-  useCategoryBreakdown: () => ({
-    state: { status: 'loaded', data: mockData },
-    selectedCategory: mockSelected,
-    createCategoryClickHandler: mockCreateHandler,
-    handleDrilldownClose: vi.fn(),
-  }),
+  useCategoryBreakdown: mockUseCategoryBreakdown,
 }));
 
 const filters: CategoryBreakdownFilters = {
@@ -48,57 +85,122 @@ const filters: CategoryBreakdownFilters = {
   period: '6m',
   granularity: 'monthly',
 };
+const incomeFilters: CategoryBreakdownFilters = {
+  ...filters,
+  metric: 'income',
+};
+const transactions: readonly StoredTransaction[] = [];
+
+const defaultMockResult: MockCategoryBreakdownResult = {
+  state: { status: 'loaded', data: mockData },
+  selectedCategoryId: undefined,
+  createCategoryClickHandler: mockCreateHandler,
+  handleDrilldownClose: vi.fn<() => void>(),
+};
 
 describe('AnalyticsCategoryBreakdown', () => {
   beforeEach(() => {
-    mockData = [
-      { categoryId: 'cat-groceries', category: 'Spożywcze', amount: 500, percentage: 50 },
-      { categoryId: 'cat-transport', category: 'Transport', amount: 300, percentage: 30 },
-    ];
-    mockSelected = undefined;
+    mockUseCategoryBreakdown.mockReturnValue(defaultMockResult);
   });
 
   it('renders expenses title', () => {
-    render(<AnalyticsCategoryBreakdown filters={filters} />);
-    expect(screen.getByText('analytics.breakdown.expensesTitle')).toBeInTheDocument();
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={filters}
+        transactions={transactions}
+      />,
+    );
+    expect(
+      screen.getByText('analytics.breakdown.expensesTitle'),
+    ).toBeInTheDocument();
   });
 
   it('uses the compact mobile card padding', () => {
-    render(<AnalyticsCategoryBreakdown filters={filters} />);
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={filters}
+        transactions={transactions}
+      />,
+    );
     expect(screen.getByTestId('card')).toHaveClass('!p-4', 'lg:!p-5');
   });
 
   it('renders income title when metric is income', () => {
-    render(<AnalyticsCategoryBreakdown filters={{ ...filters, metric: 'income' }} />);
-    expect(screen.getByText('analytics.breakdown.incomeTitle')).toBeInTheDocument();
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={incomeFilters}
+        transactions={transactions}
+      />,
+    );
+    expect(
+      screen.getByText('analytics.breakdown.incomeTitle'),
+    ).toBeInTheDocument();
   });
 
   it('renders category items', () => {
-    render(<AnalyticsCategoryBreakdown filters={filters} />);
-    expect(screen.getByText('Spożywcze')).toBeInTheDocument();
-    expect(screen.getByText('Transport')).toBeInTheDocument();
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={filters}
+        transactions={transactions}
+      />,
+    );
+    expect(screen.getByText('categories.groceries')).toBeInTheDocument();
+    expect(screen.getByText('categories.transport')).toBeInTheDocument();
   });
 
   it('does not render drilldown when no category selected', () => {
-    render(<AnalyticsCategoryBreakdown filters={filters} />);
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={filters}
+        transactions={transactions}
+      />,
+    );
     expect(screen.queryByTestId('drilldown')).not.toBeInTheDocument();
   });
 
   it('renders drilldown when category is selected', () => {
-    mockSelected = 'Spożywcze';
-    render(<AnalyticsCategoryBreakdown filters={filters} />);
+    mockUseCategoryBreakdown.mockReturnValue({
+      ...defaultMockResult,
+      selectedCategoryId: 'cat-groceries',
+    });
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={filters}
+        transactions={transactions}
+      />,
+    );
     expect(screen.getByTestId('drilldown')).toBeInTheDocument();
   });
 
   it('renders empty state message when no data', () => {
-    mockData = [];
-    render(<AnalyticsCategoryBreakdown filters={filters} />);
-    expect(screen.getByText('analytics.breakdown.noExpenses')).toBeInTheDocument();
+    mockUseCategoryBreakdown.mockReturnValue({
+      ...defaultMockResult,
+      state: { status: 'loaded', data: [] },
+    });
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={filters}
+        transactions={transactions}
+      />,
+    );
+    expect(
+      screen.getByText('analytics.breakdown.noExpenses'),
+    ).toBeInTheDocument();
   });
 
   it('renders income empty state message', () => {
-    mockData = [];
-    render(<AnalyticsCategoryBreakdown filters={{ ...filters, metric: 'income' }} />);
-    expect(screen.getByText('analytics.breakdown.noIncome')).toBeInTheDocument();
+    mockUseCategoryBreakdown.mockReturnValue({
+      ...defaultMockResult,
+      state: { status: 'loaded', data: [] },
+    });
+    render(
+      <AnalyticsCategoryBreakdown
+        filters={incomeFilters}
+        transactions={transactions}
+      />,
+    );
+    expect(
+      screen.getByText('analytics.breakdown.noIncome'),
+    ).toBeInTheDocument();
   });
 });

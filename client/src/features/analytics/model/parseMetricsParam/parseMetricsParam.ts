@@ -1,19 +1,15 @@
+import { DEFAULT_METRICS } from '#features/analytics/model/parseMetricsParam/default-metrics';
+import { VALID_METRICS } from '#features/analytics/model/parseMetricsParam/valid-metrics';
 import type { MetricType } from '#features/analytics/model/types';
-
-const VALID_METRICS: readonly MetricType[] = [
-  'balance',
-  'income',
-  'expenses',
-  'savings',
-];
-const DEFAULT_METRICS: readonly MetricType[] = ['expenses'];
 
 /**
  * Parses the `metric` URL search param into validated MetricType[].
  * Supports comma-separated values (e.g. "income,expenses").
  * Returns a fresh copy of DEFAULT_METRICS when param is null, empty, or contains only invalid values.
  */
-export const parseMetricsParam = (param: string | null): MetricType[] => {
+export const parseMetricsParam = (
+  param: string | null,
+): readonly MetricType[] => {
   if (!param) {
     return [...DEFAULT_METRICS];
   }

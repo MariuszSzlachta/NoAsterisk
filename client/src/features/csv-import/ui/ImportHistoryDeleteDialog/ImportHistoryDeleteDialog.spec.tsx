@@ -7,7 +7,7 @@ import { ImportHistoryDeleteDialog } from '#features/csv-import/ui/ImportHistory
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, params?: Record<string, unknown>) => {
+    t: (key: string, params?: Readonly<{ fileName?: string }>) => {
       const map: Record<string, string> = {
         'importHistory.deleteDialog.cancel': 'Anuluj',
         'importHistory.deleteDialog.confirm': 'Usuń import',
@@ -31,8 +31,8 @@ const RECORD: ImportHistoryRecord = {
 describe('ImportHistoryDeleteDialog', () => {
   it('calls cancel without confirming the deletion', async () => {
     const user = userEvent.setup();
-    const onCancel = vi.fn();
-    const onConfirm = vi.fn<() => Promise<void>>();
+    const onCancel = vi.fn<() => void>();
+    const onConfirm = vi.fn<() => void>();
 
     render(
       <ImportHistoryDeleteDialog
@@ -55,13 +55,13 @@ describe('ImportHistoryDeleteDialog', () => {
 
   it('confirms deletion for the selected filename', async () => {
     const user = userEvent.setup();
-    const onConfirm = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    const onConfirm = vi.fn<() => void>();
 
     render(
       <ImportHistoryDeleteDialog
         record={RECORD}
         isDeleting={false}
-        onCancel={vi.fn()}
+        onCancel={vi.fn<() => void>()}
         onConfirm={onConfirm}
       />,
     );
@@ -72,19 +72,21 @@ describe('ImportHistoryDeleteDialog', () => {
       }),
     );
 
-    expect(screen.getByText(/statement\.csv/)).toBeInTheDocument();
+    expect(
+      screen.getByText((content) => content.includes('statement.csv')),
+    ).toBeInTheDocument();
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('supports keyboard dismissal and describes the dialog', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<() => void>();
 
     render(
       <ImportHistoryDeleteDialog
         record={RECORD}
         isDeleting={false}
         onCancel={onCancel}
-        onConfirm={vi.fn<() => Promise<void>>()}
+        onConfirm={vi.fn<() => void>()}
       />,
     );
 

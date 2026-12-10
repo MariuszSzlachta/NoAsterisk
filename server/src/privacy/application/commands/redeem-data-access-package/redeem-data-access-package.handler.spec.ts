@@ -4,9 +4,29 @@ import { RedeemDataAccessPackageHandler } from '@privacy/application/commands/re
 import { createDataAccessCommandFixture } from '@privacy/testing/data-access-command-fixture';
 import { packageEncryptionContext } from '@privacy/application/policies/package-encryption-context';
 import { PreviewDataAccessPackageHandler } from '@privacy/application/queries/preview-data-access-package';
+import type { DataAccessRequest } from '@privacy/domain/aggregates/data-access-request';
+import type { StoredDataAccessPackage } from '@privacy/domain/ports/data-access-request-repository/types';
 
 describe('Approved data access package', () => {
-  const setup = () => {
+  const setup = (): {
+    readonly repository: ReturnType<
+      typeof createDataAccessCommandFixture
+    >['repository'];
+    readonly changeAccess: ChangeDeliveryAccessHandler;
+    readonly redeem: RedeemDataAccessPackageHandler;
+    readonly preview: PreviewDataAccessPackageHandler;
+    readonly grant: { readonly kind: 'Grant'; readonly idempotencyKey: string };
+    readonly stored: StoredDataAccessPackage;
+    readonly approved: DataAccessRequest;
+    readonly body: string;
+    readonly id: string;
+    readonly revision: number;
+    readonly version: number;
+    readonly protector: ReturnType<
+      typeof createDataAccessCommandFixture
+    >['protector'];
+    readonly pending: DataAccessRequest;
+  } => {
     const { pending, repository, protector, getRequest } =
       createDataAccessCommandFixture();
     const body = '{"data":[{"email":"subject@example.test"}]}';
@@ -37,8 +57,8 @@ describe('Approved data access package', () => {
       protector,
     );
     const grant = { kind: 'Grant', idempotencyKey: 'key' } satisfies {
-      kind: 'Grant';
-      idempotencyKey: string;
+      readonly kind: 'Grant';
+      readonly idempotencyKey: string;
     };
     const stored = {
       revision,
@@ -78,6 +98,7 @@ describe('Approved data access package', () => {
     if (effect?.kind !== 'Grant' || write === undefined) {
       throw new Error('Expected to persist a grant');
     }
+
     repository.findReceipt.mockResolvedValue(write.audit);
     repository.findPackage.mockResolvedValue({
       ...stored,
@@ -143,6 +164,7 @@ describe('Approved data access package', () => {
     if (effect?.kind !== 'Grant' || credentials === undefined) {
       throw new Error('Expected a delivery grant');
     }
+
     await expect(redeem.execute(id, credentials)).rejects.toMatchObject({
       code: 'Denied',
     });
@@ -192,6 +214,7 @@ describe('Approved data access package', () => {
     if (effect?.kind !== 'Grant' || credentials === undefined) {
       throw new Error('Expected a delivery grant');
     }
+
     const pack = { ...stored, grantDigest: effect.digest };
     repository.findPackage.mockResolvedValueOnce({
       ...pack,
@@ -257,6 +280,7 @@ describe('Approved data access package', () => {
     ) {
       throw new Error('Expected to persist a grant');
     }
+
     repository.find.mockResolvedValueOnce(pending);
     await expect(redeem.execute(id, credentials)).rejects.toMatchObject({
       code: 'Denied',

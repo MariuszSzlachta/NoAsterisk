@@ -1,5 +1,6 @@
 import { readSubjectVault } from '@privacy/infrastructure/operations/read-subject-vault';
 import { createPostgresQueryFixture } from '@privacy/testing/postgres-query-fixture';
+import { persistedSecretFieldPattern } from '@privacy/infrastructure/operations/read-subject-vault/persisted-secret-field-pattern';
 
 describe('readSubjectVault', () => {
   const scope = {
@@ -42,16 +43,19 @@ describe('readSubjectVault', () => {
           ],
         };
       }
+
       if (text.includes('from "vault_rotations"')) {
         return {
           rows: [['rotation', 'vault', 'key', 'next', '2', 'suite', recorded]],
         };
       }
+
       if (text.includes('from "signed_enrollment_challenges"')) {
         return {
           rows: [['enrollment', 'device', 'vault', recorded, recorded, null]],
         };
       }
+
       return { rows: [] };
     });
     await expect(readSubjectVault(database, scope)).resolves.toEqual([
@@ -81,6 +85,6 @@ describe('readSubjectVault', () => {
     ]);
     expect(
       query.mock.calls.map(([statement]) => statement.text).join('\n'),
-    ).not.toMatch(/"(ciphertext|challenge|encrypted_share|envelope)"/);
+    ).not.toMatch(persistedSecretFieldPattern);
   });
 });

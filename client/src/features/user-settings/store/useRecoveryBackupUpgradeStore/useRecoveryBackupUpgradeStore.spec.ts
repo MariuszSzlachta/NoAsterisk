@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useRecoveryBackupUpgradeStore } from '#features/user-settings/store/useRecoveryBackupUpgradeStore';
 
-beforeEach(() => useRecoveryBackupUpgradeStore.getState().reset());
+beforeEach(() => {
+  useRecoveryBackupUpgradeStore.getState().reset();
+});
 describe('useRecoveryBackupUpgradeStore', () => {
   it('should clear operation state without retaining backup contents', () => {
     const store = useRecoveryBackupUpgradeStore.getState();

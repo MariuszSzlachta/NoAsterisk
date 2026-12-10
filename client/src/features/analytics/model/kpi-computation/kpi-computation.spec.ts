@@ -1,11 +1,23 @@
+import type { StoredTransaction } from '#model/transaction/types';
 import { describe, expect, it } from 'vitest';
 
-import type { StoredTransaction } from '#model/transaction/types';
-
-import { METRIC_LABEL_KEYS, computeKpi } from './kpi-computation';
+import {
+  computeKpi,
+  METRIC_LABEL_KEYS,
+} from '#features/analytics/model/kpi-computation';
 
 const tx = (amount: number, date: string): StoredTransaction =>
-  ({ id: `tx-${date}-${amount}`, amount, date, description: 'test', categoryId: undefined }) satisfies StoredTransaction;
+  ({
+    id: `tx-${date}-${String(amount)}`,
+    amount,
+    date,
+    description: 'test',
+    categoryId: undefined,
+    currency: 'PLN',
+    contentHash: `hash-${date}-${String(amount)}`,
+    batchId: 'batch-test',
+    importedAt: '2026-01-01T00:00:00.000Z',
+  }) satisfies StoredTransaction;
 
 describe('computeKpi', () => {
   const range = { from: new Date(2026, 0, 1), to: new Date(2026, 0, 31) };
@@ -84,7 +96,7 @@ describe('computeKpi', () => {
   it('uses formatAbsoluteAmount for expenses metric (absolute value)', () => {
     const kpi = computeKpi(transactions, range, 'expenses');
     // expenses value should not have negative sign
-    expect(kpi.value).not.toMatch(/^-/);
+    expect(kpi.value.startsWith('-')).toBe(false);
     expect(kpi.value).toContain('zł');
     expect(kpi.valueTone).toBe('expense');
   });

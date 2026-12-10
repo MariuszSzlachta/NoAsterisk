@@ -1,8 +1,10 @@
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Decorator, Meta, StoryObj } from '@storybook/react';
 
 import { AppShell } from '#app/layouts/AppShell/AppShell';
 import { ThemeProvider } from '#app/providers/ThemeProvider';
+
+const INITIAL_ENTRIES = ['/dashboard'];
 
 const SampleContent = (): React.JSX.Element => (
   <div className="rounded-lg border border-border bg-surface p-6">
@@ -18,8 +20,8 @@ const meta: Meta<typeof AppShell> = {
   component: AppShell,
   parameters: { layout: 'fullscreen' },
   decorators: [
-    (Story) => (
-      <MemoryRouter initialEntries={['/dashboard']}>
+    ((Story): React.JSX.Element => (
+      <MemoryRouter initialEntries={INITIAL_ENTRIES}>
         <ThemeProvider>
           <Routes>
             <Route element={<Story />}>
@@ -28,7 +30,7 @@ const meta: Meta<typeof AppShell> = {
           </Routes>
         </ThemeProvider>
       </MemoryRouter>
-    ),
+    )) satisfies Decorator,
   ],
 };
 

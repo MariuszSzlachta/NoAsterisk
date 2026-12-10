@@ -2,12 +2,16 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { RemoteVaultSnapshot } from '#features/user-settings/api/synchronize-vault/types';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
 import {
   createVaultPayload,
   serializeVaultPayload,
+  type VaultRecords,
 } from '#features/user-settings/model/vault-payload';
-import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
-import { restoreRemoteVault } from '#features/user-settings/ui/hooks/restore-remote-vault';
+import { captureVaultRestoreScope as captureWithCollections } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
+import type { VaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope/types';
+import { restoreRemoteVault as restoreWithCollections } from '#features/user-settings/ui/hooks/restore-remote-vault';
 import type { VaultCheckpointRestore } from '#features/user-settings/ui/hooks/restore-remote-vault/types';
 import {
   encryptedPersistence,
@@ -18,9 +22,30 @@ import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing
 import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { apiClient } from '#shared/api';
+import type { JsonValue } from '#shared/types/json-value';
 
-const databases: VaultV2Database[] = [];
-const buildRemoteVault = async (revision = 1) => {
+const records: VaultRecords = {
+  transactions: [],
+  rules: [],
+  categories: [],
+  budgets: [],
+  periodHistory: [],
+  importHistory: [],
+};
+const collections: VaultCollectionBridge = {
+  useRecords: () => records,
+  getRecords: () => records,
+  publish: () => undefined,
+};
+const captureVaultRestoreScope = (): VaultRestoreScope =>
+  captureWithCollections(collections);
+const restoreRemoteVault = (recovery?: VaultCheckpointRestore): Promise<void> =>
+  restoreWithCollections(collections, recovery);
+
+const databases = vi.fn<(database: VaultV2Database) => void>();
+const buildRemoteVault = async (
+  revision = 1,
+): Promise<RemoteVaultSnapshot & Readonly<Record<string, JsonValue>>> => {
   const context = {
     accountId: `test-${crypto.randomUUID()}`,
     workspaceId: crypto.randomUUID(),
@@ -36,7 +61,7 @@ const buildRemoteVault = async (revision = 1) => {
   try {
     const keys = await vaultProtocol.deriveKeys(vmk, context);
     await encryptedPersistence.unlockWithVaultKeys({ ...keys, vmk }, context);
-    databases.push(
+    databases(
       new VaultV2Database(
         context.accountId,
         context.workspaceId,
@@ -83,7 +108,10 @@ const buildRemoteVault = async (revision = 1) => {
 afterEach(async () => {
   vi.restoreAllMocks();
   encryptedPersistence.lock();
-  await Promise.all(databases.splice(0).map((database) => database.delete()));
+  await Promise.all(
+    databases.mock.calls.map(([database]) => database.delete()),
+  );
+  databases.mockClear();
 });
 
 describe('restoreRemoteVault', () => {
@@ -121,9 +149,9 @@ describe('restoreRemoteVault', () => {
   });
   it('should retain newer local mutations when they commit during the remote read', async () => {
     const snapshot = await buildRemoteVault();
-    vi.spyOn(apiClient, 'get').mockImplementation(async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(() => {
       persistenceSyncMetadata.markDirty();
-      return { status: 'available', snapshot };
+      return Promise.resolve({ status: 'available', snapshot });
     });
     await expect(restoreRemoteVault()).rejects.toThrow('Vault changed');
     expect(persistenceSyncMetadata.get().isDirty).toBe(true);
@@ -187,12 +215,10 @@ describe('restoreRemoteVault', () => {
     ).rejects.toThrow('checkpoint does not match');
     expect(persistenceSyncMetadata.get()).toEqual(metadata);
 
-    await vi
-      .mocked(apiClient.get)
-      .mockResolvedValueOnce({
-        status: 'available',
-        snapshot: { ...snapshot, revision: 4 },
-      });
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+      status: 'available',
+      snapshot: { ...snapshot, revision: 4 },
+    });
     await expect(restoreRemoteVault(recovery)).rejects.toThrow(
       'checkpoint does not match',
     );

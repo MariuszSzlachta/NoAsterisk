@@ -1,14 +1,21 @@
 import type { WizardStep } from '#features/csv-import/model/types';
 
-const MIN_STEP: WizardStep = 0;
-
-const PREV_STEP: Record<WizardStep, WizardStep> = {
-  0: 0,
-  1: 0,
-  2: 1,
-  3: 2,
-  4: 3,
+export const prevWizardStep = (current: WizardStep): WizardStep => {
+  switch (current) {
+    case 0: {
+      return 0;
+    }
+    case 1: {
+      return 0;
+    }
+    case 2: {
+      return 1;
+    }
+    case 3: {
+      return 2;
+    }
+    case 4: {
+      return 3;
+    }
+  }
 };
-
-export const prevWizardStep = (current: WizardStep): WizardStep =>
-  current > MIN_STEP ? PREV_STEP[current] : current;

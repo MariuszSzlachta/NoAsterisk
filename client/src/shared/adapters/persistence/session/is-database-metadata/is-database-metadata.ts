@@ -13,7 +13,7 @@ import { isArrayBuffer } from '#shared/lib/is-array-buffer';
 import { isRecord } from '#shared/lib/is-record';
 
 export const isDatabaseMetadata = (
-  value: unknown,
+  value: object,
 ): value is DatabaseMetadataRecord => {
   if (!isRecord(value)) {
     return false;

@@ -60,7 +60,7 @@ export const useDangerSection = (): UseDangerSectionResult => {
         } catch {
           /* noop */
         }
-        window.location.href = '/login';
+        window.location.assign('/login');
       }
     })();
   };

@@ -7,6 +7,23 @@ import { VaultV2Database } from '#shared/adapters/persistence/dexie/vault-v2-dat
 import type { VaultV2Metadata } from '#shared/adapters/persistence/dexie/vault-v2-database/types';
 import { buildRotationFixture } from '#shared/adapters/vault-protocol/dual-root-vault-rotation/testing/buildRotationFixture';
 
+const createSentinel = (context: {
+  readonly accountId: string;
+  readonly workspaceId: string;
+  readonly vaultId: string;
+  readonly keyId: string;
+}): VaultV2Metadata['sentinel'] => ({
+  header: {
+    ...context,
+    collection: 'metadata',
+    recordId: 'vault',
+    formatVersion: 2,
+    cryptoSuite: 'HKDF-SHA256/AES-256-GCM',
+    nonce: 'synthetic-nonce',
+  },
+  ciphertext: 'synthetic-sentinel',
+});
+
 describe('renewVaultRotationJournal', () => {
   it('should persist the renewed transcript while preserving encrypted root material across reopen', async () => {
     const f = await buildRotationFixture();
@@ -24,7 +41,7 @@ describe('renewVaultRotationJournal', () => {
         privateKey: f.material.signingKey,
         publicKey: f.material.verifyKey,
       },
-      sentinel: { header: {}, ciphertext: 'synthetic-sentinel' },
+      sentinel: createSentinel(f.nextMaterial.context),
       pendingRotation: f.pending,
     };
     try {
@@ -70,7 +87,7 @@ describe('renewVaultRotationJournal', () => {
           privateKey: f.material.signingKey,
           publicKey: f.material.verifyKey,
         },
-        sentinel: { header: {}, ciphertext: 'synthetic-sentinel' },
+        sentinel: createSentinel(f.nextMaterial.context),
         pendingRotation: f.pending,
       };
       try {
@@ -89,7 +106,7 @@ describe('renewVaultRotationJournal', () => {
             renewed,
             vi.fn(),
           ),
-        ).rejects.toThrow();
+        ).rejects.toThrow('Pending rotation renewal conflict');
         expect((await database.metadata.get('vault'))?.pendingRotation).toEqual(
           f.pending,
         );
@@ -114,7 +131,7 @@ describe('renewVaultRotationJournal', () => {
         privateKey: f.material.signingKey,
         publicKey: f.material.verifyKey,
       },
-      sentinel: { header: {}, ciphertext: 'synthetic-sentinel' },
+      sentinel: createSentinel(f.nextMaterial.context),
       pendingRotation: f.pending,
     };
     try {

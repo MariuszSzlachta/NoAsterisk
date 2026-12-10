@@ -22,11 +22,15 @@ describe('useAuthStore', () => {
     it('sets login error', () => {
       useAuthStore.getState().setLoginError('auth.login.invalidCredentials');
 
-      expect(useAuthStore.getState().login.serverError).toBe('auth.login.invalidCredentials');
+      expect(useAuthStore.getState().login.serverError).toBe(
+        'auth.login.invalidCredentials',
+      );
     });
 
     it('clears login error with undefined', () => {
-      useAuthStore.setState({ login: { serverError: 'error', isSubmitting: false } });
+      useAuthStore.setState({
+        login: { serverError: 'error', isSubmitting: false },
+      });
 
       useAuthStore.getState().setLoginError(undefined);
 
@@ -62,11 +66,15 @@ describe('useAuthStore', () => {
     it('sets register error', () => {
       useAuthStore.getState().setRegisterError('auth.register.emailConflict');
 
-      expect(useAuthStore.getState().register.serverError).toBe('auth.register.emailConflict');
+      expect(useAuthStore.getState().register.serverError).toBe(
+        'auth.register.emailConflict',
+      );
     });
 
     it('clears register error with undefined', () => {
-      useAuthStore.setState({ register: { serverError: 'error', isSubmitting: false } });
+      useAuthStore.setState({
+        register: { serverError: 'error', isSubmitting: false },
+      });
 
       useAuthStore.getState().setRegisterError(undefined);
 

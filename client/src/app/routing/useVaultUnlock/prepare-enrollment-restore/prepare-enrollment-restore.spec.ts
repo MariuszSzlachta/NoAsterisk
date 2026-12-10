@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { prepareEnrollmentRestore } from '#app/routing/useVaultUnlock/prepare-enrollment-restore';
 import { buildRemoteFixture } from '#app/routing/useVaultUnlock/prepare-enrollment-restore/testing/build-remote-fixture';
-import { useTransactionsStore } from '#model/transaction';
+import { useTransactionsStore } from '#features/transactions';
 import {
   encryptedPersistence,
   persistenceSyncMetadata,
@@ -25,7 +25,7 @@ describe('prepareEnrollmentRestore', () => {
       });
       await expect(
         prepareEnrollmentRestore(fixture.context, fixture.vmk, () => {}),
-      ).rejects.toThrow();
+      ).rejects.toThrow('Remote financial payload failed validation');
       expect(encryptedPersistence.isUnlocked()).toBe(false);
       expect(persistenceSyncMetadata.get().observedRevision).toBeUndefined();
     } finally {
@@ -71,8 +71,10 @@ describe('prepareEnrollmentRestore', () => {
         fixture.vmk,
         () => {},
       );
-      if (publish === undefined)
+      if (publish === undefined) {
         throw new Error('Expected fresh-profile restore');
+      }
+
       expect(encryptedPersistence.isUnlocked()).toBe(false);
       await encryptedPersistence.unlockWithVaultKeys(
         {
@@ -103,14 +105,39 @@ describe('prepareEnrollmentRestore', () => {
       await fixture.dispose();
     }
   });
-  it.each(['empty', 'tampered', 'wrong-key', 'rollback'])(
+  it.each([
+    {
+      failure: 'empty',
+      assertFailure: (operation: ReturnType<typeof prepareEnrollmentRestore>) =>
+        expect(operation).rejects.toThrow('Remote vault snapshot unavailable'),
+    },
+    {
+      failure: 'tampered',
+      assertFailure: (operation: ReturnType<typeof prepareEnrollmentRestore>) =>
+        expect(operation).rejects.toThrow(
+          'Snapshot transport metadata mismatch',
+        ),
+    },
+    {
+      failure: 'wrong-key',
+      assertFailure: (operation: ReturnType<typeof prepareEnrollmentRestore>) =>
+        expect(operation).rejects.toMatchObject({ name: 'OperationError' }),
+    },
+    {
+      failure: 'rollback',
+      assertFailure: (operation: ReturnType<typeof prepareEnrollmentRestore>) =>
+        expect(operation).rejects.toThrow('Snapshot rollback detected'),
+    },
+  ])(
     'should fail closed for %s without publishing or acknowledging data',
-    async (failure) => {
+    async ({ failure, assertFailure }) => {
       const fixture = await buildRemoteFixture();
       const incorrectVmk = new Uint8Array(32).fill(1);
       try {
-        if (failure === 'rollback')
+        if (failure === 'rollback') {
           persistenceSyncMetadata.rememberRevision(8, 'trusted-hash');
+        }
+
         const metadata = persistenceSyncMetadata.get();
         vi.spyOn(apiClient, 'get').mockResolvedValue(
           failure === 'empty'
@@ -123,13 +150,12 @@ describe('prepareEnrollmentRestore', () => {
                     : fixture.snapshot,
               },
         );
-        await expect(
-          prepareEnrollmentRestore(
-            fixture.context,
-            failure === 'wrong-key' ? incorrectVmk : fixture.vmk,
-            () => {},
-          ),
-        ).rejects.toThrow();
+        const operation = prepareEnrollmentRestore(
+          fixture.context,
+          failure === 'wrong-key' ? incorrectVmk : fixture.vmk,
+          () => {},
+        );
+        await assertFailure(operation);
         expect(encryptedPersistence.isUnlocked()).toBe(false);
         expect(persistenceSyncMetadata.get()).toEqual(metadata);
         expect(await fixture.database.records.count()).toBe(0);
@@ -151,8 +177,10 @@ describe('prepareEnrollmentRestore', () => {
         fixture.vmk,
         () => {},
       );
-      if (publish === undefined)
+      if (publish === undefined) {
         throw new Error('Expected fresh-profile restore');
+      }
+
       persistenceSyncMetadata.markDirty();
       await expect(publish()).rejects.toThrow('Vault changed');
       expect(persistenceSyncMetadata.get().observedRevision).toBeUndefined();

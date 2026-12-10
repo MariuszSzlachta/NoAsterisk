@@ -18,8 +18,10 @@ export const restoreSignedTrustedApproval = async (
   if (
     JSON.stringify(response.intent) !== JSON.stringify(request.intent) ||
     Date.now() >= request.intent.expiresAt
-  )
+  ) {
     throw new Error('Trusted-device response intent mismatch');
+  }
+
   const signer = await deviceSigningKey.importPublicJwk(
     expectedSigningPublicKey,
   );
@@ -43,8 +45,10 @@ export const restoreSignedTrustedApproval = async (
       signature,
       encodeEnrollmentDelegation(request.intent),
     ))
-  )
+  ) {
     throw new Error('Trusted-device delegation signature failed');
+  }
+
   const vmk = await trustedDeviceEnrollment.decryptResponse(
     response.transferResponse,
     request.transferRequest,
@@ -55,5 +59,6 @@ export const restoreSignedTrustedApproval = async (
     vmk.fill(0);
     throw new Error('Trusted-device response expired');
   }
+
   return vmk;
 };

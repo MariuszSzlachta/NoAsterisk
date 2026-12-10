@@ -1,5 +1,5 @@
 import type { VaultV2RotationJournal } from '#shared/adapters/persistence/dexie';
-import type { EncryptedPersistence } from '#shared/adapters/persistence/session/session-types/session-types';
+import type { EncryptedPersistence } from '#shared/adapters/persistence/session/session-types';
 import type { RotationTranscriptSnapshot } from '#shared/adapters/vault-protocol/rotation-transcript';
 import type { AvailableVaultBootstrapMetadata } from '#shared/api/vault-protocol/get-vault-bootstrap/types';
 

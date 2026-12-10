@@ -29,13 +29,18 @@ export const loadSignedEnrollmentAuthority = async (
     .where(eq(vaults.workspaceId, intent.workspaceId))
     .limit(1);
   const row = rows[0];
-  if (row === undefined) return { kind: 'empty' };
+  if (row === undefined) {
+    return { kind: 'empty' };
+  }
+
   if (
     row.keyId === null ||
     row.protocolVersion === null ||
     row.cryptoSuite === null
-  )
+  ) {
     throw new DomainError('Enrollment unavailable');
+  }
+
   const approvers =
     intent.purpose !== 'trusted'
       ? []

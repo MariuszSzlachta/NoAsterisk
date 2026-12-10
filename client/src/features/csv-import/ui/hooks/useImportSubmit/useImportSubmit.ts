@@ -1,29 +1,35 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import type { RuleRecord } from '#model/rules';
+import type { StoredTransaction } from '#model/transaction';
 
-import { useRulesStore } from '#model/rule';
+import {
+  prepareImportedTransactions,
+  saveImportedBatch,
+} from '#features/csv-import/api/persistence';
+import { IMPORT_HISTORY_UNKNOWN_FILENAME } from '#features/csv-import/api/persistence/save-import-history-record/constants/unknown-file-name';
 import {
   categorizeImportedTransactions,
   IMPORT_PROGRESS_STATUS,
   INITIAL_IMPORT_PROGRESS,
-  prepareImportedTransactions,
-  saveImportedBatch,
   selectAcceptedImportRows,
 } from '#features/csv-import/model/persistence';
-import { IMPORT_HISTORY_UNKNOWN_FILENAME } from '#features/csv-import/model/persistence/save-import-history-record/constants/unknown-file-name';
 import type { ImportProgress } from '#features/csv-import/model/types';
 import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
 import { LOCAL_IMPORT_FAILED } from '#features/csv-import/ui/hooks/useImportSubmit/constants/local-import-failed';
-import { useTransactionsStore } from '#model/transaction';
 
 interface UseImportSubmitResult {
   readonly progress: ImportProgress;
   readonly handleSubmit: () => Promise<void>;
+  readonly handleSubmitFromButton: () => void;
   readonly canSubmit: boolean;
   readonly importableCount: number;
 }
 
-export const useImportSubmit = (): UseImportSubmitResult => {
+export const useImportSubmit = (
+  rules: ReadonlyArray<RuleRecord>,
+  addTransactions: (transactions: ReadonlyArray<StoredTransaction>) => void,
+): UseImportSubmitResult => {
   const rows = useImportWizardStore((state) => state.rows);
   const entries = useImportWizardStore((state) => state.anonymizationEntries);
   const batchId = useImportWizardStore((state) => state.batchId);
@@ -32,7 +38,6 @@ export const useImportSubmit = (): UseImportSubmitResult => {
   );
   const setSubmitting = useImportWizardStore((state) => state.setSubmitting);
   const setSubmitError = useImportWizardStore((state) => state.setSubmitError);
-  const submissionInFlight = useRef(false);
   const [progress, setProgress] = useState<ImportProgress>(
     INITIAL_IMPORT_PROGRESS,
   );
@@ -42,15 +47,13 @@ export const useImportSubmit = (): UseImportSubmitResult => {
   const canSubmit =
     importableCount > 0 &&
     !isWizardSubmitting &&
-    !submissionInFlight.current &&
     progress.status !== IMPORT_PROGRESS_STATUS.completed;
 
   const handleSubmit = async (): Promise<void> => {
-    if (!canSubmit || submissionInFlight.current) {
+    if (!canSubmit || useImportWizardStore.getState().isSubmitting) {
       return;
     }
 
-    submissionInFlight.current = true;
     setSubmitting(true);
     setSubmitError(undefined);
     setProgress({
@@ -63,6 +66,7 @@ export const useImportSubmit = (): UseImportSubmitResult => {
     if (batchId === undefined) {
       useImportWizardStore.setState({ batchId: stableBatchId });
     }
+
     const completedAt = new Date().toISOString();
 
     try {
@@ -74,7 +78,7 @@ export const useImportSubmit = (): UseImportSubmitResult => {
       );
       const categorized = categorizeImportedTransactions(
         prepared.records,
-        useRulesStore.getState().rules,
+        rules,
       );
       const result = await saveImportedBatch(categorized, {
         batchId: stableBatchId,
@@ -86,9 +90,7 @@ export const useImportSubmit = (): UseImportSubmitResult => {
       });
       const historyRecord = result.historyRecord;
 
-      useTransactionsStore.setState((state) => ({
-        transactions: [...state.transactions, ...result.written],
-      }));
+      addTransactions(result.written);
       useImportHistoryStore.getState().addRecord(historyRecord);
       setProgress({
         totalRows: importableCount,
@@ -99,7 +101,7 @@ export const useImportSubmit = (): UseImportSubmitResult => {
         status: IMPORT_PROGRESS_STATUS.completed,
       });
       useImportWizardStore.getState().reset();
-    } catch (error: unknown) {
+    } catch (error) {
       const message =
         error instanceof Error ? error.message : LOCAL_IMPORT_FAILED;
       setSubmitError(message);
@@ -110,9 +112,18 @@ export const useImportSubmit = (): UseImportSubmitResult => {
       }));
     } finally {
       setSubmitting(false);
-      submissionInFlight.current = false;
     }
   };
 
-  return { progress, handleSubmit, canSubmit, importableCount };
+  const handleSubmitFromButton = (): void => {
+    void handleSubmit();
+  };
+
+  return {
+    progress,
+    handleSubmit,
+    handleSubmitFromButton,
+    canSubmit,
+    importableCount,
+  };
 };

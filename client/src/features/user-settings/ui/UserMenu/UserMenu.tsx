@@ -1,5 +1,6 @@
 // User Settings — UserMenu Component (dropdown for sidebar)
 
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LogOut, Settings } from 'lucide-react';
 
@@ -8,6 +9,10 @@ import { useUserMenu } from '#features/user-settings/ui/hooks/useUserMenu';
 export const UserMenu = (): React.JSX.Element | null => {
   const { t } = useTranslation();
   const { isOpen, handleClose, handleSettings, handleLogout } = useUserMenu();
+
+  const handleLogoutFromClick = useCallback((): void => {
+    void handleLogout();
+  }, [handleLogout]);
 
   if (!isOpen) {
     return null;
@@ -44,7 +49,7 @@ export const UserMenu = (): React.JSX.Element | null => {
         <button
           type="button"
           role="menuitem"
-          onClick={handleLogout}
+          onClick={handleLogoutFromClick}
           className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 py-3 text-base text-expense transition-colors hover:bg-surface-3 lg:min-h-0 lg:gap-2 lg:py-2 lg:text-sm"
         >
           <LogOut size={16} aria-hidden="true" />

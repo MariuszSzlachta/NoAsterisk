@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { dualRootRotationDtoLimits } from '@vault-protocol/presentation/dto/dual-root-rotation/constants';
-import { lowercaseHexPattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/lowercase-hex.pattern';
+import { lowercaseHexPattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/lowercase-hex';
 export const prepareRotationSchema = z
   .object({
     vaultId: z.uuid(),

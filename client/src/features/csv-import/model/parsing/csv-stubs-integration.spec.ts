@@ -14,18 +14,23 @@ const STUBS_DIR = resolve(__dirname, '../../../../../../stubs/csv');
 
 const loadStub = (
   filename: string,
-): { buffer: ArrayBuffer; encoding: string; text: string } => {
+): {
+  readonly buffer: ArrayBuffer;
+  readonly encoding: string;
+  readonly text: string;
+} => {
   const raw = readFileSync(resolve(STUBS_DIR, filename));
   const buffer = raw.buffer.slice(
     raw.byteOffset,
     raw.byteOffset + raw.byteLength,
   );
   const encoding = detectEncoding(buffer);
-  let text = decodeBuffer(buffer, encoding);
+  const decodedText = decodeBuffer(buffer, encoding);
   // Strip BOM
-  if (text.startsWith('\uFEFF')) {
-    text = text.slice(1);
-  }
+  const text = decodedText.startsWith('\uFEFF')
+    ? decodedText.slice(1)
+    : decodedText;
+
   return { buffer, encoding, text };
 };
 

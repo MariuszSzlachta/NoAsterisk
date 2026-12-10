@@ -1,8 +1,12 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from '#shared/ui/Button';
+
+type ButtonVariant = NonNullable<ComponentProps<typeof Button>['variant']>;
+type ButtonSize = NonNullable<ComponentProps<typeof Button>['size']>;
 
 describe('Button', () => {
   describe('rendering', () => {
@@ -21,28 +25,29 @@ describe('Button', () => {
       expect(button.className).toContain('bg-primary');
     });
 
-    it.each(['primary', 'secondary', 'ghost', 'destructive'])(
-      'renders %s variant without error',
-      (variant) => {
-        render(<Button variant={variant}>Test</Button>);
+    const variants: readonly ButtonVariant[] = [
+      'primary',
+      'secondary',
+      'ghost',
+      'destructive',
+    ];
+    it.each(variants)('renders %s variant without error', (variant) => {
+      render(<Button variant={variant}>Test</Button>);
 
-        expect(screen.getByRole('button')).toBeInTheDocument();
-      },
-    );
+      expect(screen.getByRole('button')).toBeInTheDocument();
+    });
 
-    it.each(['sm', 'md', 'lg'])(
-      'renders %s size without error',
-      (size) => {
-        render(<Button size={size}>Test</Button>);
+    const sizes: readonly ButtonSize[] = ['sm', 'md', 'lg'];
+    it.each(sizes)('renders %s size without error', (size) => {
+      render(<Button size={size}>Test</Button>);
 
-        expect(screen.getByRole('button')).toBeInTheDocument();
-      },
-    );
+      expect(screen.getByRole('button')).toBeInTheDocument();
+    });
   });
 
   describe('interaction', () => {
     it('calls onClick when clicked', async () => {
-      const handleClick = vi.fn();
+      const handleClick = vi.fn<() => void>();
       render(<Button onClick={handleClick}>Click</Button>);
 
       await userEvent.click(screen.getByRole('button'));
@@ -51,7 +56,7 @@ describe('Button', () => {
     });
 
     it('does not call onClick when disabled', async () => {
-      const handleClick = vi.fn();
+      const handleClick = vi.fn<() => void>();
       render(
         <Button onClick={handleClick} disabled>
           Click

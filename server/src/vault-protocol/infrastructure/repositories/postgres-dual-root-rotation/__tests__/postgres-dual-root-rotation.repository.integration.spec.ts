@@ -1,9 +1,8 @@
-import { PostgresVaultEnrollmentRepository } from '@vault-protocol/infrastructure/postgres-vault-enrollment.repository';
+import { PostgresVaultEnrollmentRepository } from '@vault-protocol/infrastructure/repositories/postgres-vault-enrollment';
 import { buildTrustedEnrollmentProof } from '@vault-protocol/testing/buildTrustedEnrollmentProof';
 import { DomainError } from '@budget/domain';
 import { eq } from 'drizzle-orm';
-import type { Pool } from 'pg';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   vaultKeysets,
   vaultRotationChallenges,
@@ -16,24 +15,25 @@ import { FinalizeDualRootRotationHandler } from '@vault-protocol/application/com
 import { VaultSignatureVerifierAdapter } from '@vault-protocol/infrastructure/adapters/vault-signature-verifier';
 import { buildPostgresRotationFixture } from '@vault-protocol/testing/buildPostgresRotationFixture';
 import { signVaultRotation } from '@vault-protocol/testing/signVaultRotation';
-import { VaultRotationTranscript } from '@vault-protocol/domain/value-objects/vault-rotation-transcript';
-import { PostgresVaultDeviceRepository } from '@vault-protocol/infrastructure/postgres-vault-device.repository';
+import {
+  VaultRotationTranscript,
+  type VaultRotationTranscriptSnapshot,
+} from '@vault-protocol/domain/value-objects/vault-rotation-transcript';
+import { PostgresVaultDeviceRepository } from '@vault-protocol/infrastructure/repositories/postgres-vault-device';
 describe('PostgresDualRootRotationRepository', () => {
-  let pool: Pool | undefined;
-  let database: DrizzleDatabase;
-  beforeAll(async () => {
-    const connection = await createPostgresTestConnection();
-    pool = connection.pool;
-    database = connection.database;
-  });
+  const connectionPromise = createPostgresTestConnection();
+  const databasePromise = connectionPromise.then(
+    (connection): DrizzleDatabase => connection.database,
+  );
   afterEach(() => {
     jest.clearAllMocks();
     jest.restoreAllMocks();
   });
   afterAll(async () => {
-    await pool?.end();
+    await (await connectionPromise).pool.end();
   });
   it('should atomically replace authority and envelopes and preserve encrypted finances', async () => {
+    const database = await databasePromise;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const transcript = await repository.prepare(f.request, Date.now() + 30_000);
@@ -52,8 +52,8 @@ describe('PostgresDualRootRotationRepository', () => {
       .select()
       .from(vaultDeviceEnvelopes)
       .where(eq(vaultDeviceEnvelopes.deviceId, f.deviceRowId));
-    expect(envelopes.map((row) => row.envelope).sort()).toEqual(
-      [f.request.envelope, f.request.passkeyEnvelope].sort(),
+    expect(envelopes.map((row) => row.envelope).toSorted()).toEqual(
+      [f.request.envelope, f.request.passkeyEnvelope].toSorted(),
     );
     const rows = await database
       .select()
@@ -80,6 +80,7 @@ describe('PostgresDualRootRotationRepository', () => {
   ])(
     'should reject a re-signed completed retry with a changed %s',
     async (field) => {
+      const database = await databasePromise;
       const f = await buildPostgresRotationFixture(database);
       const repository = new PostgresDualRootRotationRepository(database);
       const original = await repository.prepare(f.request, Date.now() + 30_000);
@@ -88,27 +89,45 @@ describe('PostgresDualRootRotationRepository', () => {
         new VaultSignatureVerifierAdapter(),
       );
       await handler.execute(signVaultRotation(original, f.signature));
-      let replacement: Partial<typeof original.snapshot> = {
-        [field]: 'changed-value',
-      };
-      if (field === 'expiresAt')
-        replacement = { expiresAt: original.snapshot.expiresAt + 1 };
-      if (field === 'currentRecoveryPublicKey')
-        replacement = { currentRecoveryPublicKey: 'a'.repeat(64) };
-      if (field === 'workspaceId')
-        replacement = { workspaceId: '00000000-0000-4000-8000-000000000099' };
-      if (field === 'accountId')
-        replacement = { accountId: '00000000-0000-4000-8000-000000000099' };
-      if (field === 'vaultId')
-        replacement = { vaultId: '00000000-0000-4000-8000-000000000099' };
-      if (field === 'challenge') replacement = { challenge: 'Z'.repeat(43) };
-      if (field === 'nextRecoveryPublicKey')
-        replacement = { nextRecoveryPublicKey: 'c'.repeat(64) };
-      if (field === 'envelopePurpose')
-        replacement = {
-          envelopePurpose: 'passkey-wrap',
-          passkeyEnvelope: undefined,
-        };
+      const replacement: Partial<VaultRotationTranscriptSnapshot> = (() => {
+        if (field === 'envelopePurpose') {
+          return {
+            envelopePurpose: 'passkey-wrap',
+            passkeyEnvelope: undefined,
+          };
+        }
+
+        if (field === 'expiresAt') {
+          return { expiresAt: original.snapshot.expiresAt + 1 };
+        }
+
+        if (field === 'currentRecoveryPublicKey') {
+          return { currentRecoveryPublicKey: 'a'.repeat(64) };
+        }
+
+        if (field === 'workspaceId') {
+          return { workspaceId: '00000000-0000-4000-8000-000000000099' };
+        }
+
+        if (field === 'accountId') {
+          return { accountId: '00000000-0000-4000-8000-000000000099' };
+        }
+
+        if (field === 'vaultId') {
+          return { vaultId: '00000000-0000-4000-8000-000000000099' };
+        }
+
+        if (field === 'challenge') {
+          return { challenge: 'Z'.repeat(43) };
+        }
+
+        if (field === 'nextRecoveryPublicKey') {
+          return { nextRecoveryPublicKey: 'c'.repeat(64) };
+        }
+
+        return { [field]: 'changed-value' };
+      })();
+
       const changed = new VaultRotationTranscript({
         ...original.snapshot,
         ...replacement,
@@ -120,10 +139,11 @@ describe('PostgresDualRootRotationRepository', () => {
           signVaultRotation(changed, f.signature),
           Date.now() + 30_000,
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow(DomainError);
     },
   );
   it('should retain completed receipts after prepare cleanup and later authority changes', async () => {
+    const database = await databasePromise;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const first = await repository.prepare(f.request, Date.now() + 30_000);
@@ -144,8 +164,24 @@ describe('PostgresDualRootRotationRepository', () => {
     );
     await handler.execute(signVaultRotation(later, f.nextSignature));
     await handler.execute(signVaultRotation(first, f.signature));
+    const receipts = await database
+      .select({
+        challenge: vaultRotationChallenges.challenge,
+        nextKeyId: vaultRotationChallenges.nextKeyId,
+        consumedAt: vaultRotationChallenges.consumedAt,
+      })
+      .from(vaultRotationChallenges)
+      .where(eq(vaultRotationChallenges.vaultId, f.scope.vaultId));
+    expect(receipts).toHaveLength(2);
+    const retainedReceipt = receipts.find(
+      ({ challenge }) => challenge === first.snapshot.challenge,
+    );
+    expect(retainedReceipt).toBeDefined();
+    expect(retainedReceipt?.nextKeyId).toBe(first.snapshot.nextKeyId);
+    expect(retainedReceipt?.consumedAt).toBeInstanceOf(Date);
   });
   it('should renew expired preparation with the same opaque next roots', async () => {
+    const database = await databasePromise;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const authDeadline = Date.now() + 30_000;
@@ -168,6 +204,7 @@ describe('PostgresDualRootRotationRepository', () => {
     ).execute(signVaultRotation(renewed, f.signature));
   });
   it('should allow identical concurrent finalize only once and reject a competing rotation', async () => {
+    const database = await databasePromise;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const one = await repository.prepare(f.request, Date.now() + 30_000);
@@ -189,6 +226,7 @@ describe('PostgresDualRootRotationRepository', () => {
     ).rejects.toThrow(DomainError);
   });
   it('should roll back when the database deadline is expired despite a lagging application clock', async () => {
+    const database = await databasePromise;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const transcript = await repository.prepare(f.request, Date.now() + 30_000);
@@ -219,10 +257,11 @@ describe('PostgresDualRootRotationRepository', () => {
     expect(pending[0]?.consumedAt).toBeNull();
   });
   it('should reject revocation committed while finalize waits on the vault lock', async () => {
+    const database = await databasePromise;
+    const pool = (await connectionPromise).pool;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const transcript = await repository.prepare(f.request, Date.now() + 30_000);
-    if (pool === undefined) throw new Error('Missing isolated pool');
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -235,7 +274,9 @@ describe('PostgresDualRootRotationRepository', () => {
         signVaultRotation(transcript, f.signature),
         Date.now() + 30_000,
       );
-      const failure = expect(operation).rejects.toThrow(DomainError);
+      const failure = (async (): Promise<void> => {
+        await expect(operation).rejects.toThrow(DomainError);
+      })();
       await client.query(
         'UPDATE vault_devices SET revoked = true, status = $1 WHERE id = $2',
         ['revoked', f.deviceRowId],
@@ -248,6 +289,7 @@ describe('PostgresDualRootRotationRepository', () => {
     }
   });
   it('should reject preparation from another workspace or a revoked initiator', async () => {
+    const database = await databasePromise;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     await expect(
@@ -266,11 +308,12 @@ describe('PostgresDualRootRotationRepository', () => {
     ).rejects.toThrow(DomainError);
   });
   it('should reject fresh authentication that expires while waiting on the vault lock', async () => {
+    const database = await databasePromise;
+    const pool = (await connectionPromise).pool;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const transcript = await repository.prepare(f.request, Date.now() + 30_000);
     const proof = signVaultRotation(transcript, f.signature);
-    if (pool === undefined) throw new Error('Missing isolated pool');
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -283,7 +326,9 @@ describe('PostgresDualRootRotationRepository', () => {
         proof,
         Date.now() + 100,
       );
-      const failure = expect(operation).rejects.toThrow(DomainError);
+      const failure = (async (): Promise<void> => {
+        await expect(operation).rejects.toThrow(DomainError);
+      })();
       await client.query('SELECT pg_sleep(0.2)');
       await client.query('COMMIT');
       await failure;
@@ -305,13 +350,14 @@ describe('PostgresDualRootRotationRepository', () => {
     }
   });
   it('should roll back challenge consumption and authority when a write fails', async () => {
+    const database = await databasePromise;
+    const pool = (await connectionPromise).pool;
     const f = await buildPostgresRotationFixture(database);
     const repository = new PostgresDualRootRotationRepository(database);
     const transcript = await repository.prepare(
       { ...f.request, nextKeyId: 'forced-write-failure' },
       Date.now() + 30_000,
     );
-    if (pool === undefined) throw new Error('Missing isolated pool');
     await pool.query(
       "CREATE FUNCTION vault_review_fail_write() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.key_id = 'forced-write-failure' THEN RAISE EXCEPTION 'synthetic write failure'; END IF; RETURN NEW; END $$",
     );
@@ -325,7 +371,7 @@ describe('PostgresDualRootRotationRepository', () => {
           signVaultRotation(transcript, f.signature),
           Date.now() + 30_000,
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow('synthetic write failure');
       const rows = await database
         .select()
         .from(vaultRotationChallenges)
@@ -350,6 +396,7 @@ describe('PostgresDualRootRotationRepository', () => {
   it.each([false, true])(
     'should reject stale enrollment across rotation, enrollment committed=%s',
     async (committed) => {
+      const database = await databasePromise;
       const f = await buildPostgresRotationFixture(database);
       const enrollment = new PostgresVaultEnrollmentRepository(database);
       const targetDeviceId = 'synthetic-enrollment-race';
@@ -380,7 +427,10 @@ describe('PostgresDualRootRotationRepository', () => {
           f.signature,
         ),
       };
-      if (committed) await enrollment.finalize(request);
+      if (committed) {
+        await enrollment.finalize(request);
+      }
+
       const repository = new PostgresDualRootRotationRepository(database);
       const transcript = await repository.prepare(
         f.request,
@@ -390,12 +440,12 @@ describe('PostgresDualRootRotationRepository', () => {
         repository,
         new VaultSignatureVerifierAdapter(),
       ).execute(signVaultRotation(transcript, f.signature));
-      if (committed)
-        await expect(enrollment.confirm(request)).rejects.toThrow();
-      else
-        await expect(enrollment.finalize(request)).rejects.toThrow(
-          'Invalid trusted-device approval',
-        );
+      const rejection = committed
+        ? enrollment.confirm(request)
+        : enrollment.finalize(request);
+      await expect(rejection).rejects.toThrow(
+        committed ? Error : 'Invalid trusted-device approval',
+      );
     },
   );
 });

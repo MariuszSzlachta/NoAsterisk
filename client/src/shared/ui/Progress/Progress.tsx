@@ -1,18 +1,7 @@
-type ProgressColor = 'primary' | 'income' | 'expense' | 'warning';
+import { useMemo } from 'react';
 
-interface ProgressProps {
-  value: number;
-  max?: number;
-  color?: ProgressColor;
-  className?: string;
-}
-
-const COLOR_CLASSES: Record<ProgressColor, string> = {
-  primary: 'bg-primary',
-  income: 'bg-income',
-  expense: 'bg-expense',
-  warning: 'bg-warning',
-};
+import { PROGRESS_COLOR_CLASSES } from '#shared/ui/Progress/color-classes';
+import type { ProgressProps } from '#shared/ui/Progress/types';
 
 export const Progress = ({
   value,
@@ -20,19 +9,26 @@ export const Progress = ({
   color = 'primary',
   className = '',
 }: ProgressProps): React.JSX.Element => {
-  const percentage = Math.min(100, Math.max(0, (value / max) * 100));
+  const progressMax = Math.max(0, max);
+  const progressValue = Math.min(progressMax, Math.max(0, value));
+  const percentage =
+    progressMax === 0 ? 0 : (progressValue / progressMax) * 100;
+  const fillStyle = useMemo(
+    () => ({ width: `${String(percentage)}%` }),
+    [percentage],
+  );
 
   return (
     <div
       className={`h-2 w-full overflow-hidden rounded-full bg-surface-3 ${className}`}
       role="progressbar"
-      aria-valuenow={value}
+      aria-valuenow={progressValue}
       aria-valuemin={0}
-      aria-valuemax={max}
+      aria-valuemax={progressMax}
     >
       <div
-        className={`h-full rounded-full transition-all duration-300 ${COLOR_CLASSES[color]}`}
-        style={{ width: `${percentage}%` }}
+        className={`h-full rounded-full transition-all duration-300 ${PROGRESS_COLOR_CLASSES[color]}`}
+        style={fillStyle}
       />
     </div>
   );

@@ -1,38 +1,19 @@
 import { useTranslation } from 'react-i18next';
 
-import type {
-  AnalyticsFilters,
-  ChartType,
-  Granularity,
-  MetricType,
-  Period,
-} from '#features/analytics/model/types';
+import type { AnalyticsFilters } from '#features/analytics/model/types';
+import { CHART_TYPES } from '#features/analytics/ui/AnalyticsFilterControls/chart-types';
+import { getDesktopButtonClass } from '#features/analytics/ui/AnalyticsFilterControls/get-desktop-button-class';
+import { getMobileButtonClass } from '#features/analytics/ui/AnalyticsFilterControls/get-mobile-button-class';
+import { GRANULARITIES } from '#features/analytics/ui/AnalyticsFilterControls/granularities';
+import { METRICS } from '#features/analytics/ui/AnalyticsFilterControls/metrics';
+import { PERIODS } from '#features/analytics/ui/AnalyticsFilterControls/periods';
 import { useAnalyticsToolbar } from '#features/analytics/ui/hooks/useAnalyticsToolbar';
-
-const METRICS: MetricType[] = ['balance', 'income', 'expenses', 'savings'];
-const PERIODS: Period[] = ['1m', '3m', '6m', '1y', 'ytd'];
-const CHART_TYPES: ChartType[] = ['line', 'bar', 'area'];
-const GRANULARITIES: Granularity[] = ['daily', 'weekly', 'monthly'];
 
 interface AnalyticsFilterControlsProps {
   readonly filters: AnalyticsFilters;
   readonly onFiltersChange: (filters: AnalyticsFilters) => void;
   readonly variant: 'desktop' | 'mobile';
 }
-
-const getDesktopButtonClass = (active: boolean): string =>
-  `rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-    active
-      ? 'bg-primary text-white'
-      : 'bg-surface-2 text-muted-foreground hover:text-foreground'
-  }`;
-
-const getMobileButtonClass = (active: boolean): string =>
-  `min-h-12 rounded-md px-3 py-3 text-sm font-medium transition-colors ${
-    active
-      ? 'bg-primary text-primary-foreground'
-      : 'bg-surface-2 text-muted-foreground hover:text-foreground'
-  }`;
 
 export const AnalyticsFilterControls = ({
   filters,
@@ -51,7 +32,9 @@ export const AnalyticsFilterControls = ({
     return (
       <div className="flex flex-col gap-5">
         <div role="group" aria-label="Metryki" className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">{t('analytics.filters.metrics')}</span>
+          <span className="text-sm font-medium text-foreground">
+            {t('analytics.filters.metrics')}
+          </span>
           <div className="grid grid-cols-2 gap-2">
             {METRICS.map((metric) => (
               <button
@@ -59,7 +42,9 @@ export const AnalyticsFilterControls = ({
                 type="button"
                 aria-pressed={filters.metrics.includes(metric)}
                 onClick={createToggleMetricHandler(metric)}
-                className={getMobileButtonClass(filters.metrics.includes(metric))}
+                className={getMobileButtonClass(
+                  filters.metrics.includes(metric),
+                )}
               >
                 {t(`analytics.metrics.${metric}`)}
               </button>
@@ -67,8 +52,14 @@ export const AnalyticsFilterControls = ({
           </div>
         </div>
 
-        <div role="group" aria-label="Typ wykresu" className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">{t('analytics.filters.chartType')}</span>
+        <div
+          role="group"
+          aria-label="Typ wykresu"
+          className="flex flex-col gap-2"
+        >
+          <span className="text-sm font-medium text-foreground">
+            {t('analytics.filters.chartType')}
+          </span>
           <div className="grid grid-cols-3 gap-2">
             {CHART_TYPES.map((chartType) => (
               <button
@@ -76,7 +67,9 @@ export const AnalyticsFilterControls = ({
                 type="button"
                 aria-pressed={filters.chartType === chartType}
                 onClick={createSetChartTypeHandler(chartType)}
-                className={getMobileButtonClass(filters.chartType === chartType)}
+                className={getMobileButtonClass(
+                  filters.chartType === chartType,
+                )}
               >
                 {t(`analytics.chartTypes.${chartType}`)}
               </button>
@@ -85,7 +78,9 @@ export const AnalyticsFilterControls = ({
         </div>
 
         <div role="group" aria-label="Okres" className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">{t('analytics.filters.period')}</span>
+          <span className="text-sm font-medium text-foreground">
+            {t('analytics.filters.period')}
+          </span>
           <div className="grid grid-cols-3 gap-2">
             {PERIODS.map((period) => (
               <button
@@ -101,8 +96,14 @@ export const AnalyticsFilterControls = ({
           </div>
         </div>
 
-        <div role="group" aria-label="Granularność" className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">{t('analytics.filters.granularity')}</span>
+        <div
+          role="group"
+          aria-label="Granularność"
+          className="flex flex-col gap-2"
+        >
+          <span className="text-sm font-medium text-foreground">
+            {t('analytics.filters.granularity')}
+          </span>
           <div className="grid grid-cols-3 gap-2">
             {GRANULARITIES.map((granularity) => (
               <button
@@ -110,7 +111,9 @@ export const AnalyticsFilterControls = ({
                 type="button"
                 aria-pressed={filters.granularity === granularity}
                 onClick={createSetGranularityHandler(granularity)}
-                className={getMobileButtonClass(filters.granularity === granularity)}
+                className={getMobileButtonClass(
+                  filters.granularity === granularity,
+                )}
               >
                 {t(`analytics.granularity.${granularity}`)}
               </button>
@@ -182,7 +185,9 @@ export const AnalyticsFilterControls = ({
             type="button"
             aria-pressed={filters.granularity === granularity}
             onClick={createSetGranularityHandler(granularity)}
-            className={getDesktopButtonClass(filters.granularity === granularity)}
+            className={getDesktopButtonClass(
+              filters.granularity === granularity,
+            )}
           >
             {t(`analytics.granularity.${granularity}`)}
           </button>

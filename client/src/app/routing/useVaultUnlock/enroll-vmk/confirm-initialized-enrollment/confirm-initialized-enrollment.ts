@@ -17,7 +17,10 @@ export const confirmInitializedEnrollment = async (
   restore?: () => Promise<void>,
 ): Promise<void> => {
   assertEnrollmentInitializationCurrent(assertCurrent, isActive);
-  if (restore === undefined) await hydrateFinancialStores(isActive);
+  if (restore === undefined) {
+    await hydrateFinancialStores(isActive);
+  }
+
   assertEnrollmentInitializationCurrent(assertCurrent, isActive);
   const signature = await signEnrollmentDeviceMessage(
     signingKey,
@@ -36,8 +39,8 @@ export const confirmInitializedEnrollment = async (
   if (restore !== undefined) {
     await restore();
     assertEnrollmentInitializationCurrent(assertCurrent, isActive);
-    await completeEnrollmentRestore(() =>
-      assertEnrollmentInitializationCurrent(assertCurrent, isActive),
-    );
+    await completeEnrollmentRestore(() => {
+      assertEnrollmentInitializationCurrent(assertCurrent, isActive);
+    });
   }
 };

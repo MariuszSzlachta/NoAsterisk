@@ -1,40 +1,16 @@
+import type { StoredTransaction } from '#model/transaction/types';
+
+import { computeDelta } from '#features/dashboard-widgets/api/useKpiQuery/compute-delta/compute-delta';
+import { computeTrend } from '#features/dashboard-widgets/api/useKpiQuery/compute-trend/compute-trend';
+import type { KpiDto } from '#features/dashboard-widgets/api/useKpiQuery/types';
 import { formatAmount } from '#features/dashboard-widgets/model/transformers';
-import type { KpiDto, KpiId } from '#features/dashboard-widgets/model/types';
-import { useTransactionsStore } from '#model/transaction';
 import type { QueryState } from '#shared/api';
-
-export type { KpiDto, KpiId };
-
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Dashboard needs transaction data for KPI computation. Planned resolution: migrate to TanStack Query
-// with real API when backend provides aggregation endpoints.
-
-// ─── Helpers ─────────────────────────────────────────────────────
-
-const computeDelta = (current: number, previous: number): string | undefined => {
-  if (previous === 0) {
-    return undefined;
-  }
-  const percent = ((current - previous) / Math.abs(previous)) * 100;
-  const sign = percent >= 0 ? '+' : '';
-  return `${sign}${percent.toFixed(1)}%`;
-};
-
-const computeTrend = (current: number, previous: number): 'up' | 'down' | 'neutral' => {
-  if (current > previous) {
-    return 'up';
-  }
-  if (current < previous) {
-    return 'down';
-  }
-  return 'neutral';
-};
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export const useKpiQuery = (): QueryState<KpiDto[]> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-
+export const useKpiQuery = (
+  transactions: ReadonlyArray<StoredTransaction>,
+): QueryState<readonly KpiDto[]> => {
   const now = new Date();
   const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1)
     .toISOString()
@@ -81,14 +57,15 @@ export const useKpiQuery = (): QueryState<KpiDto[]> => {
     .reduce((sum, tx) => sum + tx.amount, 0);
   const prevSavings = prevIncome - prevExpenses;
 
-  const data: KpiDto[] = [
+  const data: readonly KpiDto[] = [
     {
       id: 'balance',
       label: 'Saldo',
       value: formatAmount(balance),
       deltaPercent: computeDelta(balance, prevBalance),
       trend: computeTrend(balance, prevBalance),
-      tooltip: 'Suma wszystkich środków na kontach. Zmiana procentowa vs poprzedni miesiąc.',
+      tooltip:
+        'Suma wszystkich środków na kontach. Zmiana procentowa vs poprzedni miesiąc.',
     },
     {
       id: 'income',
@@ -96,7 +73,8 @@ export const useKpiQuery = (): QueryState<KpiDto[]> => {
       value: formatAmount(income),
       deltaPercent: computeDelta(income, prevIncome),
       trend: computeTrend(income, prevIncome),
-      tooltip: 'Łączne wpływy w bieżącym miesiącu (wynagrodzenie, przelewy przychodzące).',
+      tooltip:
+        'Łączne wpływy w bieżącym miesiącu (wynagrodzenie, przelewy przychodzące).',
     },
     {
       id: 'expenses',
@@ -104,7 +82,8 @@ export const useKpiQuery = (): QueryState<KpiDto[]> => {
       value: formatAmount(expenses),
       deltaPercent: computeDelta(expenses, prevExpenses),
       trend: computeTrend(expenses, prevExpenses),
-      tooltip: 'Suma wydatków w bieżącym miesiącu. Wzrost oznacza większe wydatki niż wcześniej.',
+      tooltip:
+        'Suma wydatków w bieżącym miesiącu. Wzrost oznacza większe wydatki niż wcześniej.',
     },
     {
       id: 'savings',

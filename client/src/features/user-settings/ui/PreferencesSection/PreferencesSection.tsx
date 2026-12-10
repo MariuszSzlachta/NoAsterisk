@@ -1,18 +1,17 @@
 // User Settings — PreferencesSection Component
 
-import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { AlertTriangle } from 'lucide-react';
 
 import { usePreferencesSection } from '#features/user-settings/ui/hooks/usePreferencesSection';
-import { Button } from '#shared/ui/Button';
-import { Card } from '#shared/ui/Card';
-
 import { CURRENCY_OPTIONS } from '#features/user-settings/ui/PreferencesSection/constants/currency-options';
 import { DATE_FORMAT_OPTIONS } from '#features/user-settings/ui/PreferencesSection/constants/date-format-options';
 import { HOME_PAGE_OPTIONS } from '#features/user-settings/ui/PreferencesSection/constants/home-page-options';
 import { LANGUAGE_OPTIONS } from '#features/user-settings/ui/PreferencesSection/constants/language-options';
 import { THEME_OPTIONS } from '#features/user-settings/ui/PreferencesSection/constants/theme-options';
 import { PrefRow } from '#features/user-settings/ui/PreferencesSection/PrefRow';
+import { Button } from '#shared/ui/Button';
+import { Card } from '#shared/ui/Card';
 
 export const PreferencesSection = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -28,8 +27,12 @@ export const PreferencesSection = (): React.JSX.Element => {
   return (
     <Card className="">
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-foreground">{t('settings.preferences.title')}</h2>
-        <p className="text-xs text-muted-foreground">{t('settings.preferences.subtitle')}</p>
+        <h2 className="text-sm font-semibold text-foreground">
+          {t('settings.preferences.title')}
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          {t('settings.preferences.subtitle')}
+        </p>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-border">
@@ -88,8 +91,14 @@ export const PreferencesSection = (): React.JSX.Element => {
       {isDirty && (
         <div className="mt-4 flex items-center justify-between rounded-lg border border-warning/30 bg-warning/5 px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={14} className="text-warning" aria-hidden="true" />
-            <span className="text-xs font-medium text-warning">{t('settings.preferences.unsavedChanges')}</span>
+            <AlertTriangle
+              size={14}
+              className="text-warning"
+              aria-hidden="true"
+            />
+            <span className="text-xs font-medium text-warning">
+              {t('settings.preferences.unsavedChanges')}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={handleCancel}>

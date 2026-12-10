@@ -1,6 +1,5 @@
+import { isCategoryInfo } from '#model/category/is-category-info/is-category-info';
 import { describe, expect, it } from 'vitest';
-
-import { isCategoryInfo } from './is-category-info';
 
 describe('isCategoryInfo', () => {
   it('accepts a complete category record', () => {

@@ -9,8 +9,8 @@ import { createSignedTrustedFixture } from '#shared/adapters/vault-protocol/sign
 
 const boundary = vi.hoisted(() => ({
   approve: vi.fn<typeof createSignedTrustedApproval>(),
-  generation: 0,
-  unlocked: true,
+  generation: vi.fn<() => number>(() => 0),
+  unlocked: vi.fn<() => boolean>(() => true),
   listeners: new Set<() => void>(),
   context: {
     accountId: 'account',
@@ -26,8 +26,8 @@ vi.mock(
 );
 vi.mock('#shared/adapters/persistence', () => ({
   encryptedPersistence: {
-    getGeneration: () => boundary.generation,
-    isUnlocked: () => boundary.unlocked,
+    getGeneration: boundary.generation,
+    isUnlocked: boundary.unlocked,
     requireVaultSyncMaterial: () => ({ context: boundary.context }),
     subscribe: (listener: () => void) => {
       boundary.listeners.add(listener);
@@ -39,8 +39,8 @@ vi.mock('#shared/adapters/persistence', () => ({
 describe('useTrustedDeviceApproval', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    boundary.generation = 0;
-    boundary.unlocked = true;
+    boundary.generation.mockReturnValue(0);
+    boundary.unlocked.mockReturnValue(true);
     useTrustedDeviceApprovalStore.getState().reset();
   });
   afterEach(() => {
@@ -52,25 +52,33 @@ describe('useTrustedDeviceApproval', () => {
     const fixture = await createSignedTrustedFixture();
     const { result } = renderHook(useTrustedDeviceApproval);
     try {
-      act(() => result.current.handleStart());
-      act(() =>
+      act(() => {
+        result.current.handleStart();
+      });
+      act(() => {
         result.current.handleScan(
           JSON.stringify({
             ...fixture.request,
             intent: { ...fixture.request.intent, workspaceId: 'other' },
           }),
-        ),
-      );
+        );
+      });
       expect(result.current.data.isScanning).toBe(true);
       expect(result.current.data.error).toBe(
         'settings.vault.trustedDeviceError',
       );
-      act(() => result.current.handleScan(JSON.stringify(fixture.request)));
+      act(() => {
+        result.current.handleScan(JSON.stringify(fixture.request));
+      });
       expect(result.current.data.isConfirming).toBe(true);
       expect(result.current.data.error).toBeUndefined();
       expect(boundary.approve).not.toHaveBeenCalled();
-      act(() => result.current.handleCancel());
-      act(() => result.current.handleScanError('private-scanner-input'));
+      act(() => {
+        result.current.handleCancel();
+      });
+      act(() => {
+        result.current.handleScanError('private-scanner-input');
+      });
       expect(result.current.data.isIdle).toBe(true);
       expect(result.current.data.error).toBeUndefined();
     } finally {
@@ -82,19 +90,20 @@ describe('useTrustedDeviceApproval', () => {
     'discards a delayed response after %s and does not duplicate approval',
     async (invalidation) => {
       const fixture = await createSignedTrustedFixture();
-      const completion = {
-        resolve: (_response: SignedTrustedResponse): void => {
-          throw new Error('Deferred approval uninitialized');
-        },
-      };
+      const resolveApproval =
+        vi.fn<(response: SignedTrustedResponse) => void>();
       const pending = new Promise<SignedTrustedResponse>((resolve) => {
-        completion.resolve = resolve;
+        resolveApproval.mockImplementation(resolve);
       });
       boundary.approve.mockReturnValue(pending);
       const { result, unmount } = renderHook(useTrustedDeviceApproval);
       try {
-        act(() => result.current.handleStart());
-        act(() => result.current.handleScan(JSON.stringify(fixture.request)));
+        act(() => {
+          result.current.handleStart();
+        });
+        act(() => {
+          result.current.handleScan(JSON.stringify(fixture.request));
+        });
         act(() => {
           result.current.handleApprove();
           result.current.handleApprove();
@@ -102,16 +111,24 @@ describe('useTrustedDeviceApproval', () => {
         expect(result.current.data.isGenerating).toBe(true);
         expect(boundary.approve).toHaveBeenCalledOnce();
         act(() => {
-          if (invalidation === 'cancel') result.current.handleCancel();
-          else if (invalidation === 'unmount') unmount();
-          else {
-            if (invalidation === 'lock') boundary.unlocked = false;
-            else boundary.generation += 1;
-            boundary.listeners.forEach((listener) => listener());
+          if (invalidation === 'cancel') {
+            result.current.handleCancel();
+          } else if (invalidation === 'unmount') {
+            unmount();
+          } else {
+            if (invalidation === 'lock') {
+              boundary.unlocked.mockReturnValue(false);
+            } else {
+              boundary.generation.mockReturnValue(boundary.generation() + 1);
+            }
+
+            boundary.listeners.forEach((listener) => {
+              listener();
+            });
           }
         });
         await act(async () => {
-          completion.resolve(fixture.response);
+          resolveApproval(fixture.response);
           await pending;
         });
         expect(useTrustedDeviceApprovalStore.getState().phase).toEqual({

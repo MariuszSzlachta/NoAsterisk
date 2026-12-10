@@ -46,11 +46,13 @@ export const BudgetPeriodSection = ({
                   }`}
                   onClick={createPeriodHandler(period)}
                 >
-                  {period === 'monthly'
-                    ? t('budgets.form.periodMonthly')
-                    : period === 'yearly'
-                      ? t('budgets.form.periodYearly')
-                      : t('budgets.form.periodCustom')}
+                  {
+                    {
+                      monthly: t('budgets.form.periodMonthly'),
+                      yearly: t('budgets.form.periodYearly'),
+                      custom: t('budgets.form.periodCustom'),
+                    }[period]
+                  }
                 </Button>
               ))}
             </div>

@@ -1,22 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { ThemeContext, type Theme } from '#app/providers/ThemeContext';
-
-const STORAGE_KEY = 'budget-theme';
-const DARK_CLASS = 'dark';
-const LIGHT_CLASS = 'light';
-const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
-
-const getInitialTheme = (): Theme => {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === 'dark' || stored === 'light') {
-    return stored;
-  }
-  return window.matchMedia(DARK_MEDIA_QUERY).matches ? 'dark' : 'light';
-};
+import { createThemeContextValue } from '#app/providers/ThemeProvider/createThemeContextValue';
+import { getInitialTheme } from '#app/providers/ThemeProvider/getInitialTheme';
+import { THEME_CONFIGURATION } from '#app/providers/ThemeProvider/theme-configuration';
 
 interface ThemeProviderProps {
-  children: ReactNode;
+  readonly children: ReactNode;
 }
 
 export const ThemeProvider = ({
@@ -26,9 +16,9 @@ export const ThemeProvider = ({
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle(DARK_CLASS, theme === 'dark');
-    root.classList.toggle(LIGHT_CLASS, theme === 'light');
-    localStorage.setItem(STORAGE_KEY, theme);
+    root.classList.toggle(THEME_CONFIGURATION.darkClass, theme === 'dark');
+    root.classList.toggle(THEME_CONFIGURATION.lightClass, theme === 'light');
+    localStorage.setItem(THEME_CONFIGURATION.storageKey, theme);
   }, [theme]);
 
   const setTheme = useCallback((nextTheme: Theme): void => {
@@ -40,9 +30,10 @@ export const ThemeProvider = ({
       previousTheme === 'dark' ? 'light' : 'dark',
     );
   }, []);
+  const contextValue = createThemeContextValue(theme, toggleTheme, setTheme);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

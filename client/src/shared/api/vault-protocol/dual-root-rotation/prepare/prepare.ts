@@ -8,7 +8,7 @@ export const prepareDualRootRotation = async (
   input: PrepareDualRootRotationInput,
   signal?: AbortSignal,
 ): Promise<RotationTranscriptSnapshot> => {
-  const response = await apiClient.post<unknown, object>(
+  const response = await apiClient.post(
     dualRootRotationPaths.prepare,
     {
       vaultId: input.vaultId,
@@ -26,7 +26,10 @@ export const prepareDualRootRotation = async (
     signal === undefined ? undefined : { signal },
   );
   const parsed = rotationTranscriptSchema.safeParse(response);
-  if (!parsed.success) throw new Error('Invalid dual-root rotation transcript');
+  if (!parsed.success) {
+    throw new Error('Invalid dual-root rotation transcript');
+  }
+
   const transcript = parsed.data;
   const expiresAt = Date.parse(transcript.expiresAt);
   const now = Date.now();
@@ -45,7 +48,9 @@ export const prepareDualRootRotation = async (
     !Number.isSafeInteger(expiresAt) ||
     expiresAt <= now ||
     expiresAt > now + 60_000
-  )
+  ) {
     throw new Error('Dual-root rotation context mismatch');
+  }
+
   return transcript;
 };

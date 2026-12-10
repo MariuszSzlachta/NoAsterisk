@@ -13,57 +13,92 @@ const createFile = (content: string, name: string, size?: number): File => {
   if (size !== undefined) {
     Object.defineProperty(file, 'size', { value: size });
   }
+
   return file;
 };
 
 describe('validateFile', () => {
   it('accepts a valid .csv file', () => {
     const file = createFile('a,b,c', 'data.csv');
-    expect(() => validateFile(file)).not.toThrow();
+    expect(() => {
+      validateFile(file);
+    }).not.toThrow();
   });
 
   it('accepts uppercase .CSV extension', () => {
     const file = createFile('a,b,c', 'DATA.CSV');
-    expect(() => validateFile(file)).not.toThrow();
+    expect(() => {
+      validateFile(file);
+    }).not.toThrow();
   });
 
   it('throws INVALID_EXTENSION for non-.csv file', () => {
     const file = createFile('data', 'file.txt');
-    expect(() => validateFile(file)).toThrow(CsvParseError);
-    try {
-      validateFile(file);
-    } catch (err) {
-      expect((err satisfies CsvParseError).code).toBe('INVALID_EXTENSION');
-      expect((err satisfies CsvParseError).message).toBe(
-        'Only .csv files are supported',
-      );
-    }
+    const error = (() => {
+      try {
+        validateFile(file);
+      } catch (caught) {
+        if (caught instanceof CsvParseError) {
+          return caught;
+        }
+
+        throw caught;
+      }
+
+      throw new Error('Expected validation to reject a non-CSV file');
+    })();
+
+    expect(error).toBeInstanceOf(CsvParseError);
+    expect(error.code).toBe('INVALID_EXTENSION');
+    expect(error.message).toBe('Only .csv files are supported');
   });
 
   it('throws EMPTY_FILE for zero-size file', () => {
     const file = createFile('', 'empty.csv', 0);
-    expect(() => validateFile(file)).toThrow(CsvParseError);
-    try {
-      validateFile(file);
-    } catch (err) {
-      expect((err satisfies CsvParseError).code).toBe('EMPTY_FILE');
-    }
+    const error = (() => {
+      try {
+        validateFile(file);
+      } catch (caught) {
+        if (caught instanceof CsvParseError) {
+          return caught;
+        }
+
+        throw caught;
+      }
+
+      throw new Error('Expected validation to reject an empty file');
+    })();
+
+    expect(error).toBeInstanceOf(CsvParseError);
+    expect(error.code).toBe('EMPTY_FILE');
   });
 
   it('throws FILE_TOO_LARGE for file exceeding 10 MB', () => {
     const file = createFile('a', 'big.csv', 11 * 1024 * 1024);
-    expect(() => validateFile(file)).toThrow(CsvParseError);
-    try {
-      validateFile(file);
-    } catch (err) {
-      expect((err satisfies CsvParseError).code).toBe('FILE_TOO_LARGE');
-      expect((err satisfies CsvParseError).message).toContain('10 MB');
-    }
+    const error = (() => {
+      try {
+        validateFile(file);
+      } catch (caught) {
+        if (caught instanceof CsvParseError) {
+          return caught;
+        }
+
+        throw caught;
+      }
+
+      throw new Error('Expected validation to reject an oversized file');
+    })();
+
+    expect(error).toBeInstanceOf(CsvParseError);
+    expect(error.code).toBe('FILE_TOO_LARGE');
+    expect(error.message).toContain('10 MB');
   });
 
   it('accepts file exactly at 10 MB', () => {
     const file = createFile('a', 'exact.csv', 10 * 1024 * 1024);
-    expect(() => validateFile(file)).not.toThrow();
+    expect(() => {
+      validateFile(file);
+    }).not.toThrow();
   });
 });
 

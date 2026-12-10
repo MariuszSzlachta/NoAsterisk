@@ -6,6 +6,7 @@ export const persistInBackground = (operation: Promise<void>): void => {
     if (!wasUnlocked || !encryptedPersistence.isUnlocked()) {
       return;
     }
+
     encryptedPersistence.failClosed(error);
   });
 };

@@ -8,8 +8,10 @@ export const mapRotationChallengeToTranscript = (
   if (
     row.envelopePurpose !== 'device-wrap' &&
     row.envelopePurpose !== 'passkey-wrap'
-  )
+  ) {
     throw new DomainError('Dual-root vault rotation is unavailable');
+  }
+
   return new VaultRotationTranscript({
     accountId: row.userId,
     workspaceId: row.workspaceId,

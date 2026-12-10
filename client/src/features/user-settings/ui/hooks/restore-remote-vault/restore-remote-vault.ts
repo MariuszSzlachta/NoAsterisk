@@ -5,6 +5,7 @@ import { openRemoteVaultSnapshot } from '#features/user-settings/api/open-remote
 import { parseVaultPayload } from '#features/user-settings/model/parse-vault-payload';
 import { requiresVaultCheckpoint } from '#features/user-settings/model/requires-vault-checkpoint';
 import { isVaultCheckpointResponseFor } from '#features/user-settings/model/vault-checkpoint-qr';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
 import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
 import type { VaultCheckpointRestore } from '#features/user-settings/ui/hooks/restore-remote-vault/types';
 import { restoreVaultPayload } from '#features/user-settings/ui/hooks/restore-vault-payload';
@@ -16,9 +17,10 @@ import { createVaultAbortScope } from '#shared/adapters/persistence/session/crea
 import { syncSnapshotApi } from '#shared/api/vault-protocol/sync-snapshot-api';
 
 export const restoreRemoteVault = async (
+  collections: VaultCollectionBridge,
   recovery?: VaultCheckpointRestore,
 ): Promise<void> => {
-  const restoreScope = recovery?.scope ?? captureVaultRestoreScope();
+  const restoreScope = recovery?.scope ?? captureVaultRestoreScope(collections);
   return vaultOperationQueue(async () => {
     restoreScope.assertCurrent();
     const networkScope = createVaultAbortScope(
@@ -38,8 +40,9 @@ export const restoreRemoteVault = async (
       );
       assertCurrent();
       const snapshot = response.snapshot;
-      if (response.status !== 'available' || snapshot === undefined)
+      if (response.status !== 'available' || snapshot === undefined) {
         throw new Error('No remote snapshot');
+      }
 
       const metadata = persistenceSyncMetadata.get();
       const needsCheckpoint = requiresVaultCheckpoint(
@@ -47,8 +50,10 @@ export const restoreRemoteVault = async (
         metadata.observedRevision,
         metadata.highWaterEnvelopeHash,
       );
-      if (needsCheckpoint && recovery === undefined)
+      if (needsCheckpoint && recovery === undefined) {
         throw new Error('Vault checkpoint required');
+      }
+
       if (recovery !== undefined) {
         const { request, response: checkpoint } = recovery;
         if (
@@ -62,10 +67,11 @@ export const restoreRemoteVault = async (
           !isVaultCheckpointResponseFor(checkpoint, request) ||
           checkpoint.revision !== snapshot.revision ||
           checkpoint.envelopeHash !== snapshot.envelopeHash
-        )
+        ) {
           throw new Error(
             'Vault checkpoint does not match the current snapshot and recovery request',
           );
+        }
       }
 
       const plaintext = await openRemoteVaultSnapshot(
@@ -81,6 +87,7 @@ export const restoreRemoteVault = async (
       );
       await restoreVaultPayload(
         parseVaultPayload(plaintext),
+        collections,
         { ...restoreScope, assertCurrent },
         {
           revision: snapshot.revision,

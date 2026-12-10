@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 
-import { Button } from '#shared/ui/Button';
-
 import { DataPreviewTable } from '#features/csv-import/ui/DataPreviewTable';
 import { FieldAssignmentRow } from '#features/csv-import/ui/FieldAssignmentRow';
 import { useColumnMappingStep } from '#features/csv-import/ui/hooks/useColumnMappingStep';
+import { Button } from '#shared/ui/Button';
 
 export const ColumnMappingStep = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -65,7 +64,6 @@ export const ColumnMappingStep = (): React.JSX.Element => {
             />
           ))}
         </div>
-
       </div>
 
       {/* Navigation */}

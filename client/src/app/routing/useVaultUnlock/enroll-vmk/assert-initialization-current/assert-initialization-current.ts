@@ -3,5 +3,7 @@ export const assertEnrollmentInitializationCurrent = (
   isActive: () => boolean,
 ): void => {
   assertCurrent();
-  if (!isActive()) throw new Error('Enrollment initialization invalidated');
+  if (!isActive()) {
+    throw new Error('Enrollment initialization invalidated');
+  }
 };

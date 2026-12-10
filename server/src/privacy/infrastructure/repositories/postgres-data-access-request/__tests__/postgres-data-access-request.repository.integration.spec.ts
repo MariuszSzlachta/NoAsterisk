@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { createPostgresTestConnection } from '@shared/testing/postgres-test-connection/create-postgres-test-connection';
-import type { PostgresTestConnection } from '@shared/testing/postgres-test-connection/postgres-test-connection';
+import type { PostgresTestConnection } from '@shared/testing/postgres-test-connection/types';
 import {
   privacyDataAccessPackages,
   privacyDataAccessRequests,
@@ -10,21 +10,12 @@ import { PostgresDataAccessRequestRepository } from '@privacy/infrastructure/rep
 import { openRequestFixture } from '@privacy/domain/test-support/open-request-fixture';
 
 describe('Privacy case storage against migrated PostgreSQL', () => {
-  let connection: PostgresTestConnection;
-  let closeConnection: (() => Promise<void>) | undefined;
-  let repository: PostgresDataAccessRequestRepository;
-
-  beforeAll(async () => {
-    connection = await createPostgresTestConnection();
-    closeConnection = () => connection.pool.end();
-    repository = new PostgresDataAccessRequestRepository(connection.database);
-  });
-
-  afterAll(async () => {
-    await closeConnection?.();
-  });
-
   it('accepts one concurrent revision, rolls back a failed audit and removes expired packages', async () => {
+    const connection: PostgresTestConnection =
+      await createPostgresTestConnection();
+    const repository = new PostgresDataAccessRequestRepository(
+      connection.database,
+    );
     const request = openRequestFixture();
     const { id, version, openedAt: at } = request.record;
     const receiptKey = randomUUID();
@@ -62,7 +53,9 @@ describe('Privacy case storage against migrated PostgreSQL', () => {
         audit: { action: 'Verify', at, idempotencyKey: receiptKey },
         packageEffect: { kind: 'Replace', package: expiring },
       } satisfies Parameters<PostgresDataAccessRequestRepository['save']>[0];
-      await expect(repository.save(replacement)).rejects.toThrow();
+      await expect(repository.save(replacement)).rejects.toThrow(
+        'audit failed',
+      );
       const packagesAfterRollback = await connection.database
         .select({ requestId: privacyDataAccessPackages.requestId })
         .from(privacyDataAccessPackages)
@@ -117,6 +110,7 @@ describe('Privacy case storage against migrated PostgreSQL', () => {
       await connection.database
         .delete(privacyDataAccessRequests)
         .where(eq(privacyDataAccessRequests.id, id));
+      await connection.pool.end();
     }
   });
 });

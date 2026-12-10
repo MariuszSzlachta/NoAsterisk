@@ -12,10 +12,12 @@ export const parseDateFlexible = (value: string): string | null => {
     if (found !== null) {
       return found;
     }
+
     const match = trimmed.match(fmt.regex);
     if (!match) {
       return null;
     }
+
     const parsed = fmt.parse(match);
     if (
       parsed === null ||
@@ -23,6 +25,7 @@ export const parseDateFlexible = (value: string): string | null => {
     ) {
       return null;
     }
+
     return toIsoDateString(parsed.year, parsed.month, parsed.day);
   }, null);
 

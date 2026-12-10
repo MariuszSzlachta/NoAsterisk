@@ -4,5 +4,5 @@ export interface ImportHistoryDeleteDialogProps {
   readonly record: ImportHistoryRecord;
   readonly isDeleting: boolean;
   readonly onCancel: () => void;
-  readonly onConfirm: () => Promise<void>;
+  readonly onConfirm: () => void;
 }

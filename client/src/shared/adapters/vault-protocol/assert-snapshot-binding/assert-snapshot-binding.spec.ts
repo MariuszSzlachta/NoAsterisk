@@ -5,7 +5,12 @@ import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing
 import { opaqueSyncSnapshot } from '#shared/adapters/vault-protocol/opaque-sync-snapshot';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 
-const buildSnapshot = async () => {
+interface SnapshotFixture {
+  readonly envelope: Parameters<typeof assertSnapshotBinding>[0];
+  readonly metadata: Parameters<typeof assertSnapshotBinding>[1];
+}
+
+const buildSnapshot = async (): Promise<SnapshotFixture> => {
   const context = {
     accountId: 'test-account',
     workspaceId: 'test-workspace',

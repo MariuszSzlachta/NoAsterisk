@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { selectDateAnchoredRows } from './select-date-anchored-rows';
+import { selectDateAnchoredRows } from '#features/csv-import/model/parsing/csv-parser/helpers/select-date-anchored-rows/select-date-anchored-rows';
 
 describe('selectDateAnchoredRows', () => {
   const transaction = ['01.06.2025', '02.06.2025', 'Payment', '-10,00'];

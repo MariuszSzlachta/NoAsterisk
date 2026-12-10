@@ -5,7 +5,11 @@ import type { RecoveryBackupUpgradeState } from '#features/user-settings/model/r
 export const useRecoveryBackupUpgradeStore = create<RecoveryBackupUpgradeState>(
   (set) => ({
     phase: 'idle',
-    setPhase: (phase) => set({ phase }),
-    reset: () => set({ phase: 'idle' }),
+    setPhase: (phase) => {
+      set({ phase });
+    },
+    reset: () => {
+      set({ phase: 'idle' });
+    },
   }),
 );

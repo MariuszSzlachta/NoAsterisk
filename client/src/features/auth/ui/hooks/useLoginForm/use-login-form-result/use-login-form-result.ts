@@ -1,5 +1,3 @@
-import type { ChangeEvent, FormEvent } from 'react';
-
 import type { FieldErrors } from '#features/auth/model/types/field-errors';
 import type { LoginFormValues } from '#features/auth/model/types/login-form-values';
 
@@ -10,7 +8,11 @@ export interface UseLoginFormResult {
   readonly isSubmitting: boolean;
   readonly isPasskeySubmitting: boolean;
   readonly handlePasskeyLogin: () => void;
-  readonly handleEmailChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  readonly handlePasswordChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  readonly handleSubmit: (e: FormEvent) => void;
+  readonly handleEmailChange: (e: {
+    readonly target: { readonly value: string };
+  }) => void;
+  readonly handlePasswordChange: (e: {
+    readonly target: { readonly value: string };
+  }) => void;
+  readonly handleSubmit: (e: { readonly preventDefault: () => void }) => void;
 }

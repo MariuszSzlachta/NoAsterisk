@@ -1,5 +1,8 @@
-export const createPersistenceLockedError = (): Error => {
-  const error = new Error('Encrypted financial persistence is locked');
-  error.name = 'PersistenceLockedError';
-  return error;
-};
+class PersistenceLockedError extends Error {
+  override get name(): string {
+    return 'PersistenceLockedError';
+  }
+}
+
+export const createPersistenceLockedError = (): Error =>
+  new PersistenceLockedError('Encrypted financial persistence is locked');

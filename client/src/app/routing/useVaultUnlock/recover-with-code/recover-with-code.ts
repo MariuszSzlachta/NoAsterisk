@@ -20,8 +20,10 @@ export const recoverWithCode = async (
       bootstrap.status === 'empty' ||
       bootstrap.recoveryPublicKey !==
         bytesToHex(deriveRecoveryPublicKey(recoverySeed))
-    )
+    ) {
       throw new Error('Recovery authority is unavailable');
+    }
+
     await enrollVmk(
       accountId,
       workspaceId,

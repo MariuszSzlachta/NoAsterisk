@@ -1,8 +1,11 @@
+import { useMemo } from 'react';
+
 import type { CategoryBreakdownItem } from '#features/analytics/model/types';
 import { Button } from '#shared/ui/Button';
 
 interface BreakdownListItemProps {
   readonly item: CategoryBreakdownItem;
+  readonly categoryLabel: string;
   readonly color: string;
   readonly maxAmount: number;
   readonly isSelected: boolean;
@@ -12,6 +15,7 @@ interface BreakdownListItemProps {
 
 export const BreakdownListItem = ({
   item,
+  categoryLabel,
   color,
   maxAmount,
   isSelected,
@@ -20,6 +24,11 @@ export const BreakdownListItem = ({
 }: BreakdownListItemProps): React.JSX.Element => {
   // Progress bar width is relative to the largest category — the top category fills 100%.
   const barWidth = maxAmount > 0 ? (item.amount / maxAmount) * 100 : 0;
+  const dotStyle = useMemo(() => ({ backgroundColor: color }), [color]);
+  const barStyle = useMemo(
+    () => ({ width: `${String(barWidth)}%`, backgroundColor: color }),
+    [barWidth, color],
+  );
 
   return (
     <li>
@@ -35,9 +44,9 @@ export const BreakdownListItem = ({
           <span className="flex items-center gap-2">
             <span
               className="inline-block h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: color }}
+              style={dotStyle}
             />
-            <span className="text-sm text-foreground">{item.category}</span>
+            <span className="text-sm text-foreground">{categoryLabel}</span>
           </span>
           <span className="flex items-center gap-3">
             <span className="font-mono text-sm tabular-nums text-foreground">
@@ -51,7 +60,7 @@ export const BreakdownListItem = ({
         <span className="h-2 w-full overflow-hidden rounded-full bg-surface-3">
           <span
             className="block h-full rounded-full transition-all duration-300"
-            style={{ width: `${barWidth}%`, backgroundColor: color }}
+            style={barStyle}
           />
         </span>
       </Button>

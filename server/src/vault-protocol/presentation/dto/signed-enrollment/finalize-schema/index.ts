@@ -1,1 +1,1 @@
-export { finalizeSignedEnrollmentSchema } from './finalize.schema';
+export { finalizeSignedEnrollmentSchema } from './finalize-schema';

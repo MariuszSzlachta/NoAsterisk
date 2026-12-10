@@ -1,6 +1,8 @@
 import type { SelectOption } from '#shared/ui/Select';
 
-export const FIELD_OPTIONS = (t: (key: string) => string): SelectOption[] => [
+export const FIELD_OPTIONS = (
+  t: (key: string) => string,
+): readonly SelectOption[] => [
   { value: '', label: t('import.mapping.skip') },
   { value: 'date', label: t('import.mapping.fields.date') },
   { value: 'title', label: t('import.mapping.fields.title') },

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  BudgetDto,
-  KpiDto,
-  RecentTransactionDto,
-} from '#features/dashboard-widgets/model/types';
-
 import {
   formatAmount,
   getCategoryColor,
@@ -15,7 +9,13 @@ import {
   mapKpiDtoToVm,
   mapRecentTransactionDtoToVm,
   toMonthlyAmount,
-} from './transformers';
+} from '#features/dashboard-widgets/model/transformers';
+import type {
+  BudgetDto,
+  KpiDto,
+  RecentTransactionDto,
+} from '#features/dashboard-widgets/model/types';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 const STUB_ICON = null;
 
@@ -216,15 +216,15 @@ describe('groupCategoryTail', () => {
 
   it('groups items beyond top 6 into "Inne" bucket', () => {
     const data = Array.from({ length: 8 }, (_, i) => ({
-      label: `Cat ${i}`,
+      label: `Cat ${String(i)}`,
       value: 100 - i * 10,
     }));
 
     const result = groupCategoryTail(data);
 
     expect(result).toHaveLength(7);
-    expect(result[6].label).toBe('Inne (2 kategorii)');
-    expect(result[6].value).toBe(40 + 30); // last two items: value 40, 30
+    expect(getArrayEntry(result, 6).label).toBe('Inne (2 kategorii)');
+    expect(getArrayEntry(result, 6).value).toBe(40 + 30); // last two items: value 40, 30
   });
 
   it('sorts by value descending before grouping', () => {
@@ -240,9 +240,9 @@ describe('groupCategoryTail', () => {
 
     const result = groupCategoryTail(data);
 
-    expect(result[0].label).toBe('High');
-    expect(result[6].label).toBe('Inne (1 kategorii)');
-    expect(result[6].value).toBe(10);
+    expect(getArrayEntry(result, 0).label).toBe('High');
+    expect(getArrayEntry(result, 6).label).toBe('Inne (1 kategorii)');
+    expect(getArrayEntry(result, 6).value).toBe(10);
   });
 });
 

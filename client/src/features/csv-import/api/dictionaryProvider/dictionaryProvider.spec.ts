@@ -4,17 +4,19 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { fetchDictionaries } from '#features/csv-import/api/fetchDictionaries';
 import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
 
 const mockFetchDictionaries = vi.fn<() => Promise<DictionarySet>>();
 
-vi.mock('../fetchDictionaries', () => ({
-  fetchDictionaries: (...args: unknown[]) =>
+vi.mock('#features/csv-import/api/fetchDictionaries', () => ({
+  fetchDictionaries: (...args: Parameters<typeof fetchDictionaries>) =>
     mockFetchDictionaries(...(args satisfies [])),
 }));
 
 // Must import AFTER mocks are set up
-const { dictionaryProvider } = await import('./dictionaryProvider');
+const { dictionaryProvider } =
+  await import('#features/csv-import/api/dictionaryProvider/dictionaryProvider');
 
 const buildApiResponse = (): DictionarySet => ({
   firstNames: new Set(['anna', 'jan']),

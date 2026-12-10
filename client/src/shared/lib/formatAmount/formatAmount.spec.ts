@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAmount } from './formatAmount';
+import { formatAmount } from '#shared/lib/formatAmount/formatAmount';
 
 describe('formatAmount', () => {
   it('formats amounts with two decimal places using the Polish locale', () => {
-    expect(formatAmount(12345.5).replace(/\s/g, ' ')).toBe('12 345,50');
+    const formattedAmount = formatAmount(12345.5)
+      .replaceAll('\u00a0', ' ')
+      .replaceAll('\u202f', ' ');
+
+    expect(formattedAmount).toBe('12 345,50');
   });
 
   it('rounds to two decimal places and preserves the sign', () => {

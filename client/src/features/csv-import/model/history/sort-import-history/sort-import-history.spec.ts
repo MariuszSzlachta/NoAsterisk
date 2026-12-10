@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { sortImportHistory } from '#features/csv-import/model/history/sort-import-history';
+import type { ImportHistoryRecord } from '#features/csv-import/model/history/types';
 
-const createRecord = (batchId: string, completedAt: string) => ({
+const createRecord = (
+  batchId: string,
+  completedAt: string,
+): ImportHistoryRecord => ({
   batchId,
   fileName: `${batchId}.csv`,
   completedAt,

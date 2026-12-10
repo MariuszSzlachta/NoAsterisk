@@ -1,1 +1,1 @@
-export { enrollmentTranscriptBaseSchema } from './base.schema';
+export { enrollmentTranscriptBaseSchema } from './base-schema';

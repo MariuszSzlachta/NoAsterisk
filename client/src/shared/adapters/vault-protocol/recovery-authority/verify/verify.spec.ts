@@ -5,10 +5,8 @@ import { verifyRecoveryMessage } from '#shared/adapters/vault-protocol/recovery-
 
 describe('recovery message verification', () => {
   it('should reject a small-order identity forgery consistently with the server', () => {
-    const identity = new Uint8Array(32);
-    identity[0] = 1;
-    const signature = new Uint8Array(64);
-    signature[0] = 1;
+    const identity = Uint8Array.of(1, ...new Uint8Array(31));
+    const signature = Uint8Array.of(1, ...new Uint8Array(63));
     expect(verifyRecoveryMessage(identity, Uint8Array.of(1), signature)).toBe(
       false,
     );
@@ -22,6 +20,9 @@ describe('recovery message verification', () => {
 
   it('should reject a changed message, signature, or authority', () => {
     const vector = buildRecoverySignatureVector();
+    const changedSignature = Uint8Array.from(vector.signature, (byte, index) =>
+      index === 0 ? 0 : byte,
+    );
     expect(
       verifyRecoveryMessage(
         vector.publicKey,
@@ -29,9 +30,8 @@ describe('recovery message verification', () => {
         vector.signature,
       ),
     ).toBe(false);
-    vector.signature[0] = 0;
     expect(
-      verifyRecoveryMessage(vector.publicKey, vector.message, vector.signature),
+      verifyRecoveryMessage(vector.publicKey, vector.message, changedSignature),
     ).toBe(false);
     expect(
       verifyRecoveryMessage(

@@ -1,27 +1,34 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useLoginMutation } from '#features/auth/api/useLoginMutation/useLoginMutation';
 import { ApiError } from '#shared/api';
-
-import { useLoginMutation } from './useLoginMutation';
+import type { JsonValue } from '#shared/types/json-value';
 
 const mocks = vi.hoisted(() => ({
-  clearHandoff: vi.fn(),
-  post: vi.fn(),
-  setAccessToken: vi.fn(),
-  setAccountContext: vi.fn(),
-  setLoginSubmitting: vi.fn(),
+  clearHandoff:
+    vi.fn<
+      typeof import('#shared/adapters/webauthn/passkey-unlock-handoff').passkeyUnlockHandoff.clear
+    >(),
+  post: vi.fn<typeof import('#shared/api').apiClient.post>(),
+  setAccessToken:
+    vi.fn<typeof import('#shared/api/auth-tokens').authTokens.setAccessToken>(),
+  setAccountContext:
+    vi.fn<
+      typeof import('#shared/adapters/persistence').encryptedPersistence.setAccountContext
+    >(),
 }));
 
 vi.mock('#shared/api', () => ({
   apiClient: { post: mocks.post },
   ApiError: class ApiError extends Error {
-    constructor(
-      message: string,
-      readonly status: number,
-      readonly body?: unknown,
-    ) {
+    readonly status: number;
+    readonly body?: JsonValue;
+
+    constructor(message: string, status: number, body?: JsonValue) {
       super(message);
+      this.status = status;
+      this.body = body;
     }
   },
 }));
@@ -36,14 +43,6 @@ vi.mock('#shared/adapters/persistence', () => ({
 
 vi.mock('#shared/adapters/webauthn/passkey-unlock-handoff', () => ({
   passkeyUnlockHandoff: { clear: mocks.clearHandoff },
-}));
-
-vi.mock('#features/auth/store/useAuthStore', () => ({
-  useAuthStore: (
-    selector: (state: {
-      setLoginSubmitting: typeof mocks.setLoginSubmitting;
-    }) => unknown,
-  ) => selector({ setLoginSubmitting: mocks.setLoginSubmitting }),
 }));
 
 const response = {
@@ -83,7 +82,6 @@ describe('useLoginMutation', () => {
       'user-1',
       'workspace-1',
     );
-    expect(mocks.setLoginSubmitting.mock.calls).toEqual([[true], [false]]);
     expect(result.current.error).toBeUndefined();
     expect(result.current.isLoading).toBe(false);
   });
@@ -103,6 +101,5 @@ describe('useLoginMutation', () => {
 
     expect(result.current.error).toBe('auth.login.invalidCredentials');
     expect(result.current.isLoading).toBe(false);
-    expect(mocks.setLoginSubmitting).toHaveBeenLastCalledWith(false);
   });
 });

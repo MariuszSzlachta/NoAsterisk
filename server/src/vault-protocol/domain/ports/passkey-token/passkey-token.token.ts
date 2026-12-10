@@ -1,0 +1,1 @@
+export const PASSKEY_TOKEN_PORT = Symbol('PASSKEY_TOKEN_PORT');

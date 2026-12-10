@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { BudgetViewModel } from '#features/budgets/model/types/budget-view-model';
 import { useBudgetsStore } from '#features/budgets/store/useBudgetsStore';
 import { usePeriodHistoryStore } from '#features/budgets/store/usePeriodHistoryStore';
-import type { BudgetViewModel } from '#features/budgets/model/types/budget-view-model';
-import { usePeriodClosure } from './usePeriodClosure';
+import { usePeriodClosure } from '#features/budgets/ui/hooks/usePeriodClosure/usePeriodClosure';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ const buildVM = (overrides?: Partial<BudgetViewModel>): BudgetViewModel => ({
 });
 
 describe('usePeriodClosure', () => {
-  const mockOnClose = vi.fn();
+  const mockOnClose = vi.fn<() => void>();
 
   beforeEach(() => {
     useBudgetsStore.setState({ budgets: [] });
@@ -47,7 +48,8 @@ describe('usePeriodClosure', () => {
     });
   });
 
-  const getBudgetId = (): string => useBudgetsStore.getState().budgets[0].id;
+  const getBudgetId = (): string =>
+    getArrayEntry(useBudgetsStore.getState().budgets, 0).id;
 
   it('initializes with carry_forward when remaining > 0', () => {
     const budgetId = getBudgetId();

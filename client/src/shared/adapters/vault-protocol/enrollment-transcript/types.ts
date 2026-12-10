@@ -28,7 +28,7 @@ export type SignedEnrollmentInput =
   | Omit<
       Extract<
         EnrollmentTranscriptSnapshot,
-        { purpose: 'initial' | 'recovery' }
+        { readonly purpose: 'initial' | 'recovery' }
       >,
       | 'challenge'
       | 'createdAt'
@@ -39,7 +39,7 @@ export type SignedEnrollmentInput =
       | 'workspaceId'
     >
   | Omit<
-      Extract<EnrollmentTranscriptSnapshot, { purpose: 'trusted' }>,
+      Extract<EnrollmentTranscriptSnapshot, { readonly purpose: 'trusted' }>,
       | 'challenge'
       | 'createdAt'
       | 'expiresAt'

@@ -34,7 +34,7 @@ describe('rotation backup confirmation', () => {
       try {
         await expect(
           confirmVaultRotationBackup(database, operation, key, () => undefined),
-        ).rejects.toThrow();
+        ).rejects.toThrow('Pending rotation context changed');
         expect((await database.metadata.get('vault'))?.pendingRotation).toEqual(
           metadata.pendingRotation,
         );
@@ -46,9 +46,9 @@ describe('rotation backup confirmation', () => {
 
   it('should roll back confirmation when its session expires during the native write', async () => {
     const { database, metadata } = await buildRotationJournalDatabase();
-    let isCurrent = true;
+    const session = new AbortController();
     database.metadata.hook('updating', () => {
-      isCurrent = false;
+      session.abort();
     });
     try {
       await expect(
@@ -57,7 +57,9 @@ describe('rotation backup confirmation', () => {
           'test-rotation',
           'next-key',
           () => {
-            if (!isCurrent) throw new Error('Session expired');
+            if (session.signal.aborted) {
+              throw new Error('Session expired');
+            }
           },
         ),
       ).rejects.toThrow('Session expired');

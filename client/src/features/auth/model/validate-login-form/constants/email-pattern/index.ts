@@ -1,1 +1,1 @@
-export { EMAIL_PATTERN } from './email-pattern';
+export { EMAIL_PATTERN } from './email-pattern.pattern';

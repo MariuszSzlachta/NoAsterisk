@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CsvParseError } from '#features/csv-import/model/parsing/csv-parser/helpers/csv-parse-error';
 import { parseCsvFile } from '#features/csv-import/model/parsing/csv-parser/parse-csv-file';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 const createCsvFile = (content: string, name = 'test.csv'): File =>
   new File([content], name, { type: 'text/csv' });
@@ -30,7 +31,7 @@ describe('parseCsvFile (orchestrator)', () => {
     const result = await parseCsvFile(createCsvFile(csv));
 
     expect(result.separator).toBe(',');
-    expect(result.rows[0]['Amount']).toBe('-12.50');
+    expect(getArrayEntry(result.rows, 0)['Amount']).toBe('-12.50');
   });
 
   it('rejects non-.csv files', async () => {
@@ -54,6 +55,6 @@ describe('parseCsvFile (orchestrator)', () => {
     const csv = 'A;B;C\n"hello;world";foo;bar\n';
     const result = await parseCsvFile(createCsvFile(csv));
 
-    expect(result.rows[0]['A']).toBe('hello;world');
+    expect(getArrayEntry(result.rows, 0)['A']).toBe('hello;world');
   });
 });

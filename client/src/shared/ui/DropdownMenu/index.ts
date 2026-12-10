@@ -1,6 +1,6 @@
 export { DropdownMenu } from './DropdownMenu';
 export type {
+  DropdownMenuEntry,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuEntry,
-} from './DropdownMenu';
+} from './types';

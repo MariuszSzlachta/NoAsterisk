@@ -1,0 +1,1 @@
+export { demoTransactionDescriptions } from './demoTransactionDescriptions';

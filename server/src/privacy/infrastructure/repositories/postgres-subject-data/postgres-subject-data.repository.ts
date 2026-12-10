@@ -1,4 +1,4 @@
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import type { BackendDataSource } from '@privacy/domain/aggregates/data-access-request/types';
 import type { SubjectDataRepositoryPort } from '@privacy/domain/ports/subject-data-repository';
 import type {

@@ -1,3 +1,6 @@
+import { TransactionsContent } from '#pages/TransactionsPage/TransactionsContent';
+import { TransactionsEmptyState } from '#pages/TransactionsPage/TransactionsEmptyState';
+import { useRulesStore } from '#features/admin-rules';
 import {
   TransactionFormModal,
   useAddTransactionModal,
@@ -5,12 +8,10 @@ import {
   useTransactionsPageWiring,
 } from '#features/transactions';
 
-import { TransactionsContent } from '#pages/TransactionsPage/TransactionsContent';
-import { TransactionsEmptyState } from '#pages/TransactionsPage/TransactionsEmptyState';
-
 // ─── Page ────────────────────────────────────────────────────────
 
 export const TransactionsPage = (): React.JSX.Element => {
+  const rules = useRulesStore((state) => state.rules);
   const { isEmpty } = useTransactionsEmpty();
   const {
     selectionCount,
@@ -18,7 +19,8 @@ export const TransactionsPage = (): React.JSX.Element => {
     handleSelectionChange,
     handleBulkCategoryChange,
   } = useTransactionsPageWiring();
-  const { isModalOpen, handleOpenModal, handleCloseModal } = useAddTransactionModal();
+  const { isModalOpen, handleOpenModal, handleCloseModal } =
+    useAddTransactionModal();
 
   return (
     <>
@@ -33,7 +35,11 @@ export const TransactionsPage = (): React.JSX.Element => {
           onAddTransaction={handleOpenModal}
         />
       )}
-      <TransactionFormModal isOpen={isModalOpen} onClose={handleCloseModal} />
+      <TransactionFormModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        rules={rules}
+      />
     </>
   );
 };

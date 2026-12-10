@@ -9,7 +9,7 @@ export const prepareRecoveryRegistration = async (
   input: RecoveryRegistrationRequest,
   signal: AbortSignal,
 ): Promise<RecoveryRegistrationIntent> => {
-  const response = await apiClient.post<unknown, object>(
+  const response = await apiClient.post(
     RECOVERY_REGISTRATION_PATHS.prepare,
     {
       vaultId: input.vaultId,
@@ -21,8 +21,10 @@ export const prepareRecoveryRegistration = async (
     { signal },
   );
   const parsed = recoveryRegistrationSchema.safeParse(response);
-  if (!parsed.success)
+  if (!parsed.success) {
     throw new Error('Invalid recovery registration response');
+  }
+
   const intent = parsed.data;
   const expiresAt = Date.parse(intent.expiresAt);
   const now = Date.now();
@@ -36,7 +38,9 @@ export const prepareRecoveryRegistration = async (
     intent.keyId !== input.keyId ||
     intent.deviceId !== input.deviceId ||
     intent.recoveryPublicKey !== input.recoveryPublicKey
-  )
+  ) {
     throw new Error('Recovery registration context mismatch');
+  }
+
   return intent;
 };

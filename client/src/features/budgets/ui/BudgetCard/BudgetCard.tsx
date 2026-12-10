@@ -8,41 +8,16 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import type { BudgetStatus } from '#features/budgets/model/types/budget-status';
 import type { BudgetViewModel } from '#features/budgets/model/types/budget-view-model';
-import { BudgetTransactionList } from '#features/budgets/ui/BudgetCard/BudgetTransactionList';
+import { BudgetTransactionList } from '#features/budgets/ui/BudgetCard/budget-transaction-list';
+import { STATUS_BADGE_COLOR } from '#features/budgets/ui/BudgetCard/status-badge-color';
+import { STATUS_PROGRESS_COLOR } from '#features/budgets/ui/BudgetCard/status-progress-color';
 import { useBudgetCard } from '#features/budgets/ui/hooks/useBudgetCard';
 import { useBoundAction } from '#shared/hooks/useBoundAction';
 import { formatAmount } from '#shared/lib';
 import { Badge } from '#shared/ui/Badge';
 import { Button } from '#shared/ui/Button';
 import { Progress } from '#shared/ui/Progress';
-
-// ─── Status → Design System Variant Mapping ──────────────────────
-
-const STATUS_BADGE_COLOR: Record<
-  BudgetStatus,
-  'expense' | 'warning' | 'income' | 'blue' | 'neutral'
-> = {
-  awaitingClosure: 'warning',
-  overBudget: 'expense',
-  warning: 'warning',
-  onTrack: 'income',
-  surplus: 'income',
-  newPeriod: 'blue',
-};
-
-const STATUS_PROGRESS_COLOR: Record<
-  BudgetStatus,
-  'primary' | 'income' | 'expense' | 'warning'
-> = {
-  awaitingClosure: 'warning',
-  overBudget: 'expense',
-  warning: 'warning',
-  onTrack: 'primary',
-  surplus: 'income',
-  newPeriod: 'primary',
-};
 
 // ─── Props ───────────────────────────────────────────────────────
 
@@ -90,10 +65,13 @@ export const BudgetCard = ({
       {/* Header: color dot + name + status badge */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 rounded-full"
-            style={{ backgroundColor: vm.color }}
-          />
+          <svg
+            aria-hidden="true"
+            className="h-2.5 w-2.5 shrink-0"
+            viewBox="0 0 10 10"
+          >
+            <circle cx="5" cy="5" r="5" fill={vm.color} />
+          </svg>
           <span className="text-sm font-semibold text-foreground">
             {vm.name}
           </span>

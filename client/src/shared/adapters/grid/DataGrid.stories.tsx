@@ -1,35 +1,45 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 
+import type { RowAction } from '#shared/adapters/grid';
 import { DataGrid, type GridColumn } from '#shared/adapters/grid/index';
-import type { RowAction } from '#shared/adapters/grid/ports/grid.port';
 import { Badge } from '#shared/ui/Badge';
-import { SelectionToolbar } from '#shared/ui/SelectionToolbar';
+import {
+  SelectionToolbar,
+  type SelectionAction,
+} from '#shared/ui/SelectionToolbar';
 
 const noop = (): void => {};
 
 interface TransactionRow {
-  id: string;
-  date: string;
-  title: string;
-  subtitle: string;
-  category: string;
-  categoryColor: 'income' | 'expense' | 'blue' | 'purple' | 'amber' | 'neutral';
-  account: string;
-  amount: number;
+  readonly id: string;
+  readonly date: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly category: string;
+  readonly categoryColor:
+    | 'income'
+    | 'expense'
+    | 'blue'
+    | 'purple'
+    | 'amber'
+    | 'neutral';
+  readonly account: string;
+  readonly amount: number;
 }
 
 const ROW_HEIGHT = 46;
+const AMOUNT_FORMATTER = new Intl.NumberFormat('pl-PL', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 const formatAmount = (amount: number): string => {
-  const abs = Math.abs(amount);
-  const [integer, decimal] = abs.toFixed(2).split('.');
-  const withSeparator = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const prefix = amount >= 0 ? '+' : '−';
-  return `${prefix}${withSeparator},${decimal} zł`;
+  return `${prefix}${AMOUNT_FORMATTER.format(Math.abs(amount))} zł`;
 };
 
-const SAMPLE_TRANSACTIONS: TransactionRow[] = [
+const SAMPLE_TRANSACTIONS: readonly TransactionRow[] = [
   {
     id: '1',
     date: '26.06',
@@ -151,8 +161,19 @@ const SAMPLE_TRANSACTIONS: TransactionRow[] = [
     amount: -89.0,
   },
 ];
+const EMPTY_TRANSACTIONS: readonly TransactionRow[] = [];
+const GET_ROW_ID = (row: TransactionRow): string => row.id;
+const ROW_ACTIONS: readonly RowAction<TransactionRow>[] = [
+  { label: 'Edytuj', onClick: noop },
+  { label: 'Usuń', onClick: noop, variant: 'danger' },
+];
+const SELECTION_ACTIONS: readonly SelectionAction[] = [
+  { label: 'Zmień kategorię', onClick: noop },
+  { label: 'Eksportuj', onClick: noop },
+  { label: 'Usuń', onClick: noop, variant: 'danger' },
+];
 
-const columns: GridColumn<TransactionRow>[] = [
+const columns: readonly GridColumn<TransactionRow>[] = [
   {
     field: 'date',
     headerName: 'Data',
@@ -221,12 +242,10 @@ export default meta;
 type Story = StoryObj;
 
 const ShowcaseRender = (): React.JSX.Element => {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  const rowActions: RowAction<TransactionRow>[] = [
-    { label: 'Edytuj', onClick: noop },
-    { label: 'Usuń', onClick: noop, variant: 'danger' },
-  ];
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const clearSelection = useCallback((): void => {
+    setSelectedIds([]);
+  }, []);
 
   return (
     <div className="flex flex-col gap-8">
@@ -238,13 +257,13 @@ const ShowcaseRender = (): React.JSX.Element => {
           <DataGrid
             rows={SAMPLE_TRANSACTIONS}
             columns={columns}
-            getRowId={(row) => row.id}
+            getRowId={GET_ROW_ID}
             rowSelection="multiple"
             rowHeight={ROW_HEIGHT}
             onSelectionChange={setSelectedIds}
-            rowActions={rowActions}
+            rowActions={ROW_ACTIONS}
           />
-          <div className="flex h-10 items-center gap-[18px] border-t border-border bg-surface-2 px-4 text-xs text-subtle">
+          <div className="flex h-10 items-center gap-4 border-t border-border bg-surface-2 px-4 text-xs text-subtle">
             <span>
               <span className="font-mono font-medium text-foreground">245</span>{' '}
               transakcji
@@ -267,12 +286,8 @@ const ShowcaseRender = (): React.JSX.Element => {
           </div>
           <SelectionToolbar
             count={selectedIds.length}
-            onClear={() => setSelectedIds([])}
-            actions={[
-              { label: 'Zmień kategorię', onClick: noop },
-              { label: 'Eksportuj', onClick: noop },
-              { label: 'Usuń', onClick: noop, variant: 'danger' },
-            ]}
+            onClear={clearSelection}
+            actions={SELECTION_ACTIONS}
           />
         </div>
       </section>
@@ -283,9 +298,9 @@ const ShowcaseRender = (): React.JSX.Element => {
         </h3>
         <div className="h-[300px] overflow-hidden rounded-lg border border-border shadow-card">
           <DataGrid
-            rows={[]}
+            rows={EMPTY_TRANSACTIONS}
             columns={columns}
-            getRowId={(row) => row.id}
+            getRowId={GET_ROW_ID}
             loading
             rowHeight={ROW_HEIGHT}
           />

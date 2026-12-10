@@ -1,18 +1,32 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AnalyticsFilters } from '#features/analytics/model/types';
-
-import { AnalyticsToolbar } from './AnalyticsToolbar';
+import type {
+  AnalyticsFilters,
+  ChartType,
+  Granularity,
+  MetricType,
+  Period,
+} from '#features/analytics/model/types';
+import { AnalyticsToolbar } from '#features/analytics/ui/AnalyticsToolbar/AnalyticsToolbar';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const mockCreateToggle = vi.fn(() => vi.fn());
-const mockCreatePeriod = vi.fn(() => vi.fn());
-const mockCreateChartType = vi.fn(() => vi.fn());
-const mockCreateGranularity = vi.fn(() => vi.fn());
+const mockCreateToggle = vi.fn<(metric: MetricType) => () => void>(() =>
+  vi.fn<() => void>(),
+);
+const mockCreatePeriod = vi.fn<(period: Period) => () => void>(() =>
+  vi.fn<() => void>(),
+);
+const mockCreateChartType = vi.fn<(chartType: ChartType) => () => void>(() =>
+  vi.fn<() => void>(),
+);
+const mockCreateGranularity = vi.fn<(granularity: Granularity) => () => void>(
+  () => vi.fn<() => void>(),
+);
+const mockFiltersChange = vi.fn<(filters: AnalyticsFilters) => void>();
 
 vi.mock('#features/analytics/ui/hooks/useAnalyticsToolbar', () => ({
   useAnalyticsToolbar: () => ({
@@ -34,7 +48,12 @@ describe('AnalyticsToolbar', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('renders 4 metric buttons', () => {
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
 
     const metricsGroup = screen.getByRole('group', { name: 'Metryki' });
     const buttons = metricsGroup.querySelectorAll('button');
@@ -42,11 +61,22 @@ describe('AnalyticsToolbar', () => {
   });
 
   it('marks active metrics as pressed', () => {
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
 
-    const expensesBtn = screen.getByRole('button', { name: 'analytics.metrics.expenses' });
-    const incomeBtn = screen.getByRole('button', { name: 'analytics.metrics.income' });
-    const balanceBtn = screen.getByRole('button', { name: 'analytics.metrics.balance' });
+    const expensesBtn = screen.getByRole('button', {
+      name: 'analytics.metrics.expenses',
+    });
+    const incomeBtn = screen.getByRole('button', {
+      name: 'analytics.metrics.income',
+    });
+    const balanceBtn = screen.getByRole('button', {
+      name: 'analytics.metrics.balance',
+    });
 
     expect(expensesBtn).toHaveAttribute('aria-pressed', 'true');
     expect(incomeBtn).toHaveAttribute('aria-pressed', 'true');
@@ -54,7 +84,12 @@ describe('AnalyticsToolbar', () => {
   });
 
   it('renders 3 chart type buttons', () => {
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
 
     const chartGroup = screen.getByRole('group', { name: 'Typ wykresu' });
     const buttons = chartGroup.querySelectorAll('button');
@@ -62,14 +97,26 @@ describe('AnalyticsToolbar', () => {
   });
 
   it('marks active chart type as pressed', () => {
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
 
-    const lineBtn = screen.getByRole('button', { name: 'analytics.chartTypes.line' });
+    const lineBtn = screen.getByRole('button', {
+      name: 'analytics.chartTypes.line',
+    });
     expect(lineBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('renders 5 period buttons', () => {
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
 
     const periodGroup = screen.getByRole('group', { name: 'Okres' });
     const buttons = periodGroup.querySelectorAll('button');
@@ -77,7 +124,12 @@ describe('AnalyticsToolbar', () => {
   });
 
   it('renders 3 granularity buttons', () => {
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
 
     const granGroup = screen.getByRole('group', { name: 'Granularność' });
     const buttons = granGroup.querySelectorAll('button');
@@ -85,11 +137,18 @@ describe('AnalyticsToolbar', () => {
   });
 
   it('calls createToggleMetricHandler on metric button click', () => {
-    const handler = vi.fn();
+    const handler = vi.fn<() => void>();
     mockCreateToggle.mockReturnValue(handler);
 
-    render(<AnalyticsToolbar filters={baseFilters} onFiltersChange={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'analytics.metrics.balance' }));
+    render(
+      <AnalyticsToolbar
+        filters={baseFilters}
+        onFiltersChange={mockFiltersChange}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'analytics.metrics.balance' }),
+    );
 
     expect(handler).toHaveBeenCalledTimes(1);
   });

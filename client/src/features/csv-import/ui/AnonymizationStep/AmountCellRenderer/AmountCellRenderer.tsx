@@ -1,6 +1,5 @@
-import type { CellRendererParams } from '#shared/adapters/grid';
-
 import type { AnonymizationGridRow } from '#features/csv-import/ui/hooks/useAnonymizationGrid/types';
+import type { CellRendererParams } from '#shared/adapters/grid';
 
 export const AmountCellRenderer = ({
   value,
@@ -13,6 +12,7 @@ export const AmountCellRenderer = ({
   ) {
     return <span className="text-xs text-expense">—</span>;
   }
+
   const isNegative = amount < 0;
   const formatted = new Intl.NumberFormat('pl-PL', {
     minimumFractionDigits: 2,

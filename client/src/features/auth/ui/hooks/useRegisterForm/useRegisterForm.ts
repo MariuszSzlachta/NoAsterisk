@@ -1,57 +1,69 @@
-import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { useRegisterMutation } from '#features/auth/api/useRegisterMutation';
 import { canonicalizeEmail } from '#features/auth/model/canonicalize-email';
+import { hasErrors } from '#features/auth/model/has-errors';
+import { REGISTRATION_CONSENT } from '#features/auth/model/registration-consent';
 import type { FieldErrors } from '#features/auth/model/types/field-errors';
 import type { RegisterFormValues } from '#features/auth/model/types/register-form-values';
-import { hasErrors } from '#features/auth/model/has-errors';
 import { validateRegisterForm } from '#features/auth/model/validate-register-form';
-import { REGISTRATION_CONSENT } from '#features/auth/model/registration-consent';
-
 import { DASHBOARD_ROUTE } from '#features/auth/ui/hooks/useRegisterForm/constants/dashboard-route';
 import { INITIAL_REGISTER_VALUES } from '#features/auth/ui/hooks/useRegisterForm/initial-register-values';
 import type { UseRegisterFormResult } from '#features/auth/ui/hooks/useRegisterForm/use-register-form-result';
+import { useRegisterMutation } from '#features/auth/ui/hooks/useRegisterMutation';
 
 export const useRegisterForm = (): UseRegisterFormResult => {
   const navigate = useNavigate();
   const { isLoading, error, mutateAsync } = useRegisterMutation();
 
-  const [values, setValues] = useState<RegisterFormValues>(INITIAL_REGISTER_VALUES);
+  const [values, setValues] = useState<RegisterFormValues>(
+    INITIAL_REGISTER_VALUES,
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const handleEmailChange = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handleEmailChange = (e: {
+    readonly target: { readonly value: string };
+  }): void => {
     setValues((prev) => ({ ...prev, email: e.target.value }));
     setErrors((prev) => ({ ...prev, email: undefined }));
   };
 
-  const handlePasswordChange = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handlePasswordChange = (e: {
+    readonly target: { readonly value: string };
+  }): void => {
     setValues((prev) => ({ ...prev, password: e.target.value }));
     setErrors((prev) => ({ ...prev, password: undefined }));
   };
 
-  const handleConfirmPasswordChange = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handleConfirmPasswordChange = (e: {
+    readonly target: { readonly value: string };
+  }): void => {
     setValues((prev) => ({ ...prev, confirmPassword: e.target.value }));
     setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
   };
 
-  const handleInviteCodeChange = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handleInviteCodeChange = (e: {
+    readonly target: { readonly value: string };
+  }): void => {
     setValues((prev) => ({ ...prev, inviteCode: e.target.value }));
     setErrors((prev) => ({ ...prev, inviteCode: undefined }));
   };
 
-  const handlePrivacyAcceptedChange = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handlePrivacyAcceptedChange = (e: {
+    readonly target: { readonly checked: boolean };
+  }): void => {
     setValues((prev) => ({ ...prev, privacyAccepted: e.target.checked }));
     setErrors((prev) => ({ ...prev, privacyAccepted: undefined }));
   };
 
-  const handleTermsAcceptedChange = (e: ChangeEvent<HTMLInputElement>): void => {
+  const handleTermsAcceptedChange = (e: {
+    readonly target: { readonly checked: boolean };
+  }): void => {
     setValues((prev) => ({ ...prev, termsAccepted: e.target.checked }));
     setErrors((prev) => ({ ...prev, termsAccepted: undefined }));
   };
 
-  const handleSubmit = (e: FormEvent): void => {
+  const handleSubmit = (e: { readonly preventDefault: () => void }): void => {
     e.preventDefault();
 
     if (isLoading) {
@@ -76,7 +88,7 @@ export const useRegisterForm = (): UseRegisterFormResult => {
     void mutateAsync(body)
       .then(() => {
         setValues(INITIAL_REGISTER_VALUES);
-        navigate(DASHBOARD_ROUTE);
+        void navigate(DASHBOARD_ROUTE);
       })
       .catch(() => undefined);
   };

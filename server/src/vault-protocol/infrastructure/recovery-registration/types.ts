@@ -1,4 +1,4 @@
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import type { RecoveryRegistrationScope } from '@vault-protocol/domain/recovery-registration/types';
 
 export type RecoveryRegistrationTransaction = Parameters<

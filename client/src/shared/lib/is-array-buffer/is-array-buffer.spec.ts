@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isArrayBuffer } from './is-array-buffer';
+import { isArrayBuffer } from '#shared/lib/is-array-buffer/is-array-buffer';
 
 describe('isArrayBuffer', () => {
   it('accepts an ArrayBuffer', () => {

@@ -1,17 +1,19 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { findSimilarRows } from '#features/csv-import/model/transformation/find-similar-rows';
 import type { TransactionRow } from '#features/csv-import/model/types';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-
-import { useBatchEditPanel } from './useBatchEditPanel';
+import { useBatchEditPanel } from '#features/csv-import/ui/hooks/useBatchEditPanel/useBatchEditPanel';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
-const mockFindSimilarRows = vi.fn();
+const mockFindSimilarRows = vi.fn<typeof findSimilarRows>();
 
 vi.mock('#features/csv-import/model/transformation/find-similar-rows', () => ({
-  findSimilarRows: (...args: unknown[]) => mockFindSimilarRows(...args),
+  findSimilarRows: (...args: Parameters<typeof findSimilarRows>) =>
+    mockFindSimilarRows(...args),
 }));
 
 // ─── Test Data ───────────────────────────────────────────────────
@@ -26,7 +28,7 @@ const buildRow = (overrides: Partial<TransactionRow> = {}): TransactionRow => ({
   ...overrides,
 });
 
-const buildSimilarRows = (): TransactionRow[] => [
+const buildSimilarRows = (): readonly TransactionRow[] => [
   buildRow({ id: 'r1', title: 'BIEDRONKA KATOWICE' }),
   buildRow({ id: 'r2', title: 'BIEDRONKA WARSZAWA' }),
   buildRow({ id: 'r3', title: 'BIEDRONKA KRAKÓW' }),
@@ -98,7 +100,10 @@ describe('useBatchEditPanel', () => {
     it('opens batch panel when similar rows found', () => {
       const rows = buildSimilarRows();
       useImportWizardStore.setState({ rows });
-      mockFindSimilarRows.mockReturnValue([rows[1], rows[2]]);
+      mockFindSimilarRows.mockReturnValue([
+        getArrayEntry(rows, 1),
+        getArrayEntry(rows, 2),
+      ]);
 
       const { result } = renderHook(() => useBatchEditPanel());
 
@@ -147,7 +152,10 @@ describe('useBatchEditPanel', () => {
     it('applies edit to all similar rows and closes panel', () => {
       const rows = buildSimilarRows();
       useImportWizardStore.setState({ rows });
-      mockFindSimilarRows.mockReturnValue([rows[1], rows[2]]);
+      mockFindSimilarRows.mockReturnValue([
+        getArrayEntry(rows, 1),
+        getArrayEntry(rows, 2),
+      ]);
 
       const { result } = renderHook(() => useBatchEditPanel());
 
@@ -175,7 +183,7 @@ describe('useBatchEditPanel', () => {
     it('does not affect rows not in similarRowIds', () => {
       const rows = buildSimilarRows();
       useImportWizardStore.setState({ rows });
-      mockFindSimilarRows.mockReturnValue([rows[1]]);
+      mockFindSimilarRows.mockReturnValue([getArrayEntry(rows, 1)]);
 
       const { result } = renderHook(() => useBatchEditPanel());
 
@@ -197,7 +205,10 @@ describe('useBatchEditPanel', () => {
     it('closes panel without applying batch edit', () => {
       const rows = buildSimilarRows();
       useImportWizardStore.setState({ rows });
-      mockFindSimilarRows.mockReturnValue([rows[1], rows[2]]);
+      mockFindSimilarRows.mockReturnValue([
+        getArrayEntry(rows, 1),
+        getArrayEntry(rows, 2),
+      ]);
 
       const { result } = renderHook(() => useBatchEditPanel());
 

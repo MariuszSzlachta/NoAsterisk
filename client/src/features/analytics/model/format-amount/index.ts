@@ -1,1 +1,2 @@
-export { formatAbsoluteAmount, formatSignedAmount, formatAnalyticsAmount } from './format-amount';
+export { formatAbsoluteAmount } from './format-absolute-amount';
+export { formatSignedAmount } from './format-signed-amount';

@@ -30,8 +30,10 @@ export const renewVaultRotationJournal = async (
       metadata.workspaceId !== transcript.workspaceId ||
       metadata.vaultId !== transcript.vaultId ||
       metadata.deviceId !== transcript.deviceId
-    )
+    ) {
       throw new Error('Pending rotation renewal conflict');
+    }
+
     const previousBytes = encodeRotationTranscript({
       ...previous,
       challenge: transcript.challenge,
@@ -40,8 +42,10 @@ export const renewVaultRotationJournal = async (
     if (
       previousBytes.length !== nextBytes.length ||
       !previousBytes.every((byte, index) => byte === nextBytes[index])
-    )
+    ) {
       throw new Error('Pending rotation renewal conflict');
+    }
+
     await database.metadata.put({
       ...metadata,
       pendingRotation: {

@@ -2,12 +2,14 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRuleFormStore } from '#features/admin-rules/store/useRuleFormStore';
+import { useRulesStore } from '#features/admin-rules/store/useRulesStore';
+import { useAdminRulesPage } from '#features/admin-rules/ui/hooks/useAdminRulesPage/useAdminRulesPage';
 
-import { useAdminRulesPage } from './useAdminRulesPage';
+type RulesState = Pick<ReturnType<typeof useRulesStore.getState>, 'rules'>;
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
-const STUB_RULES = [
+const STUB_RULES: RulesState['rules'] = [
   {
     id: 'rule-1',
     keyword: 'BIEDRONKA',
@@ -27,13 +29,14 @@ const STUB_RULES = [
 ];
 
 vi.mock('#features/admin-rules/store/useRulesStore', () => ({
-  useRulesStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ rules: STUB_RULES }),
+  useRulesStore: <TSelected>(
+    selector: (state: RulesState) => TSelected,
+  ): TSelected => selector({ rules: STUB_RULES }),
 }));
 
 vi.mock('#features/admin-rules/ui/hooks/useApplyRules', () => ({
   useApplyRules: () => ({
-    handleApplyRules: vi.fn(),
+    handleApplyRules: vi.fn<() => void>(),
     lastResult: undefined,
   }),
 }));
@@ -41,6 +44,9 @@ vi.mock('#features/admin-rules/ui/hooks/useApplyRules', () => ({
 // ─── Tests ───────────────────────────────────────────────────────
 
 describe('useAdminRulesPage', () => {
+  const bulkUpdateCategory =
+    vi.fn<(ids: ReadonlyArray<string>, categoryId: string) => void>();
+
   beforeEach(() => {
     vi.clearAllMocks();
     // Reset the real form store between tests
@@ -51,14 +57,18 @@ describe('useAdminRulesPage', () => {
   });
 
   it('starts with form hidden', () => {
-    const { result } = renderHook(() => useAdminRulesPage());
+    const { result } = renderHook(() =>
+      useAdminRulesPage([], bulkUpdateCategory),
+    );
 
     expect(result.current.showForm).toBe(false);
     expect(result.current.editingRule).toBeUndefined();
   });
 
   it('opens add form (no editing rule)', () => {
-    const { result } = renderHook(() => useAdminRulesPage());
+    const { result } = renderHook(() =>
+      useAdminRulesPage([], bulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleAddRule();
@@ -69,7 +79,9 @@ describe('useAdminRulesPage', () => {
   });
 
   it('opens edit form with matching rule', () => {
-    const { result } = renderHook(() => useAdminRulesPage());
+    const { result } = renderHook(() =>
+      useAdminRulesPage([], bulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleEditRule('rule-2');
@@ -80,7 +92,9 @@ describe('useAdminRulesPage', () => {
   });
 
   it('returns undefined editingRule for non-existent id', () => {
-    const { result } = renderHook(() => useAdminRulesPage());
+    const { result } = renderHook(() =>
+      useAdminRulesPage([], bulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleEditRule('non-existent');
@@ -91,7 +105,9 @@ describe('useAdminRulesPage', () => {
   });
 
   it('closes form and clears editing state', () => {
-    const { result } = renderHook(() => useAdminRulesPage());
+    const { result } = renderHook(() =>
+      useAdminRulesPage([], bulkUpdateCategory),
+    );
 
     act(() => {
       result.current.handleEditRule('rule-1');
@@ -105,7 +121,9 @@ describe('useAdminRulesPage', () => {
   });
 
   it('lastResult starts as undefined', () => {
-    const { result } = renderHook(() => useAdminRulesPage());
+    const { result } = renderHook(() =>
+      useAdminRulesPage([], bulkUpdateCategory),
+    );
 
     expect(result.current.lastResult).toBeUndefined();
   });

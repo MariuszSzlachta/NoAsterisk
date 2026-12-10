@@ -8,8 +8,10 @@ export const matchesTypeFilter = (
   if (type === 'all') {
     return true;
   }
+
   if (type === 'income') {
     return row.amount > 0;
   }
+
   return row.amount < 0;
 };

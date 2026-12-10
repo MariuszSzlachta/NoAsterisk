@@ -1,7 +1,16 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useDictionariesTab } from './useDictionariesTab';
+import { useDictionariesTab } from '#features/admin/ui/hooks/useDictionariesTab/useDictionariesTab';
+
+const getAt = <T>(values: readonly T[], index: number): T => {
+  const value = values[index];
+  if (value === undefined) {
+    throw new Error(`Missing item at index ${String(index)}`);
+  }
+
+  return value;
+};
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -42,8 +51,10 @@ describe('useDictionariesTab', () => {
       const { result } = renderHook(() => useDictionariesTab());
 
       expect(result.current.subTabs).toHaveLength(5);
-      expect(result.current.subTabs[0].id).toBe('firstNames');
-      expect(result.current.subTabs[0].label).toBe('admin.dictTypes.firstNames');
+      expect(getAt(result.current.subTabs, 0).id).toBe('firstNames');
+      expect(getAt(result.current.subTabs, 0).label).toBe(
+        'admin.dictTypes.firstNames',
+      );
     });
   });
 
@@ -59,7 +70,7 @@ describe('useDictionariesTab', () => {
       const { result } = renderHook(() => useDictionariesTab());
 
       expect(result.current.entries).toHaveLength(21);
-      expect(result.current.entries[0].id).toBe('firstNames-0');
+      expect(getAt(result.current.entries, 0).id).toBe('firstNames-0');
     });
 
     it('navigates to next page', () => {
@@ -70,7 +81,7 @@ describe('useDictionariesTab', () => {
       });
 
       expect(result.current.currentPage).toBe(2);
-      expect(result.current.entries[0].id).toBe('firstNames-21');
+      expect(getAt(result.current.entries, 0).id).toBe('firstNames-21');
     });
 
     it('navigates to previous page', () => {
@@ -141,7 +152,9 @@ describe('useDictionariesTab', () => {
       const { result } = renderHook(() => useDictionariesTab());
 
       act(() => {
-        result.current.handleSearchChange({ target: { value: 'test' } } satisfies React.ChangeEvent<HTMLInputElement>);
+        result.current.handleSearchChange({
+          target: { value: 'test' },
+        });
       });
       act(() => {
         result.current.handleSubTabChange('merchants');
@@ -166,7 +179,9 @@ describe('useDictionariesTab', () => {
       const { result } = renderHook(() => useDictionariesTab());
 
       act(() => {
-        result.current.handleSearchChange({ target: { value: 'Jan' } } satisfies React.ChangeEvent<HTMLInputElement>);
+        result.current.handleSearchChange({
+          target: { value: 'Jan' },
+        });
       });
 
       expect(result.current.searchQuery).toBe('Jan');
@@ -179,7 +194,9 @@ describe('useDictionariesTab', () => {
         result.current.handleNextPage();
       });
       act(() => {
-        result.current.handleSearchChange({ target: { value: 'x' } } satisfies React.ChangeEvent<HTMLInputElement>);
+        result.current.handleSearchChange({
+          target: { value: 'x' },
+        });
       });
 
       expect(result.current.currentPage).toBe(1);
@@ -190,20 +207,28 @@ describe('useDictionariesTab', () => {
     it('opens and closes add modal', () => {
       const { result } = renderHook(() => useDictionariesTab());
 
-      act(() => { result.current.handleOpenAdd(); });
+      act(() => {
+        result.current.handleOpenAdd();
+      });
       expect(result.current.showAddModal).toBe(true);
 
-      act(() => { result.current.handleCloseAdd(); });
+      act(() => {
+        result.current.handleCloseAdd();
+      });
       expect(result.current.showAddModal).toBe(false);
     });
 
     it('opens and closes bulk modal', () => {
       const { result } = renderHook(() => useDictionariesTab());
 
-      act(() => { result.current.handleOpenBulk(); });
+      act(() => {
+        result.current.handleOpenBulk();
+      });
       expect(result.current.showBulkModal).toBe(true);
 
-      act(() => { result.current.handleCloseBulk(); });
+      act(() => {
+        result.current.handleCloseBulk();
+      });
       expect(result.current.showBulkModal).toBe(false);
     });
   });

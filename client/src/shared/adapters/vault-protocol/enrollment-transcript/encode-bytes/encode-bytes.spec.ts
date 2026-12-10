@@ -8,7 +8,11 @@ describe('bounded enrollment JSON bytes', () => {
       new TextDecoder().decode(encodeEnrollmentBytes(['ą', null, 2, '"'])),
     ).toBe('["ą",null,2,"\\""]');
     expect(() => encodeEnrollmentBytes(['a'.repeat(65_532)])).not.toThrow();
-    expect(() => encodeEnrollmentBytes(['a'.repeat(65_533)])).toThrow();
-    expect(() => encodeEnrollmentBytes(['ą'.repeat(32_767)])).toThrow();
+    expect(() => encodeEnrollmentBytes(['a'.repeat(65_533)])).toThrow(
+      'Enrollment transcript exceeds limit',
+    );
+    expect(() => encodeEnrollmentBytes(['ą'.repeat(32_767)])).toThrow(
+      'Enrollment transcript exceeds limit',
+    );
   });
 });

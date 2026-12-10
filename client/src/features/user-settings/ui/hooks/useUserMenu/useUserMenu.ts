@@ -14,18 +14,22 @@ export const useUserMenu = (): UseUserMenuResult => {
   const toggle = useUserMenuStore((s) => s.toggle);
   const close = useUserMenuStore((s) => s.close);
 
-  const handleToggle = (): void => { toggle(); };
-  const handleClose = (): void => { close(); };
+  const handleToggle = (): void => {
+    toggle();
+  };
+  const handleClose = (): void => {
+    close();
+  };
 
   const handleSettings = (): void => {
     close();
-    navigate('/settings');
+    void navigate('/settings');
   };
 
   const handleLogout = async (): Promise<void> => {
     close();
     await logout();
-    navigate('/login');
+    void navigate('/login');
   };
 
   return {

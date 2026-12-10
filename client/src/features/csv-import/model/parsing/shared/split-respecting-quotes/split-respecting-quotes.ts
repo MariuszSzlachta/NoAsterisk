@@ -1,5 +1,5 @@
-import type { SplitState } from '#features/csv-import/model/parsing/shared/split-respecting-quotes/split-state';
 import { INITIAL_STATE } from '#features/csv-import/model/parsing/shared/split-respecting-quotes/constants/initial-state';
+import type { SplitState } from '#features/csv-import/model/parsing/shared/split-respecting-quotes/split-state';
 
 export const splitRespectingQuotes = (
   line: string,
@@ -13,6 +13,7 @@ export const splitRespectingQuotes = (
         inQuotes: !state.inQuotes,
       };
     }
+
     if (char === separator && !state.inQuotes) {
       return {
         fields: [...state.fields, state.current],
@@ -20,6 +21,7 @@ export const splitRespectingQuotes = (
         inQuotes: state.inQuotes,
       };
     }
+
     return { ...state, current: state.current + char };
   }, INITIAL_STATE);
 

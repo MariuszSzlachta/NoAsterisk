@@ -4,7 +4,7 @@ import { Sidebar } from '#app/layouts/Sidebar';
 
 interface MobileSidebarOverlayProps {
   readonly isAdminArea: boolean;
-  onClose: () => void;
+  readonly onClose: () => void;
 }
 
 export const MobileSidebarOverlay = ({

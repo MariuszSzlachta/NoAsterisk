@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { useRecoveryBackupUpgradeMutation } from '#features/user-settings/api/useRecoveryBackupUpgradeMutation';
 import { useRecoveryBackupUpgradeStore } from '#features/user-settings/store/useRecoveryBackupUpgradeStore';
@@ -15,8 +15,9 @@ export const useRecoveryBackupOperation = (
   const phase = useRecoveryBackupUpgradeStore((state) => state.phase);
   const setPhase = useRecoveryBackupUpgradeStore((state) => state.setPhase);
   const reset = useRecoveryBackupUpgradeStore((state) => state.reset);
-  const formRef = useRef(form);
-  formRef.current = form;
+  const clearForm = useEffectEvent((): void => {
+    form.clearForm();
+  });
   const operation = useRef({ generation: 0, isBusy: false, isMounted: true });
 
   const handleCancel = (): void => {
@@ -37,7 +38,7 @@ export const useRecoveryBackupOperation = (
       ) {
         lifecycle.generation += 1;
         lifecycle.isBusy = false;
-        formRef.current.clearForm();
+        clearForm();
         reset();
       }
     });
@@ -51,8 +52,10 @@ export const useRecoveryBackupOperation = (
   }, [reset]);
 
   const handleStart = (): void => {
-    if (operation.current.isBusy || !form.canStart || phase === 'completed')
+    if (operation.current.isBusy || !form.canStart || phase === 'completed') {
       return;
+    }
+
     const started = ++operation.current.generation;
     operation.current.isBusy = true;
     setPhase('working');
@@ -61,8 +64,9 @@ export const useRecoveryBackupOperation = (
       if (
         !operation.current.isMounted ||
         operation.current.generation !== started
-      )
+      ) {
         throw new Error('Recovery upgrade flow invalidated');
+      }
     };
     void registerBackup({
       confirmBackup: async (backup) => {

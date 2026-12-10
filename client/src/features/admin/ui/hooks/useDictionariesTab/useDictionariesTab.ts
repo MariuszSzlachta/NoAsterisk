@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import type { DictionaryEntryViewModel } from '#features/admin/model/types/dictionary-entry-view-model';
 import type { DictionaryType } from '#features/admin/model/types/dictionary-type';
-
 import { DICTIONARY_TYPES } from '#features/admin/ui/hooks/useDictionariesTab/constants/dictionary-types';
 import { MOCK_COUNTS } from '#features/admin/ui/hooks/useDictionariesTab/constants/mock-counts';
 import { PAGE_SIZE } from '#features/admin/ui/hooks/useDictionariesTab/constants/page-size';
@@ -29,12 +28,14 @@ export const useDictionariesTab = (): UseDictionariesTabResult => {
   const totalPages = Math.max(1, Math.ceil(totalEntries / PAGE_SIZE));
 
   const entries: readonly DictionaryEntryViewModel[] = Array.from(
-    { length: Math.min(PAGE_SIZE, totalEntries - (currentPage - 1) * PAGE_SIZE) },
+    {
+      length: Math.min(PAGE_SIZE, totalEntries - (currentPage - 1) * PAGE_SIZE),
+    },
     (_, i) => {
       const index = (currentPage - 1) * PAGE_SIZE + i;
       return {
-        id: `${activeType}-${index}`,
-        value: `Entry ${index + 1}`,
+        id: `${activeType}-${String(index)}`,
+        value: `Entry ${String(index + 1)}`,
         createdAt: '2026-08-20',
       };
     },
@@ -42,18 +43,21 @@ export const useDictionariesTab = (): UseDictionariesTabResult => {
 
   const rangeStart = (currentPage - 1) * PAGE_SIZE + 1;
   const rangeEnd = rangeStart + entries.length - 1;
-  const displayRange = `${rangeStart}–${rangeEnd}`;
+  const displayRange = `${String(rangeStart)}–${String(rangeEnd)}`;
 
   const handleSubTabChange = (id: string): void => {
     if (!isDictionaryType(id)) {
       return;
     }
+
     setActiveType(id);
     setCurrentPage(1);
     setSearchQuery('');
   };
 
-  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleSearchChange = (event: {
+    readonly target: { readonly value: string };
+  }): void => {
     setSearchQuery(event.target.value);
     setCurrentPage(1);
   };
@@ -70,10 +74,18 @@ export const useDictionariesTab = (): UseDictionariesTabResult => {
     }
   };
 
-  const handleOpenAdd = (): void => { setShowAddModal(true); };
-  const handleCloseAdd = (): void => { setShowAddModal(false); };
-  const handleOpenBulk = (): void => { setShowBulkModal(true); };
-  const handleCloseBulk = (): void => { setShowBulkModal(false); };
+  const handleOpenAdd = (): void => {
+    setShowAddModal(true);
+  };
+  const handleCloseAdd = (): void => {
+    setShowAddModal(false);
+  };
+  const handleOpenBulk = (): void => {
+    setShowBulkModal(true);
+  };
+  const handleCloseBulk = (): void => {
+    setShowBulkModal(false);
+  };
 
   return {
     subTabs,

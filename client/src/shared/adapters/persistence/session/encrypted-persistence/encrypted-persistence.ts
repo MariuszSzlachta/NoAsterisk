@@ -43,6 +43,8 @@ import { persistenceSyncMetadata } from '#shared/adapters/persistence/sync-metad
 import type { RotationTranscriptSnapshot } from '#shared/adapters/vault-protocol/rotation-transcript';
 import { vaultProtocol } from '#shared/adapters/vault-protocol/vault-protocol';
 import { passkeyUnlockHandoff } from '#shared/adapters/webauthn/passkey-unlock-handoff';
+import { omitProperty } from '#shared/lib/omit-property';
+import { parseJsonValue } from '#shared/lib/parse-json-value';
 
 export const createEncryptedPersistence = (
   database: BudgetDatabase = encryptedDatabase,
@@ -106,6 +108,7 @@ export const createEncryptedPersistence = (
     if (key !== undefined) {
       return key;
     }
+
     throw createPersistenceLockedError();
   };
 
@@ -113,10 +116,12 @@ export const createEncryptedPersistence = (
     if (userId.length === 0 || workspaceId.length === 0) {
       throw new Error('Persistence account context cannot be empty');
     }
+
     const nextNamespace = `${userId}:${workspaceId}`;
     if (accountNamespace === nextNamespace) {
       return;
     }
+
     generation += 1;
     passkeyUnlockHandoff.clear();
     key = undefined;
@@ -141,35 +146,32 @@ export const createEncryptedPersistence = (
     });
   };
 
-  const getVaultTransferMaterial = (context: {
-    readonly accountId: string;
-    readonly workspaceId: string;
-    readonly vaultId: string;
-    readonly keyId: string;
-    readonly deviceId: string;
-  }) => {
-    if (
-      activeVmk === undefined ||
-      signingKey === undefined ||
-      verifyKey === undefined ||
-      vaultContext === undefined ||
-      vaultContext.accountId !== context.accountId ||
-      vaultContext.workspaceId !== context.workspaceId ||
-      vaultContext.vaultId !== context.vaultId ||
-      vaultContext.keyId !== context.keyId ||
-      vaultContext.deviceId !== context.deviceId
-    )
-      throw createPersistenceLockedError();
-    return {
-      vmk: activeVmk.slice(),
-      signingKey,
-      signingPublicKey: verifyKey,
+  const getVaultTransferMaterial: EncryptedPersistence['getVaultTransferMaterial'] =
+    (context) => {
+      if (
+        activeVmk === undefined ||
+        signingKey === undefined ||
+        verifyKey === undefined ||
+        vaultContext === undefined ||
+        vaultContext.accountId !== context.accountId ||
+        vaultContext.workspaceId !== context.workspaceId ||
+        vaultContext.vaultId !== context.vaultId ||
+        vaultContext.keyId !== context.keyId ||
+        vaultContext.deviceId !== context.deviceId
+      ) {
+        throw createPersistenceLockedError();
+      }
+
+      return {
+        vmk: activeVmk.slice(),
+        signingKey,
+        signingPublicKey: verifyKey,
+      };
     };
-  };
 
   const repository = <TRecord extends object>(
     collection: Exclude<PersistenceCollection, 'sentinel'>,
-    validator: (value: unknown) => value is TRecord,
+    validator: (value: object) => value is TRecord,
     getId: (record: TRecord) => string,
   ): EncryptedRepository<TRecord> => {
     const resolve = (): EncryptedRepository<TRecord> => {
@@ -190,9 +192,12 @@ export const createEncryptedPersistence = (
             activeGeneration === repositoryGeneration &&
             activeVaultDatabase === repositoryDatabase &&
             vaultContext === repositoryContext,
-          () => persistenceSyncMetadata.markDirty(),
+          () => {
+            persistenceSyncMetadata.markDirty();
+          },
         );
       }
+
       return createEncryptedDexieRepository(
         () => activeDatabase,
         collection,
@@ -230,11 +235,7 @@ export const createEncryptedPersistence = (
 
   const requestPersistentStorage =
     async (): Promise<PersistentStorageStatus> => {
-      if (
-        typeof navigator === 'undefined' ||
-        !navigator.storage ||
-        typeof navigator.storage.persist !== 'function'
-      ) {
+      if (typeof navigator === 'undefined' || !('storage' in navigator)) {
         session.setSnapshot({ storage: 'unavailable' });
         return 'unavailable';
       }
@@ -259,6 +260,7 @@ export const createEncryptedPersistence = (
         'Passphrase unlock is unavailable for Vault Protocol v2 accounts',
       );
     }
+
     if (passphrase.length === 0) {
       throw createPersistenceCryptoError('Vault passphrase cannot be empty');
     }
@@ -275,8 +277,10 @@ export const createEncryptedPersistence = (
     try {
       const warning = await databaseLock(async () => {
         await activeDatabase.open();
-        if (generation !== unlockGeneration)
+        if (generation !== unlockGeneration) {
           throw createPersistenceLockedError();
+        }
+
         const initialized = await initializePersistenceMetadata(
           activeDatabase,
           passphrase,
@@ -290,8 +294,11 @@ export const createEncryptedPersistence = (
         if (hydrate !== undefined) {
           await hydrate();
         }
-        if (generation !== unlockGeneration)
+
+        if (generation !== unlockGeneration) {
           throw createPersistenceLockedError();
+        }
+
         return migration.warning;
       });
 
@@ -353,63 +360,81 @@ export const createEncryptedPersistence = (
           activeVaultDatabase = undefined;
           throw createPersistenceLockedError();
         }
+
         const existingMetadata = await database.metadata.get('vault');
-        let effectiveVaultKeys = vaultKeys;
-        let effectiveContext = context;
-        if (
-          existingMetadata?.pendingRotation !== undefined &&
-          existingMetadata.keyId ===
-            existingMetadata.pendingRotation.nextKeyId &&
-          context.keyId === existingMetadata.pendingRotation.currentKeyId
-        ) {
-          const currentRotationContext = {
-            accountId: context.accountId,
-            workspaceId: context.workspaceId,
-            vaultId: context.vaultId,
-            keyId: existingMetadata.pendingRotation.currentKeyId,
-          };
-          const serializedVmk = await vaultProtocol.decryptRecord(
-            existingMetadata.pendingRotation.currentVmkEnvelope,
-            {
-              ...currentRotationContext,
-              collection: '__vault_rotation__',
-              recordId: 'next-vmk',
-            },
-            vaultKeys.local,
-          );
-          const parsedVmk: unknown = JSON.parse(serializedVmk);
-          if (
-            !Array.isArray(parsedVmk) ||
-            parsedVmk.length !== 32 ||
-            !parsedVmk.every(
-              (value): value is number =>
-                Number.isInteger(value) && value >= 0 && value <= 255,
-            )
-          )
-            throw createPersistenceCryptoError(
-              'Invalid pending vault rotation',
+        const { effectiveVaultKeys, effectiveContext } =
+          await (async (): Promise<{
+            readonly effectiveVaultKeys: typeof vaultKeys;
+            readonly effectiveContext: typeof context;
+          }> => {
+            if (
+              existingMetadata?.pendingRotation === undefined ||
+              existingMetadata.keyId !==
+                existingMetadata.pendingRotation.nextKeyId ||
+              context.keyId !== existingMetadata.pendingRotation.currentKeyId
+            ) {
+              return {
+                effectiveVaultKeys: vaultKeys,
+                effectiveContext: context,
+              };
+            }
+
+            const currentRotationContext = {
+              accountId: context.accountId,
+              workspaceId: context.workspaceId,
+              vaultId: context.vaultId,
+              keyId: existingMetadata.pendingRotation.currentKeyId,
+            };
+            const serializedVmk = await vaultProtocol.decryptRecord(
+              existingMetadata.pendingRotation.currentVmkEnvelope,
+              {
+                ...currentRotationContext,
+                collection: '__vault_rotation__',
+                recordId: 'next-vmk',
+              },
+              vaultKeys.local,
             );
-          const pendingVmk = new Uint8Array(parsedVmk);
-          const nextRotationContext = {
-            ...context,
-            keyId: existingMetadata.pendingRotation.nextKeyId,
-          };
-          effectiveVaultKeys = {
-            vmk: pendingVmk.slice(),
-            ...(await vaultProtocol.deriveKeys(
-              pendingVmk,
-              nextRotationContext,
-            )),
-            ...(vaultKeys.localShare === undefined
-              ? {}
-              : { localShare: vaultKeys.localShare }),
-            ...(vaultKeys.signingKeyPair === undefined
-              ? {}
-              : { signingKeyPair: vaultKeys.signingKeyPair }),
-          };
-          effectiveContext = nextRotationContext;
-          pendingVmk.fill(0);
-        }
+            const parsedVmk = parseJsonValue(serializedVmk);
+            if (
+              !Array.isArray(parsedVmk) ||
+              parsedVmk.length !== 32 ||
+              !parsedVmk.every(
+                (value): value is number =>
+                  Number.isInteger(value) && value >= 0 && value <= 255,
+              )
+            ) {
+              throw createPersistenceCryptoError(
+                'Invalid pending vault rotation',
+              );
+            }
+
+            const pendingVmk = new Uint8Array(parsedVmk);
+            const nextRotationContext = {
+              ...context,
+              keyId: existingMetadata.pendingRotation.nextKeyId,
+            };
+            try {
+              return {
+                effectiveVaultKeys: {
+                  vmk: pendingVmk.slice(),
+                  ...(await vaultProtocol.deriveKeys(
+                    pendingVmk,
+                    nextRotationContext,
+                  )),
+                  ...(vaultKeys.localShare === undefined
+                    ? {}
+                    : { localShare: vaultKeys.localShare }),
+                  ...(vaultKeys.signingKeyPair === undefined
+                    ? {}
+                    : { signingKeyPair: vaultKeys.signingKeyPair }),
+                },
+                effectiveContext: nextRotationContext,
+              };
+            } finally {
+              pendingVmk.fill(0);
+            }
+          })();
+
         if (existingMetadata !== undefined) {
           await vaultProtocol.verifySentinel(
             existingMetadata.sentinel,
@@ -422,6 +447,7 @@ export const createEncryptedPersistence = (
             effectiveVaultKeys.check,
           );
         }
+
         const signingKeyPair =
           effectiveVaultKeys.signingKeyPair ??
           existingMetadata?.signingKeyPair ??
@@ -438,8 +464,10 @@ export const createEncryptedPersistence = (
                 effectiveVaultKeys.check,
               )
             : undefined;
-        if (generation !== unlockGeneration)
+        if (generation !== unlockGeneration) {
           throw createPersistenceLockedError();
+        }
+
         key = effectiveVaultKeys.local;
         syncKey = effectiveVaultKeys.sync;
         signingKey = signingKeyPair.privateKey;
@@ -449,10 +477,14 @@ export const createEncryptedPersistence = (
         vaultContext = effectiveContext;
         activeGeneration = unlockGeneration;
         if (existingMetadata === undefined) {
-          if (newSentinel === undefined)
+          if (newSentinel === undefined) {
             throw createPersistenceCryptoError('Vault sentinel is unavailable');
-          if (generation !== unlockGeneration)
+          }
+
+          if (generation !== unlockGeneration) {
             throw createPersistenceLockedError();
+          }
+
           await database.metadata.put({
             id: 'vault',
             protocolVersion: 2,
@@ -470,12 +502,14 @@ export const createEncryptedPersistence = (
             requiresRemoteRestore: vaultKeys.requiresRemoteRestore ?? true,
           });
         } else {
-          if (generation !== unlockGeneration)
+          if (generation !== unlockGeneration) {
             throw createPersistenceLockedError();
-          const {
-            localShare: _existingLocalShare,
-            ...metadataWithoutLocalShare
-          } = existingMetadata;
+          }
+
+          const metadataWithoutLocalShare = omitProperty(
+            existingMetadata,
+            'localShare',
+          );
           await database.metadata.put({
             ...metadataWithoutLocalShare,
             deviceId: effectiveContext.deviceId,
@@ -489,14 +523,22 @@ export const createEncryptedPersistence = (
           });
         }
       });
-      if (generation !== unlockGeneration) throw createPersistenceLockedError();
-      if (hydrate !== undefined)
+      if (generation !== unlockGeneration) {
+        throw createPersistenceLockedError();
+      }
+
+      if (hydrate !== undefined) {
         await hydrate(
           () =>
             generation === unlockGeneration &&
             activeGeneration === unlockGeneration,
         );
-      if (generation !== unlockGeneration) throw createPersistenceLockedError();
+      }
+
+      if (generation !== unlockGeneration) {
+        throw createPersistenceLockedError();
+      }
+
       session.setSnapshot({
         status: 'unlocked',
         error: undefined,
@@ -505,7 +547,10 @@ export const createEncryptedPersistence = (
       channel.broadcast('session-unlocked');
     } catch (error) {
       const isCurrentUnlock = generation === unlockGeneration;
-      if (!isCurrentUnlock) throw error;
+      if (!isCurrentUnlock) {
+        throw error;
+      }
+
       key = undefined;
       syncKey = undefined;
       signingKey = undefined;
@@ -559,8 +604,10 @@ export const createEncryptedPersistence = (
         activeVaultDatabase === undefined ||
         vaultContext === undefined ||
         key === undefined
-      )
+      ) {
         throw createPersistenceLockedError();
+      }
+
       const rotationGeneration = activeGeneration;
       await rotateVaultRecords.rotate({
         database: activeVaultDatabase,
@@ -575,12 +622,17 @@ export const createEncryptedPersistence = (
           generation === rotationGeneration &&
           activeGeneration === rotationGeneration,
       });
-      if (generation !== rotationGeneration)
+      if (generation !== rotationGeneration) {
         throw createPersistenceLockedError();
+      }
+
       key = vaultKeys.local;
       syncKey = vaultKeys.sync;
       clearActiveVmk();
-      if (rotation !== undefined) activeVmk = rotation.nextVmk.slice();
+      if (rotation !== undefined) {
+        activeVmk = rotation.nextVmk.slice();
+      }
+
       vaultContext = context;
       persistenceSyncMetadata.resetForRotation();
     });
@@ -601,16 +653,24 @@ export const createEncryptedPersistence = (
       if (
         generation !== requestedGeneration ||
         activeVaultDatabase === undefined
-      )
+      ) {
         throw createPersistenceLockedError();
+      }
+
       const metadata = await activeVaultDatabase.metadata.get('vault');
-      if (generation !== requestedGeneration)
+      if (generation !== requestedGeneration) {
         throw createPersistenceLockedError();
-      if (metadata === undefined)
+      }
+
+      if (metadata === undefined) {
         throw createPersistenceCryptoError('Vault metadata is missing');
+      }
+
       const keys = await vaultProtocol.deriveKeys(vmk, context);
-      if (generation !== requestedGeneration)
+      if (generation !== requestedGeneration) {
         throw createPersistenceLockedError();
+      }
+
       if (metadata.keyId === context.keyId) {
         await vaultProtocol.verifySentinel(
           metadata.sentinel,
@@ -622,15 +682,20 @@ export const createEncryptedPersistence = (
           },
           keys.check,
         );
-        if (generation !== requestedGeneration)
+        if (generation !== requestedGeneration) {
           throw createPersistenceLockedError();
+        }
+
         return;
       }
+
       if (
         metadata.pendingRotation?.currentKeyId !== context.keyId ||
         metadata.pendingRotation.nextKeyId !== metadata.keyId
-      )
+      ) {
         throw createPersistenceCryptoError('Vault key context mismatch');
+      }
+
       const serializedVmk = await vaultProtocol.decryptRecord(
         metadata.pendingRotation.currentVmkEnvelope,
         {
@@ -643,7 +708,7 @@ export const createEncryptedPersistence = (
         },
         keys.local,
       );
-      const parsed: unknown = JSON.parse(serializedVmk);
+      const parsed = parseJsonValue(serializedVmk);
       if (
         !Array.isArray(parsed) ||
         parsed.length !== vmk.length ||
@@ -654,23 +719,28 @@ export const createEncryptedPersistence = (
             value >= 0 &&
             value <= 255,
         )
-      )
+      ) {
         throw createPersistenceCryptoError(
           'Vault recovery does not match active key',
         );
+      }
+
       const nextVmk = new Uint8Array(parsed);
       try {
         const nextContext = { ...context, keyId: metadata.keyId };
         const nextKeys = await vaultProtocol.deriveKeys(nextVmk, nextContext);
-        if (generation !== requestedGeneration)
+        if (generation !== requestedGeneration) {
           throw createPersistenceLockedError();
+        }
+
         await vaultProtocol.verifySentinel(
           metadata.sentinel,
           nextContext,
           nextKeys.check,
         );
-        if (generation !== requestedGeneration)
+        if (generation !== requestedGeneration) {
           throw createPersistenceLockedError();
+        }
       } finally {
         nextVmk.fill(0);
       }
@@ -682,10 +752,18 @@ export const createEncryptedPersistence = (
   > => {
     const database = activeVaultDatabase;
     const requestedGeneration = generation;
-    if (database === undefined) return undefined;
+    if (database === undefined) {
+      return undefined;
+    }
+
     const metadata = await database.metadata.get('vault');
-    if (generation !== requestedGeneration || activeVaultDatabase !== database)
+    if (
+      generation !== requestedGeneration ||
+      activeVaultDatabase !== database
+    ) {
       throw createPersistenceLockedError();
+    }
+
     return metadata?.pendingRotation;
   };
 
@@ -697,8 +775,10 @@ export const createEncryptedPersistence = (
     const database = activeVaultDatabase;
     const context = vaultContext;
     await databaseLock(async () => {
-      if (database === undefined || context === undefined)
+      if (database === undefined || context === undefined) {
         throw createPersistenceLockedError();
+      }
+
       await renewVaultRotationJournal(
         database,
         previousChallenge,
@@ -708,8 +788,9 @@ export const createEncryptedPersistence = (
             generation !== requestedGeneration ||
             activeVaultDatabase !== database ||
             vaultContext !== context
-          )
+          ) {
             throw createPersistenceLockedError();
+          }
         },
       );
     });
@@ -728,15 +809,18 @@ export const createEncryptedPersistence = (
         generation !== requestedGeneration ||
         activeVaultDatabase !== database ||
         vaultContext !== context
-      )
+      ) {
         throw createPersistenceLockedError();
+      }
+
       await clearVaultRotationJournal(database, idempotencyKey, () => {
         if (
           generation !== requestedGeneration ||
           activeVaultDatabase !== database ||
           vaultContext !== context
-        )
+        ) {
           throw createPersistenceLockedError();
+        }
       });
     });
   };
@@ -754,8 +838,10 @@ export const createEncryptedPersistence = (
         generation !== requestedGeneration ||
         activeVaultDatabase !== database ||
         vaultContext !== context
-      )
+      ) {
         throw createPersistenceLockedError();
+      }
+
       await confirmVaultRotationBackup(
         database,
         idempotencyKey,
@@ -765,8 +851,9 @@ export const createEncryptedPersistence = (
             generation !== requestedGeneration ||
             activeVaultDatabase !== database ||
             vaultContext !== context
-          )
+          ) {
             throw createPersistenceLockedError();
+          }
         },
       );
     });
@@ -836,6 +923,7 @@ export const createEncryptedPersistence = (
         channel.broadcast('database-deleted');
         return;
       }
+
       activeDatabase.close();
       channel.broadcast('database-deleting');
       await activeDatabase.delete();
@@ -856,8 +944,10 @@ export const createEncryptedPersistence = (
   ): Promise<void> => {
     const requestedGeneration = generation;
     await databaseLock(async () => {
-      if (generation !== requestedGeneration)
+      if (generation !== requestedGeneration) {
         throw createPersistenceLockedError();
+      }
+
       publication?.assertCurrent();
       const currentKey = requireKey();
       if (activeVaultDatabase !== undefined && vaultContext !== undefined) {
@@ -885,15 +975,19 @@ export const createEncryptedPersistence = (
             ),
           })),
         );
-        if (generation !== requestedGeneration)
+        if (generation !== requestedGeneration) {
           throw createPersistenceLockedError();
+        }
+
         publication?.assertCurrent();
         await vaultDatabase.transaction(
           'rw',
           vaultDatabase.records,
           async () => {
-            if (generation !== requestedGeneration)
+            if (generation !== requestedGeneration) {
               throw createPersistenceLockedError();
+            }
+
             publication?.assertCurrent();
             for (const write of encryptedWrites) {
               await vaultDatabase.records
@@ -901,14 +995,18 @@ export const createEncryptedPersistence = (
                 .equals(write.collection)
                 .delete();
               await vaultDatabase.records.bulkPut(write.records);
-              if (generation !== requestedGeneration)
+              if (generation !== requestedGeneration) {
                 throw createPersistenceLockedError();
+              }
+
               publication?.assertCurrent();
             }
           },
         );
-        if (generation !== requestedGeneration)
+        if (generation !== requestedGeneration) {
           throw createPersistenceLockedError();
+        }
+
         try {
           publication?.assertCurrent();
         } catch (error) {
@@ -918,11 +1016,14 @@ export const createEncryptedPersistence = (
           throw error;
         }
         persistenceSyncMetadata.markDirty();
-        if (generation !== requestedGeneration)
+        if (generation !== requestedGeneration) {
           throw createPersistenceLockedError();
+        }
+
         publication?.publish(persistenceSyncMetadata.get().mutationVersion);
         return;
       }
+
       // Encryption runs in parallel without side effects. The IndexedDB transaction
       // starts only after every record is encrypted, so one rejected promise writes nothing.
       const encryptedWrites = await Promise.all(
@@ -941,8 +1042,10 @@ export const createEncryptedPersistence = (
         })),
       );
 
-      if (generation !== requestedGeneration)
+      if (generation !== requestedGeneration) {
         throw createPersistenceLockedError();
+      }
+
       publication?.assertCurrent();
       await activeDatabase.transaction(
         'rw',
@@ -950,22 +1053,28 @@ export const createEncryptedPersistence = (
         async () => {
           await encryptedWrites.reduce(async (previous, write) => {
             await previous;
-            if (generation !== requestedGeneration)
+            if (generation !== requestedGeneration) {
               throw createPersistenceLockedError();
+            }
+
             publication?.assertCurrent();
             await activeDatabase.records
               .where('collection')
               .equals(write.collection)
               .delete();
             await activeDatabase.records.bulkPut(write.records);
-            if (generation !== requestedGeneration)
+            if (generation !== requestedGeneration) {
               throw createPersistenceLockedError();
+            }
+
             publication?.assertCurrent();
           }, Promise.resolve());
         },
       );
-      if (generation !== requestedGeneration)
+      if (generation !== requestedGeneration) {
         throw createPersistenceLockedError();
+      }
+
       try {
         publication?.assertCurrent();
       } catch (error) {
@@ -973,8 +1082,10 @@ export const createEncryptedPersistence = (
         throw error;
       }
       persistenceSyncMetadata.markDirty();
-      if (generation !== requestedGeneration)
+      if (generation !== requestedGeneration) {
         throw createPersistenceLockedError();
+      }
+
       publication?.publish(persistenceSyncMetadata.get().mutationVersion);
     });
   };
@@ -1001,6 +1112,7 @@ export const createEncryptedPersistence = (
       );
       return result;
     }
+
     const result = await putManyIfAbsentWithRelatedInDexie(
       activeDatabase,
       requireKey,
@@ -1011,6 +1123,7 @@ export const createEncryptedPersistence = (
     if (result.written.length > 0) {
       persistenceSyncMetadata.markDirty();
     }
+
     return result;
   };
 
@@ -1032,8 +1145,10 @@ export const createEncryptedPersistence = (
         signingKey === undefined ||
         verifyKey === undefined ||
         vaultContext === undefined
-      )
+      ) {
         throw createPersistenceLockedError();
+      }
+
       return { syncKey, signingKey, verifyKey, context: vaultContext };
     },
     getVaultTransferMaterial,
@@ -1060,7 +1175,7 @@ export const createEncryptedPersistence = (
         const vaultDatabase = activeVaultDatabase;
         const context = vaultContext;
         await databaseLock(async () => {
-          const keysToDelete: Array<[string, string]> = (
+          const keysToDelete: ReadonlyArray<[string, string]> = (
             await Promise.all(
               deletions.map(async (deletion) => {
                 const envelopes = await vaultDatabase.records
@@ -1081,9 +1196,16 @@ export const createEncryptedPersistence = (
                       },
                       requireKey(),
                     );
-                    const parsed: unknown = JSON.parse(plaintext);
-                    if (!deletion.validator(parsed))
+                    const parsed = parseJsonValue(plaintext);
+                    if (
+                      typeof parsed !== 'object' ||
+                      parsed === null ||
+                      Array.isArray(parsed) ||
+                      !deletion.validator(parsed)
+                    ) {
                       throw new Error('Vault record validation failed');
+                    }
+
                     return { id: envelope.id, value: parsed };
                   }),
                 );
@@ -1093,21 +1215,26 @@ export const createEncryptedPersistence = (
               }),
             )
           ).flat();
-          if (generation !== activeGeneration)
+          if (generation !== activeGeneration) {
             throw createPersistenceLockedError();
+          }
+
           await vaultDatabase.transaction(
             'rw',
             vaultDatabase.records,
             async () => {
-              if (generation !== activeGeneration)
+              if (generation !== activeGeneration) {
                 throw createPersistenceLockedError();
-              await vaultDatabase.records.bulkDelete(keysToDelete);
+              }
+
+              await vaultDatabase.records.bulkDelete([...keysToDelete]);
             },
           );
         });
         persistenceSyncMetadata.markDirty();
         return;
       }
+
       await deleteMatchingRecords(
         activeDatabase,
         requireKey,

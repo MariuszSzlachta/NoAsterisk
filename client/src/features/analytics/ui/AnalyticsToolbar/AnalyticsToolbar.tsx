@@ -1,12 +1,11 @@
-import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SlidersHorizontal } from 'lucide-react';
 
 import type { AnalyticsFilters } from '#features/analytics/model/types';
+import { AnalyticsFilterControls } from '#features/analytics/ui/AnalyticsFilterControls';
+import { useAnalyticsMobileFilters } from '#features/analytics/ui/hooks/useAnalyticsMobileFilters';
 import { Button } from '#shared/ui/Button';
 import { Modal } from '#shared/ui/Modal';
-
-import { AnalyticsFilterControls } from '../AnalyticsFilterControls';
-import { useAnalyticsMobileFilters } from '../hooks/useAnalyticsMobileFilters';
 
 interface AnalyticsToolbarProps {
   readonly filters: AnalyticsFilters;
@@ -18,14 +17,8 @@ export const AnalyticsToolbar = ({
   onFiltersChange,
 }: AnalyticsToolbarProps): React.JSX.Element => {
   const { t } = useTranslation();
-  const {
-    isOpen,
-    draftFilters,
-    open,
-    cancel,
-    apply,
-    setDraftFilters,
-  } = useAnalyticsMobileFilters(filters, onFiltersChange);
+  const { isOpen, draftFilters, open, cancel, apply, setDraftFilters } =
+    useAnalyticsMobileFilters(filters, onFiltersChange);
 
   return (
     <>
@@ -48,7 +41,9 @@ export const AnalyticsToolbar = ({
         >
           <span>{t('analytics.filters.open')}</span>
           <span className="text-xs text-muted-foreground">
-            {t('analytics.filters.selectedMetrics', { count: filters.metrics.length })}
+            {t('analytics.filters.selectedMetrics', {
+              count: filters.metrics.length,
+            })}
           </span>
         </Button>
       </div>

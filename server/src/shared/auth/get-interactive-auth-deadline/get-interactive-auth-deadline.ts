@@ -7,6 +7,9 @@ export const getInteractiveAuthDeadline = (
   user: CurrentUserPayload,
 ): number => {
   assertFreshInteractiveAuth(user);
-  if (user.authTime === undefined) throw new StepUpRequiredException();
+  if (user.authTime === undefined) {
+    throw new StepUpRequiredException();
+  }
+
   return user.authTime + interactiveAuthMaxAgeMs;
 };

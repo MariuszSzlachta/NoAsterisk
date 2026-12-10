@@ -9,9 +9,11 @@ export const computeVaultStatus = (
   if (!hasRemoteSnapshot) {
     return isDirty ? 'local-changes' : 'never-synced';
   }
+
   if (isDirty) {
     return 'local-changes';
   }
+
   const hasRemoteChanges =
     lastSuccessfulSyncRevision === undefined ||
     (remoteRevision !== undefined &&
@@ -19,5 +21,6 @@ export const computeVaultStatus = (
   if (hasRemoteChanges) {
     return 'remote-newer';
   }
+
   return 'up-to-date';
 };

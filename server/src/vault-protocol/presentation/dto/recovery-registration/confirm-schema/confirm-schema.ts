@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { lowercaseHexPattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/lowercase-hex.pattern';
-import { challengePattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/challenge.pattern';
+import { lowercaseHexPattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/lowercase-hex';
+import { challengePattern } from '@vault-protocol/presentation/dto/recovery-registration/patterns/challenge';
 
 export const confirmRecoveryRegistrationSchema = z.strictObject({
   vaultId: z.uuid(),

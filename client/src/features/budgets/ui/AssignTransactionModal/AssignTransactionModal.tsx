@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react';
 
+import type { BudgetTransactionInput } from '#features/budgets/model/types/budget-transaction-input';
 import { useAssignTransaction } from '#features/budgets/ui/hooks/useAssignTransaction';
 import { useActionFactory } from '#shared/hooks/useActionFactory';
 import { formatAmount } from '#shared/lib';
@@ -14,6 +15,11 @@ interface AssignTransactionModalProps {
   readonly isOpen: boolean;
   readonly budgetId: string;
   readonly onClose: () => void;
+  readonly transactions: readonly BudgetTransactionInput[];
+  readonly onAssignTransactions: (
+    transactionIds: readonly string[],
+    budgetId: string,
+  ) => void;
 }
 
 // ─── Component ───────────────────────────────────────────────────
@@ -22,6 +28,8 @@ export const AssignTransactionModal = ({
   isOpen,
   budgetId,
   onClose,
+  transactions,
+  onAssignTransactions,
 }: AssignTransactionModalProps): React.JSX.Element | null => {
   const { t } = useTranslation();
   const {
@@ -35,7 +43,12 @@ export const AssignTransactionModal = ({
     handleSearchChange,
     handleAssign,
     filteredCount,
-  } = useAssignTransaction({ budgetId, onClose });
+  } = useAssignTransaction({
+    budgetId,
+    onClose,
+    transactions,
+    onAssignTransactions,
+  });
 
   const { createActionHandler: createSelectionHandler } = useActionFactory(
     handleToggleSelection,

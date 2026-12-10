@@ -13,10 +13,12 @@ export const createNumericParser = (
     if (y === undefined || mo === undefined || d === undefined) {
       return null;
     }
+
     const year = def.yearResolver ? def.yearResolver(y) : +y;
     if (year === null) {
       return null;
     }
+
     return { year, month: +mo, day: +d };
   },
 });

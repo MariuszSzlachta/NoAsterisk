@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { Outlet } from 'react-router-dom';
 
 import { AppShellSkeleton } from '#app/layouts/AppShell/AppShellSkeleton';
@@ -24,6 +24,10 @@ export const RequireVault = (): React.JSX.Element => {
 
   useVaultAutomaticSync(snapshot.status === 'unlocked');
 
+  const handleConnectionRetry = useCallback((): void => {
+    void refetch();
+  }, [refetch]);
+
   // Establish the account database namespace before opening the unlock screen.
   // Otherwise the first unlock can succeed against `anonymous`, then Sidebar's
   // profile request switches the namespace and intentionally locks the session.
@@ -31,10 +35,11 @@ export const RequireVault = (): React.JSX.Element => {
     return (
       <ConnectionErrorScreen
         network={isNetworkError}
-        onRetry={() => void refetch()}
+        onRetry={handleConnectionRetry}
       />
     );
   }
+
   if (isProfileLoading || profile === undefined) {
     return <AppShellSkeleton />;
   }

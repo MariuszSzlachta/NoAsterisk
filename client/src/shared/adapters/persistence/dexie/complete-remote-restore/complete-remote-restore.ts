@@ -27,8 +27,10 @@ export const completeRemoteRestore = async (
         metadata.vaultId !== context.vaultId ||
         metadata.keyId !== context.keyId ||
         metadata.deviceId !== context.deviceId
-      )
+      ) {
         throw new Error('Remote restore metadata scope changed');
+      }
+
       await database.metadata.put({
         ...metadata,
         requiresRemoteRestore: false,

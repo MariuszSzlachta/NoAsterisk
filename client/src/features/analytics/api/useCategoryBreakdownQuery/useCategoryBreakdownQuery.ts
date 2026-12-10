@@ -1,15 +1,12 @@
+import type { StoredTransaction } from '#model/transaction/types';
+
 import { computeCategoryBreakdown } from '#features/analytics/model/category-breakdown';
 import { getDateRange } from '#features/analytics/model/date-range';
 import type {
   CategoryBreakdownFilters,
   CategoryBreakdownItem,
 } from '#features/analytics/model/types';
-import { useTransactionsStore } from '#model/transaction';
 import type { QueryState } from '#shared/api';
-
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Analytics needs transaction data for category breakdown. Planned resolution: migrate to TanStack
-// Query with real API when backend provides aggregation endpoints.
 
 /**
  * Provides category breakdown data computed from local transactions.
@@ -17,10 +14,14 @@ import type { QueryState } from '#shared/api';
  */
 export const useCategoryBreakdownQuery = (
   filters: CategoryBreakdownFilters,
-): QueryState<CategoryBreakdownItem[]> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
+  transactions: ReadonlyArray<StoredTransaction>,
+): QueryState<readonly CategoryBreakdownItem[]> => {
   const dateRange = getDateRange(filters.period);
-  const data = computeCategoryBreakdown(transactions, dateRange, filters.metric);
+  const data = computeCategoryBreakdown(
+    transactions,
+    dateRange,
+    filters.metric,
+  );
 
   return { status: 'loaded', data };
 };

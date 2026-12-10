@@ -1,0 +1,1 @@
+export { restoreRecoveryCode } from './restore';

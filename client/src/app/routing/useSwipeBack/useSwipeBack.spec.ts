@@ -1,9 +1,9 @@
-import { renderHook, act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSwipeBack } from '#app/routing/useSwipeBack';
 
-const mockNavigate = vi.fn();
+const mockNavigate = vi.fn<(delta: number) => void>();
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
@@ -12,20 +12,21 @@ vi.mock('react-router-dom', () => ({
 const setTouchDevice = (matches: boolean): void => {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
-    value: vi.fn(() => ({
-      matches,
-      media: '(pointer: coarse)',
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
+    value: vi.fn<(query: string) => Pick<MediaQueryList, 'matches' | 'media'>>(
+      () => ({
+        matches,
+        media: '(pointer: coarse)',
+      }),
+    ),
   });
 };
 
-const touch = (clientX: number, clientY: number) => ({
+interface TouchPoint {
+  readonly clientX: number;
+  readonly clientY: number;
+}
+
+const touch = (clientX: number, clientY: number): TouchPoint => ({
   clientX,
   clientY,
 });
@@ -51,7 +52,9 @@ describe('useSwipeBack', () => {
 
   it('navigates back after a horizontal swipe from the left edge', () => {
     setTouchDevice(true);
-    renderHook(() => useSwipeBack());
+    renderHook(() => {
+      useSwipeBack();
+    });
 
     act(() => {
       dispatchTouchEvent('touchstart', 'touches', touch(20, 200));
@@ -63,7 +66,9 @@ describe('useSwipeBack', () => {
 
   it('ignores swipes that do not start near the left edge', () => {
     setTouchDevice(true);
-    renderHook(() => useSwipeBack());
+    renderHook(() => {
+      useSwipeBack();
+    });
 
     act(() => {
       dispatchTouchEvent('touchstart', 'touches', touch(80, 200));
@@ -75,7 +80,9 @@ describe('useSwipeBack', () => {
 
   it('ignores short and mostly vertical swipes', () => {
     setTouchDevice(true);
-    renderHook(() => useSwipeBack());
+    renderHook(() => {
+      useSwipeBack();
+    });
 
     act(() => {
       dispatchTouchEvent('touchstart', 'touches', touch(20, 200));
@@ -87,7 +94,9 @@ describe('useSwipeBack', () => {
 
   it('does nothing on a non-touch device', () => {
     setTouchDevice(false);
-    renderHook(() => useSwipeBack());
+    renderHook(() => {
+      useSwipeBack();
+    });
 
     act(() => {
       dispatchTouchEvent('touchstart', 'touches', touch(20, 200));

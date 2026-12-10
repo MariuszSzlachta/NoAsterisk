@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 
 import { decodeRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-backup';
-import { legacyRecoveryQrPattern } from '#shared/adapters/vault-protocol/recovery-qr/render/legacy-code.pattern';
+import { legacyRecoveryQrPattern } from '#shared/adapters/vault-protocol/recovery-qr/render/legacy-code';
 
 export const renderRecoveryQr = async (code: string): Promise<string> => {
   if (code.startsWith('BF2:')) {
@@ -11,6 +11,7 @@ export const renderRecoveryQr = async (code: string): Promise<string> => {
   } else if (code.length !== 72 || !legacyRecoveryQrPattern.test(code)) {
     throw new Error('Invalid recovery code');
   }
+
   return QRCode.toString(code, {
     type: 'svg',
     errorCorrectionLevel: 'H',

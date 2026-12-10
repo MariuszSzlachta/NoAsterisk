@@ -1,13 +1,14 @@
-import type { RolloverRecord } from '#features/budgets/model/types/rollover-record';
+import type { LegacyRolloverRecord } from '#shared/adapters/persistence/migrations/legacy-types';
 import { isRecord } from '#shared/lib/is-record';
 import { recordGuards } from '#shared/lib/record-guards';
 
-export const isLegacyRollover = (
-  value: unknown,
-): value is RolloverRecord | null => {
+export const isLegacyRollover = <TValue>(
+  value: TValue,
+): value is TValue & (LegacyRolloverRecord | null) => {
   if (value === null) {
     return true;
   }
+
   return (
     isRecord(value) &&
     recordGuards.hasFiniteNumber(value, 'amount') &&

@@ -1,21 +1,26 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { VAULT_CHECKPOINT_MAX_BYTES } from '#features/user-settings/model/vault-checkpoint-qr';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
 import { useVaultCheckpointRecovery } from '#features/user-settings/ui/hooks/useVaultCheckpointRecovery';
 import { Button } from '#shared/ui/Button';
 import { Card, CardHeader } from '#shared/ui/Card';
 import { TrustedDeviceQrScanner } from '#shared/ui/TrustedDeviceQrScanner';
 
 interface VaultCheckpointRecoveryProps {
+  readonly collections: VaultCollectionBridge;
   readonly required: boolean;
   readonly disabled: boolean;
+  readonly onExportLocalChanges: () => void;
   readonly onRestored: () => void;
 }
 
 export const VaultCheckpointRecovery = ({
+  collections,
   required,
   disabled,
+  onExportLocalChanges,
   onRestored,
 }: VaultCheckpointRecoveryProps): React.JSX.Element => {
   const { t } = useTranslation();
@@ -28,41 +33,57 @@ export const VaultCheckpointRecovery = ({
     exportLocalChanges,
     restore,
     cancel,
-  } = useVaultCheckpointRecovery(onRestored);
+  } = useVaultCheckpointRecovery(collections, onRestored, onExportLocalChanges);
   const [isScanning, setScanning] = useState(false);
   const [scanFailed, setScanFailed] = useState(false);
   const [input, setInput] = useState('');
-  const resetInput = (): void => {
+  const resetInput = useCallback((): void => {
     setScanning(false);
     setScanFailed(false);
     setInput('');
-  };
-  const submit = (value: string): void => {
-    resetInput();
-    submitCode(value);
-  };
-  const handleStartRecovery = (): void => {
+  }, []);
+  const submit = useCallback(
+    (value: string): void => {
+      resetInput();
+      submitCode(value);
+    },
+    [resetInput, submitCode],
+  );
+  const handleStartRecovery = useCallback((): void => {
     resetInput();
     startRecovery();
-  };
-  const handleStartSharing = (): void => {
+  }, [resetInput, startRecovery]);
+  const handleStartSharing = useCallback((): void => {
     resetInput();
     startSharing();
-  };
-  const handleToggleScanner = (): void => {
+  }, [resetInput, startSharing]);
+  const handleToggleScanner = useCallback((): void => {
     setScanFailed(false);
-    setScanning(!isScanning);
-  };
-  const handleCancel = (): void => {
+    setScanning((current) => !current);
+  }, []);
+  const handleCancel = useCallback((): void => {
     resetInput();
     cancel();
-  };
-  const code =
-    phase.kind === 'request'
-      ? phase.pending.code
-      : phase.kind === 'shared'
-        ? phase.code
-        : undefined;
+  }, [cancel, resetInput]);
+  const handleScannerError = useCallback((): void => {
+    setScanning(false);
+    setScanFailed(true);
+  }, []);
+  const handleSubmit = useCallback(
+    (event: React.SubmitEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      submit(input);
+    },
+    [input, submit],
+  );
+  const handleInputChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>): void => {
+      setInput(event.currentTarget.value);
+    },
+    [],
+  );
+  const requestCode = phase.kind === 'request' ? phase.pending.code : undefined;
+  const code = 'code' in phase ? phase.code : requestCode;
   const acceptsInput = phase.kind === 'request' || phase.kind === 'sharing';
 
   return (
@@ -129,10 +150,7 @@ export const VaultCheckpointRecovery = ({
               <TrustedDeviceQrScanner
                 active
                 onScan={submit}
-                onError={() => {
-                  setScanning(false);
-                  setScanFailed(true);
-                }}
+                onError={handleScannerError}
               />
             )}
             {scanFailed && (
@@ -147,13 +165,7 @@ export const VaultCheckpointRecovery = ({
                   : 'settings.vault.checkpoint.scan',
               )}
             </Button>
-            <form
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit(input);
-              }}
-            >
+            <form className="space-y-2" onSubmit={handleSubmit}>
               <label className="block text-muted-foreground">
                 {t('settings.vault.checkpoint.enterCode')}
                 <textarea
@@ -161,7 +173,7 @@ export const VaultCheckpointRecovery = ({
                   rows={2}
                   maxLength={VAULT_CHECKPOINT_MAX_BYTES}
                   value={input}
-                  onChange={(event) => setInput(event.currentTarget.value)}
+                  onChange={handleInputChange}
                 />
               </label>
               <Button

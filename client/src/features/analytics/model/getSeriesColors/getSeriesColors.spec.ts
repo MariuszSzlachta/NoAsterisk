@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { getMetricColors, getSeriesColors } from './getSeriesColors';
+import {
+  getMetricColors,
+  getSeriesColors,
+} from '#features/analytics/model/getSeriesColors';
 
 describe('getSeriesColors', () => {
   it('maps metric type IDs to their colors', () => {

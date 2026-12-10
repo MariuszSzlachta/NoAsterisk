@@ -1,23 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 
-export interface SelectOption {
-  readonly value: string;
-  readonly label: string;
-}
-
-interface SelectProps {
-  readonly options: readonly SelectOption[];
-  readonly value?: string;
-  readonly onChange: (value: string) => void;
-  readonly placeholder?: string;
-  readonly showDot?: boolean;
-  readonly disabled?: boolean;
-  readonly className?: string;
-  readonly id?: string;
-  readonly 'aria-labelledby'?: string;
-}
+import type { SelectProps } from '#shared/ui/Select/types';
 
 export const Select = ({
   options,
@@ -35,6 +20,10 @@ export const Select = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
+  const popupStyle = useMemo(
+    () => ({ top: pos.top, left: pos.left, width: pos.width }),
+    [pos.left, pos.top, pos.width],
+  );
 
   const selectedOption = options.find((o) => o.value === value);
 
@@ -42,10 +31,12 @@ export const Select = ({
     if (disabled) {
       return;
     }
+
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
       setPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
     }
+
     setHighlightIndex(value ? options.findIndex((o) => o.value === value) : 0);
     setOpen(true);
   }, [disabled, options, value]);
@@ -63,14 +54,46 @@ export const Select = ({
     [onChange, close],
   );
 
+  const handleOptionMouseMove = useCallback(
+    (event: React.MouseEvent<HTMLUListElement>): void => {
+      const optionElement =
+        event.target instanceof Element
+          ? event.target.closest<HTMLLIElement>('li[data-option-index]')
+          : null;
+      const index = Number(optionElement?.dataset.optionIndex);
+      if (Number.isInteger(index) && index >= 0 && index < options.length) {
+        setHighlightIndex(index);
+      }
+    },
+    [options.length],
+  );
+
+  const handleOptionMouseDown = useCallback(
+    (event: React.MouseEvent<HTMLUListElement>): void => {
+      const optionElement =
+        event.target instanceof Element
+          ? event.target.closest<HTMLLIElement>('li[data-option-index]')
+          : null;
+      const index = Number(optionElement?.dataset.optionIndex);
+      const option = Number.isInteger(index) ? options[index] : undefined;
+      if (option !== undefined) {
+        event.preventDefault();
+        selectOption(option.value);
+      }
+    },
+    [options, selectOption],
+  );
+
   useEffect(() => {
     if (!open) {
       return;
     }
+
     const handleOutside = (e: MouseEvent): void => {
       if (!(e.target instanceof Node)) {
         return;
       }
+
       if (
         listRef.current &&
         !listRef.current.contains(e.target) &&
@@ -81,7 +104,9 @@ export const Select = ({
       }
     };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+    };
   }, [open, close]);
 
   const handleKeyDown = useCallback(
@@ -91,8 +116,10 @@ export const Select = ({
           e.preventDefault();
           openList();
         }
+
         return;
       }
+
       switch (e.key) {
         case 'ArrowDown':
           e.preventDefault();
@@ -104,10 +131,13 @@ export const Select = ({
           break;
         case 'Enter':
           e.preventDefault();
-          const option = options[highlightIndex];
-          if (option !== undefined) {
-            selectOption(option.value);
+          {
+            const option = options[highlightIndex];
+            if (option !== undefined) {
+              selectOption(option.value);
+            }
           }
+
           break;
         case 'Escape':
           e.preventDefault();
@@ -151,13 +181,16 @@ export const Select = ({
         createPortal(
           <ul
             ref={listRef}
+            onMouseMove={handleOptionMouseMove}
+            onMouseDown={handleOptionMouseDown}
             role="listbox"
             className="fixed z-[9999] max-h-60 overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-card"
-            style={{ top: pos.top, left: pos.left, width: pos.width }}
+            style={popupStyle}
           >
             {options.map((option, i) => (
               <li
                 key={option.value}
+                data-option-index={i}
                 role="option"
                 aria-selected={option.value === value}
                 className={`cursor-pointer rounded-md px-3 py-1.5 text-sm ${
@@ -165,11 +198,6 @@ export const Select = ({
                     ? 'bg-surface-3 text-foreground'
                     : 'text-foreground'
                 } ${option.value === value ? 'font-medium' : ''}`}
-                onMouseEnter={() => setHighlightIndex(i)}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  selectOption(option.value);
-                }}
               >
                 {option.label}
               </li>

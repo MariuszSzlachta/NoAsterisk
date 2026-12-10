@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useAdminDashboard } from './useAdminDashboard';
+import { useAdminDashboard } from '#features/admin/ui/hooks/useAdminDashboard/useAdminDashboard';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -10,29 +10,85 @@ vi.mock('react-i18next', () => ({
 }));
 
 const MOCK_USERS = [
-  { id: '1', email: 'admin@test.pl', role: 'Superuser', createdAt: '2024-01-01', hasVault: true },
-  { id: '2', email: 'user@test.pl', role: 'Member', createdAt: '2026-08-01', hasVault: false },
-  { id: '3', email: 'blocked@test.pl', role: 'Blocked', createdAt: '2026-08-03', hasVault: true },
+  {
+    id: '1',
+    email: 'admin@test.pl',
+    role: 'Superuser',
+    createdAt: '2024-01-01',
+    hasVault: true,
+  },
+  {
+    id: '2',
+    email: 'user@test.pl',
+    role: 'Member',
+    createdAt: '2026-08-01',
+    hasVault: false,
+  },
+  {
+    id: '3',
+    email: 'blocked@test.pl',
+    role: 'Blocked',
+    createdAt: '2026-08-03',
+    hasVault: true,
+  },
 ];
 
 const MOCK_CODES = [
-  { id: 'c1', code: 'ABC', status: 'Available', createdAt: '2026-08-01', expiresAt: null, usedBy: null, usedAt: null },
-  { id: 'c2', code: 'DEF', status: 'Used', createdAt: '2026-08-02', expiresAt: null, usedBy: 'x@x.pl', usedAt: '2026-08-03' },
-  { id: 'c3', code: 'GHI', status: 'Available', createdAt: '2026-08-04', expiresAt: null, usedBy: null, usedAt: null },
+  {
+    id: 'c1',
+    code: 'ABC',
+    status: 'Available',
+    createdAt: '2026-08-01',
+    expiresAt: null,
+    usedBy: null,
+    usedAt: null,
+  },
+  {
+    id: 'c2',
+    code: 'DEF',
+    status: 'Used',
+    createdAt: '2026-08-02',
+    expiresAt: null,
+    usedBy: 'x@x.pl',
+    usedAt: '2026-08-03',
+  },
+  {
+    id: 'c3',
+    code: 'GHI',
+    status: 'Available',
+    createdAt: '2026-08-04',
+    expiresAt: null,
+    usedBy: null,
+    usedAt: null,
+  },
 ];
 
 vi.mock('#features/admin/api/useAdminUsersQuery', () => ({
-  useAdminUsersQuery: () => ({ status: 'loaded', data: { users: MOCK_USERS, total: 3 } }),
+  useAdminUsersQuery: () => ({
+    status: 'loaded',
+    data: { users: MOCK_USERS, total: 3 },
+  }),
 }));
 
 vi.mock('#features/admin/api/useInviteCodesQuery', () => ({
-  useInviteCodesQuery: () => ({ status: 'loaded', data: { codes: MOCK_CODES, total: 3 } }),
+  useInviteCodesQuery: () => ({
+    status: 'loaded',
+    data: { codes: MOCK_CODES, total: 3 },
+  }),
 }));
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
-const getLoaded = (result: ReturnType<typeof useAdminDashboard>) => {
-  if (result.status !== 'loaded') throw new Error(`Expected loaded, got ${result.status}`);
+const getLoaded = (
+  result: ReturnType<typeof useAdminDashboard>,
+): Extract<
+  ReturnType<typeof useAdminDashboard>,
+  { readonly status: 'loaded' }
+> => {
+  if (result.status !== 'loaded') {
+    throw new Error(`Expected loaded, got ${result.status}`);
+  }
+
   return result;
 };
 

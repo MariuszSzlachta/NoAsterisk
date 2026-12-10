@@ -1,17 +1,18 @@
 import type { CategoryInfo } from '#model/category';
-import { Card } from '#shared/ui/Card';
+
 import {
   TransactionGrid,
   TransactionStatusBar,
   TransactionToolbar,
 } from '#features/transactions';
+import { Card } from '#shared/ui/Card';
 
 // ─── Props ───────────────────────────────────────────────────────
 
 interface TransactionsContentProps {
   readonly selectionCount: number;
   readonly categories: ReadonlyArray<CategoryInfo>;
-  readonly onSelectionChange: (ids: string[]) => void;
+  readonly onSelectionChange: (ids: readonly string[]) => void;
   readonly onBulkCategoryChange: (categoryId: string) => void;
   readonly onAddTransaction: () => void;
 }

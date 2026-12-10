@@ -1,29 +1,10 @@
 import { DomainError } from '@budget/domain';
 import { verifyVaultRotationProof } from '@vault-protocol/domain/value-objects/vault-rotation-proof';
-import { VaultRotationTranscript } from '@vault-protocol/domain/value-objects/vault-rotation-transcript';
-
-const transcript = new VaultRotationTranscript({
-  accountId: 'account-1',
-  workspaceId: 'workspace-1',
-  vaultId: 'vault-1',
-  deviceId: 'device-1',
-  currentKeyId: 'key-1',
-  nextKeyId: 'key-2',
-  challenge: 'a'.repeat(43),
-  expiresAt: Date.now() + 60_000,
-  currentRecoveryPublicKey: 'a'.repeat(64),
-  nextRecoveryPublicKey: 'b'.repeat(64),
-  signingPublicKey: '{"kty":"EC"}',
-  envelopePurpose: 'device-wrap',
-  envelope: 'opaque-envelope',
-});
-
-const proof = {
-  deviceSignature: 'device-signature',
-  recoverySignature: 'recovery-signature',
-};
+import { createVaultRotationProofFixtures } from '@vault-protocol/domain/value-objects/vault-rotation-proof/verify/__test-helpers__/create-vault-rotation-proof-fixtures';
 
 describe('verifyVaultRotationProof', () => {
+  const { transcript, proof } = createVaultRotationProofFixtures();
+
   it('verifies both signatures over one exact transcript', async () => {
     const verifier = {
       verifyDevice: jest.fn().mockResolvedValue(true),

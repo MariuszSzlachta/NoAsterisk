@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasIdContext } from './has-id-context';
+import { hasIdContext } from '#features/csv-import/model/anonymization/detectors/national-id-detector/has-id-context/has-id-context';
 
 describe('hasIdContext', () => {
   it('returns true when "dowód" appears before position', () => {

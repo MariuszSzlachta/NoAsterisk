@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AnonymizationEntry } from '#features/csv-import/model/anonymization/types/anonymization-entry';
-import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 import { selectAcceptedImportRows } from '#features/csv-import/model/persistence/select-accepted-import-rows';
+import type { TransactionRow } from '#features/csv-import/model/transformation/types/transaction-row';
 
-const buildRow = (id: string, status: TransactionRow['status']): TransactionRow => ({
+const buildRow = (
+  id: string,
+  status: TransactionRow['status'],
+): TransactionRow => ({
   id,
   date: '2026-01-15',
   title: 'Original title',
@@ -43,11 +46,17 @@ describe('selectAcceptedImportRows', () => {
     );
 
     expect(result).toEqual([
-      { row: buildRow('accepted', 'ok'), rowIndex: 0, description: 'Masked title' },
+      {
+        row: buildRow('accepted', 'ok'),
+        rowIndex: 0,
+        description: 'Masked title',
+      },
     ]);
   });
 
   it('does not select rows without a matching review entry', () => {
-    expect(selectAcceptedImportRows([buildRow('orphan', 'ok')], [])).toEqual([]);
+    expect(selectAcceptedImportRows([buildRow('orphan', 'ok')], [])).toEqual(
+      [],
+    );
   });
 });

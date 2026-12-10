@@ -9,17 +9,21 @@ export const encodeRecoveryBackup = async (
   if (
     material.vmk.length !== recoveryBackupFormat.secretBytes ||
     material.recoverySeed.length !== recoveryBackupFormat.secretBytes
-  )
+  ) {
     throw new Error('Invalid recovery backup');
+  }
+
   const payload = new Uint8Array(recoveryBackupFormat.payloadBytes);
   payload.set(material.vmk);
   payload.set(material.recoverySeed, recoveryBackupFormat.secretBytes);
-  let checksum: Uint8Array | undefined;
   try {
-    checksum = await computeRecoveryBackupChecksum(payload);
-    return `${recoveryBackupFormat.prefix}${bytesToHex(payload)}${bytesToHex(checksum)}`;
+    const checksum = await computeRecoveryBackupChecksum(payload);
+    try {
+      return `${recoveryBackupFormat.prefix}${bytesToHex(payload)}${bytesToHex(checksum)}`;
+    } finally {
+      checksum.fill(0);
+    }
   } finally {
-    checksum?.fill(0);
     payload.fill(0);
   }
 };

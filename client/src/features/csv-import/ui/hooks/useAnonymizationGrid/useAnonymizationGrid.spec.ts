@@ -7,8 +7,8 @@ import type {
   TransactionRow,
 } from '#features/csv-import/model/types';
 import { useImportWizardStore } from '#features/csv-import/store/useImportWizardStore';
-
-import { useAnonymizationGrid } from './useAnonymizationGrid';
+import { useAnonymizationGrid } from '#features/csv-import/ui/hooks/useAnonymizationGrid/useAnonymizationGrid';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -25,7 +25,7 @@ const buildMapping = (): ColumnMapping => ({
   '#Waluta': 'currency',
 });
 
-const buildRows = (): Pick<
+const buildRows = (): readonly Pick<
   TransactionRow,
   'id' | 'date' | 'title' | 'amount' | 'currency' | 'status'
 >[] => [
@@ -47,7 +47,7 @@ const buildRows = (): Pick<
   },
 ];
 
-const buildEntries = (): AnonymizationEntry[] => [
+const buildEntries = (): readonly AnonymizationEntry[] => [
   {
     rowIndex: 0,
     originalTitle: 'BIEDRONKA 1234',
@@ -176,8 +176,7 @@ describe('useAnonymizationGrid', () => {
     it('returns row id', () => {
       const { result } = renderHook(() => useAnonymizationGrid());
 
-      const row = result.current.rows[0];
-      expect(row).toBeDefined();
+      const row = getArrayEntry(result.current.rows, 0);
       expect(result.current.getRowId(row)).toBe('r0');
     });
   });

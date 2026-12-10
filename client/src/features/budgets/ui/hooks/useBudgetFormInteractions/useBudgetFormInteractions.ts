@@ -2,7 +2,9 @@ import type { BudgetType } from '#features/budgets/model/types/budget-type';
 import type { useBudgetForm } from '#features/budgets/ui/hooks/useBudgetForm';
 
 interface FormInteractions {
-  readonly handleFormSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  readonly handleFormSubmit: (
+    event: React.SubmitEvent<HTMLFormElement>,
+  ) => void;
   readonly createBudgetTypeHandler: (type: BudgetType) => () => void;
   readonly createColorHandler: (color: string) => () => void;
   readonly createPeriodHandler: (
@@ -26,33 +28,47 @@ export const useBudgetFormInteractions = ({
   handleBudgetTypeChange,
   handleSubmit,
 }: ReturnType<typeof useBudgetForm>): FormInteractions => {
-  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleFormSubmit = (
+    event: React.SubmitEvent<HTMLFormElement>,
+  ): void => {
     event.preventDefault();
     handleSubmit();
   };
   const createBudgetTypeHandler =
     (type: BudgetType): (() => void) =>
-    (): void =>
+    (): void => {
       handleBudgetTypeChange(type);
+    };
   const createColorHandler =
     (color: string): (() => void) =>
-    (): void =>
+    (): void => {
       handleChange('color', color);
+    };
   const createPeriodHandler =
     (period: 'monthly' | 'yearly' | 'custom'): (() => void) =>
-    (): void =>
+    (): void => {
       handleChange('periodType', period);
-  const handleNameChange = (event: React.ChangeEvent<HTMLInputElement>): void =>
+    };
+  const handleNameChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ): void => {
     handleChange('name', event.target.value);
+  };
   const handleLimitAmountChange = (
     event: React.ChangeEvent<HTMLInputElement>,
-  ): void => handleChange('limitAmount', event.target.value);
+  ): void => {
+    handleChange('limitAmount', event.target.value);
+  };
   const handleDateFromChange = (
     event: React.ChangeEvent<HTMLInputElement>,
-  ): void => handleChange('dateFrom', event.target.value);
+  ): void => {
+    handleChange('dateFrom', event.target.value);
+  };
   const handleDateToChange = (
     event: React.ChangeEvent<HTMLInputElement>,
-  ): void => handleChange('dateTo', event.target.value);
+  ): void => {
+    handleChange('dateTo', event.target.value);
+  };
   return {
     handleFormSubmit,
     createBudgetTypeHandler,

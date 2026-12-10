@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { useAnalyticsFiltersStore } from './useAnalyticsFiltersStore';
+import { useAnalyticsFiltersStore } from '#features/analytics/store/useAnalyticsFiltersStore/useAnalyticsFiltersStore';
 
 describe('useAnalyticsFiltersStore', () => {
   beforeEach(() => {

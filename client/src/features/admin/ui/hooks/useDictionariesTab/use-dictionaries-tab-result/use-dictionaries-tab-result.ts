@@ -14,7 +14,9 @@ export interface UseDictionariesTabResult {
   readonly showAddModal: boolean;
   readonly showBulkModal: boolean;
   readonly handleSubTabChange: (id: string) => void;
-  readonly handleSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  readonly handleSearchChange: (event: {
+    readonly target: { readonly value: string };
+  }) => void;
   readonly handlePrevPage: () => void;
   readonly handleNextPage: () => void;
   readonly handleOpenAdd: () => void;

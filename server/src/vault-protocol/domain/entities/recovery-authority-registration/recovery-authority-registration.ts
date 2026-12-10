@@ -23,8 +23,9 @@ export class RecoveryAuthorityRegistration {
       this.snapshot.vaultId !== scope.vaultId ||
       this.snapshot.keyId !== scope.keyId ||
       this.snapshot.deviceId !== scope.deviceId
-    )
+    ) {
       throw new DomainError('Recovery authority registration is unavailable');
+    }
   }
 
   assertCanRegister(
@@ -44,8 +45,9 @@ export class RecoveryAuthorityRegistration {
         authority.deviceStatus !== 'high-security') ||
       authority.signingPublicKey !== this.snapshot.signingPublicKey ||
       authority.recoveryPublicKey !== undefined
-    )
+    ) {
       throw new DomainError('Recovery authority registration is unavailable');
+    }
   }
 
   consume(
@@ -64,8 +66,9 @@ export class RecoveryAuthorityRegistration {
       !Number.isSafeInteger(now) ||
       !Number.isSafeInteger(authDeadline) ||
       now > authDeadline
-    )
+    ) {
       throw new DomainError('Recovery authority registration is unavailable');
+    }
   }
 
   toSigningBytes(): Uint8Array<ArrayBuffer> {

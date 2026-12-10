@@ -1,27 +1,19 @@
-import { useTranslation } from 'react-i18next';
 import type { DateRange } from 'react-day-picker';
+import { useTranslation } from 'react-i18next';
 
-import type { FilterTab } from '#shared/ui/FilterTabs';
+import { isBudgetFilterTab } from '#pages/BudgetsPage/useBudgetsPage/is-budget-filter-tab';
+import { isBudgetPeriodFilter } from '#pages/BudgetsPage/useBudgetsPage/is-budget-period-filter';
 import {
-  useBudgetsStore,
-  useBudgetsPageStore,
-  usePeriodHistoryStore,
   mapBudgetRecordToViewModel,
+  useBudgetsPageStore,
+  useBudgetsStore,
+  usePeriodHistoryStore,
+  type BudgetFilterTab,
+  type BudgetPeriodFilter,
+  type BudgetViewModel,
 } from '#features/budgets';
-import type { BudgetFilterTab, BudgetPeriodFilter, BudgetViewModel } from '#features/budgets';
 import { useTransactionsStore } from '#features/transactions';
-
-// ─── Constants ───────────────────────────────────────────────────
-
-const VALID_FILTER_TABS: ReadonlyArray<BudgetFilterTab> = ['all', 'needsAttention'];
-
-const isBudgetFilterTab = (value: string): value is BudgetFilterTab =>
-  VALID_FILTER_TABS.some((tab) => tab === value);
-
-const VALID_PERIODS: ReadonlyArray<BudgetPeriodFilter> = ['monthly', 'yearly', 'custom'];
-
-const isBudgetPeriodFilter = (value: string): value is BudgetPeriodFilter =>
-  VALID_PERIODS.some((period) => period === value);
+import type { FilterTab } from '#shared/ui/FilterTabs';
 
 // ─── Result Interface ────────────────────────────────────────────
 
@@ -64,15 +56,23 @@ export const useBudgetsPage = (): UseBudgetsPageResult => {
   const openClosureModal = useBudgetsPageStore((s) => s.openClosureModal);
   const closeClosureModal = useBudgetsPageStore((s) => s.closeClosureModal);
 
-  const savingsBudgets = allBudgets.filter((b) => b.budgetType === 'savings' && !b.isArchived);
+  const savingsBudgets = allBudgets.filter(
+    (b) => b.budgetType === 'savings' && !b.isArchived,
+  );
 
   const closingBudget = closingBudgetId
     ? allBudgets.find((b) => b.id === closingBudgetId)
     : null;
 
-  const closingBudgetVm = closingBudget && closingBudget.period
-    ? mapBudgetRecordToViewModel(closingBudget, transactions, new Date(), periodHistory)
-    : null;
+  const closingBudgetVm =
+    closingBudget && closingBudget.period
+      ? mapBudgetRecordToViewModel(
+          closingBudget,
+          transactions,
+          new Date(),
+          periodHistory,
+        )
+      : null;
 
   const statusTabs: readonly FilterTab[] = [
     { id: 'all', label: t('budgets.filters.all') },

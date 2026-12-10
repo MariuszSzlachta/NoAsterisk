@@ -1,6 +1,5 @@
 import { parseAmount } from '#features/csv-import/model/parsing/amount-parser/parse-amount';
 import type { CsvRow } from '#features/csv-import/model/parsing/types/csv-row';
-
 import { ZERO_AMOUNT_VALUES } from '#features/csv-import/model/transformation/row-transformer/constants/zero-amount-values';
 
 export const resolveAmount = (
@@ -27,6 +26,7 @@ export const resolveAmount = (
     if (creditAmount === null) {
       return null;
     }
+
     return Math.abs(creditAmount);
   }
 
@@ -35,6 +35,7 @@ export const resolveAmount = (
     if (debitAmount === null) {
       return null;
     }
+
     return -Math.abs(debitAmount);
   }
 

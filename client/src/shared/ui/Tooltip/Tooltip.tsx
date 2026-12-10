@@ -8,12 +8,15 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-type Placement = 'top' | 'bottom' | 'left' | 'right';
+import { buildTooltipStyle } from '#shared/ui/Tooltip/build-tooltip-style';
+import { resolveTooltipPlacement } from '#shared/ui/Tooltip/resolve-tooltip-placement';
+import { TOOLTIP_CONFIG } from '#shared/ui/Tooltip/tooltip-config';
+import type { TooltipPlacement } from '#shared/ui/Tooltip/types';
 
 interface TooltipProps {
   readonly content: string;
   readonly children: ReactNode;
-  readonly placement?: Placement;
+  readonly placement?: TooltipPlacement;
   readonly maxWidth?: number;
   readonly className?: string;
   readonly noFlip?: boolean;
@@ -22,25 +25,16 @@ interface TooltipProps {
   readonly edgeGap?: number;
 }
 
-const TOOLTIP_CLASSES =
-  'pointer-events-none fixed z-[9999] rounded-md bg-surface-3 px-2.5 py-1.5 text-foreground shadow-card';
-
-const DEFAULT_FLIP_THRESHOLD = 60;
-const DEFAULT_EDGE_GAP = 8;
-const DEFAULT_MAX_WIDTH = 192;
-const DEFAULT_TEXT_CLASS = 'text-xs';
-const GAP = 8;
-
 export const Tooltip = ({
   content,
   children,
   placement = 'top',
-  maxWidth = DEFAULT_MAX_WIDTH,
+  maxWidth = TOOLTIP_CONFIG.defaultMaxWidth,
   className,
   noFlip = false,
-  flipThreshold = DEFAULT_FLIP_THRESHOLD,
+  flipThreshold = TOOLTIP_CONFIG.defaultFlipThreshold,
   clampTo: _clampTo,
-  edgeGap = DEFAULT_EDGE_GAP,
+  edgeGap = TOOLTIP_CONFIG.defaultEdgeGap,
 }: TooltipProps): React.JSX.Element => {
   const id = useId();
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -49,17 +43,19 @@ export const Tooltip = ({
       if (!node || !triggerRef.current) {
         return;
       }
-      // Clamp after render
+
+      // The portal's measured edges are available only after mounting; clamp the rendered node to the viewport.
       const tipRect = node.getBoundingClientRect();
       const vw = window.innerWidth;
-
-      if (tipRect.right > vw - edgeGap) {
-        node.style.left = `${vw - tipRect.width - edgeGap}px`;
-        node.style.transform = 'translateY(-100%)';
-      }
-      if (tipRect.left < edgeGap) {
-        node.style.left = `${edgeGap}px`;
-        node.style.transform = 'translateY(-100%)';
+      const rightClamp =
+        tipRect.right > vw - edgeGap ? vw - tipRect.width - edgeGap : undefined;
+      const clampedLeft = tipRect.left < edgeGap ? edgeGap : rightClamp;
+      if (clampedLeft !== undefined) {
+        setStyle((currentStyle) => ({
+          ...currentStyle,
+          left: clampedLeft,
+          transform: 'translateY(-100%)',
+        }));
       }
     },
     [edgeGap],
@@ -75,32 +71,28 @@ export const Tooltip = ({
 
     const rect = el.getBoundingClientRect();
 
-    let resolved = placement;
-    if (!noFlip) {
-      if (placement === 'top' && rect.top < flipThreshold) {
-        resolved = 'bottom';
-      }
-      if (
-        placement === 'bottom' &&
-        window.innerHeight - rect.bottom < flipThreshold
-      ) {
-        resolved = 'top';
-      }
-    }
+    const resolved = resolveTooltipPlacement({
+      placement,
+      noFlip,
+      flipThreshold,
+      triggerTop: rect.top,
+      triggerBottom: rect.bottom,
+      viewportHeight: window.innerHeight,
+    });
 
     const centerX = rect.left + rect.width / 2;
 
     switch (resolved) {
       case 'top':
         setStyle({
-          top: rect.top - GAP,
+          top: rect.top - TOOLTIP_CONFIG.gap,
           left: centerX,
           transform: 'translate(-50%, -100%)',
         });
         break;
       case 'bottom':
         setStyle({
-          top: rect.bottom + GAP,
+          top: rect.bottom + TOOLTIP_CONFIG.gap,
           left: centerX,
           transform: 'translate(-50%, 0)',
         });
@@ -108,14 +100,14 @@ export const Tooltip = ({
       case 'left':
         setStyle({
           top: rect.top + rect.height / 2,
-          left: rect.left - GAP,
+          left: rect.left - TOOLTIP_CONFIG.gap,
           transform: 'translate(-100%, -50%)',
         });
         break;
       case 'right':
         setStyle({
           top: rect.top + rect.height / 2,
-          left: rect.right + GAP,
+          left: rect.right + TOOLTIP_CONFIG.gap,
           transform: 'translate(0, -50%)',
         });
         break;
@@ -148,8 +140,8 @@ export const Tooltip = ({
             ref={tooltipRef}
             id={id}
             role="tooltip"
-            className={`${TOOLTIP_CLASSES} ${className ?? DEFAULT_TEXT_CLASS}`}
-            style={{ ...style, maxWidth: `${maxWidth}px` }}
+            className={`${TOOLTIP_CONFIG.classes} ${className ?? TOOLTIP_CONFIG.defaultTextClass}`}
+            style={buildTooltipStyle(style, maxWidth)}
           >
             {content}
           </span>,

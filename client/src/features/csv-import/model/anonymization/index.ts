@@ -1,1 +1,1 @@
-export { anonymizeTitle } from './pipeline/anonymize-title';
+export { anonymizeTitle } from '#features/csv-import/model/anonymization/pipeline/anonymize-title';

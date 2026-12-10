@@ -1,13 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 interface BarcodeDetectorLike {
-  detect: (
+  readonly detect: (
     source: HTMLVideoElement,
-  ) => Promise<ReadonlyArray<{ rawValue?: string }>>;
+  ) => Promise<ReadonlyArray<{ readonly rawValue?: string }>>;
 }
 
 interface BarcodeDetectorConstructorLike {
-  new (options?: { formats?: ReadonlyArray<string> }): BarcodeDetectorLike;
+  new (options?: {
+    readonly formats?: ReadonlyArray<string>;
+  }): BarcodeDetectorLike;
 }
 
 declare global {
@@ -20,85 +22,120 @@ interface TrustedDeviceQrScannerProps {
   readonly active: boolean;
 }
 
-const getDetector = (): BarcodeDetectorLike | undefined => {
-  const constructor = globalThis.BarcodeDetector;
-  return constructor === undefined
-    ? undefined
-    : new constructor({ formats: ['qr_code'] });
-};
-
 export const TrustedDeviceQrScanner = ({
   onScan,
   onError,
   active,
 }: TrustedDeviceQrScannerProps): React.JSX.Element => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const onScanRef = useRef(onScan);
-  const onErrorRef = useRef(onError);
-  onScanRef.current = onScan;
-  onErrorRef.current = onError;
+  const reportScan = useEffectEvent(onScan);
+  const reportError = useEffectEvent(onError);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
+
     const video = videoRef.current;
-    const detector = getDetector();
+    const detectorConstructor = globalThis.BarcodeDetector;
+    const detector =
+      detectorConstructor === undefined
+        ? undefined
+        : new detectorConstructor({ formats: ['qr_code'] });
     if (
       video === null ||
       detector === undefined ||
-      navigator.mediaDevices?.getUserMedia === undefined
+      !Reflect.has(navigator, 'mediaDevices') ||
+      !Reflect.has(navigator.mediaDevices, 'getUserMedia')
     ) {
-      onErrorRef.current('QR scanning is not supported in this browser');
+      reportError('QR scanning is not supported in this browser');
       return;
     }
-    let cancelled = false;
-    let frame = 0;
-    let stream: MediaStream | undefined;
+
+    const controller = new AbortController();
+    const ABORTED = Symbol('aborted');
+    const abortPromise = new Promise<typeof ABORTED>((resolve) => {
+      controller.signal.addEventListener(
+        'abort',
+        () => {
+          resolve(ABORTED);
+        },
+        { once: true },
+      );
+    });
+    const streamPromise = navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false,
+    });
+    controller.signal.addEventListener(
+      'abort',
+      () => {
+        void streamPromise.then(
+          (stream) => {
+            stream.getTracks().forEach((track) => {
+              track.stop();
+            });
+          },
+          () => {},
+        );
+      },
+      { once: true },
+    );
     const stop = (): void => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach((track) => track.stop());
+      controller.abort();
+      const source = video.srcObject;
+      if (source instanceof MediaStream) {
+        source.getTracks().forEach((track) => {
+          track.stop();
+        });
+      }
+
       video.srcObject = null;
     };
     const scan = async (): Promise<void> => {
-      if (cancelled) return;
       try {
-        const results = await detector.detect(video);
-        if (cancelled) return;
+        const results = await Promise.race([
+          detector.detect(video),
+          abortPromise,
+        ]);
+        if (results === ABORTED) {
+          return;
+        }
+
         const value = results.find(
           (result) =>
             typeof result.rawValue === 'string' && result.rawValue.length > 0,
         )?.rawValue;
         if (value !== undefined) {
-          onScanRef.current(value);
+          reportScan(value);
           stop();
           return;
         }
       } catch {
         // A frame can be unavailable while the camera is starting; retry safely.
       }
-      if (!cancelled) frame = requestAnimationFrame(() => void scan());
+      requestAnimationFrame(() => void scan());
     };
     void (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((track) => track.stop());
+        const stream = await Promise.race([streamPromise, abortPromise]);
+        if (stream === ABORTED) {
           return;
         }
+
         video.srcObject = stream;
-        await video.play();
-        if (cancelled) return;
-        frame = requestAnimationFrame(() => void scan());
+        const playback = await Promise.race([
+          video.play().then(() => true),
+          abortPromise,
+        ]);
+        if (playback === ABORTED) {
+          return;
+        }
+
+        requestAnimationFrame(() => void scan());
       } catch {
-        const wasCancelled = cancelled;
         stop();
-        if (!wasCancelled)
-          onErrorRef.current(
-            'Camera permission is required to scan the QR code',
-          );
+        reportError('Camera permission is required to scan the QR code');
       }
     })();
     return () => {

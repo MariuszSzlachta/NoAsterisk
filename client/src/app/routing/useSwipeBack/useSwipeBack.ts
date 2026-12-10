@@ -1,40 +1,47 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const SWIPE_START_EDGE_PX = 40;
-const SWIPE_TRIGGER_DISTANCE_PX = 80;
-const SWIPE_DIRECTION_RATIO = 1.5;
+import { SWIPE_BACK_THRESHOLDS } from '#app/routing/useSwipeBack/swipe-back-thresholds';
 
 export const useSwipeBack = (): void => {
   const navigate = useNavigate();
 
   useEffect(() => {
     const mobileQuery = window.matchMedia('(pointer: coarse)');
-    let startX = 0;
-    let startY = 0;
+    let start = { x: 0, y: 0 };
 
     const handleTouchStart = (event: TouchEvent): void => {
-      if (!mobileQuery.matches || event.touches.length !== 1) return;
+      if (!mobileQuery.matches || event.touches.length !== 1) {
+        return;
+      }
+
       const touch = event.touches[0];
-      if (!touch || touch.clientX > SWIPE_START_EDGE_PX) return;
-      startX = touch.clientX;
-      startY = touch.clientY;
+      if (!touch || touch.clientX > SWIPE_BACK_THRESHOLDS.startEdgePx) {
+        return;
+      }
+
+      start = { x: touch.clientX, y: touch.clientY };
     };
 
     const handleTouchEnd = (event: TouchEvent): void => {
-      if (!mobileQuery.matches || startX === 0) return;
-      const touch = event.changedTouches[0];
-      if (!touch) return;
+      if (!mobileQuery.matches || start.x === 0) {
+        return;
+      }
 
-      const deltaX = touch.clientX - startX;
-      const deltaY = Math.abs(touch.clientY - startY);
-      startX = 0;
+      const touch = event.changedTouches[0];
+      if (!touch) {
+        return;
+      }
+
+      const deltaX = touch.clientX - start.x;
+      const deltaY = Math.abs(touch.clientY - start.y);
+      start = { x: 0, y: 0 };
 
       if (
-        deltaX >= SWIPE_TRIGGER_DISTANCE_PX &&
-        deltaX > deltaY * SWIPE_DIRECTION_RATIO
+        deltaX >= SWIPE_BACK_THRESHOLDS.triggerDistancePx &&
+        deltaX > deltaY * SWIPE_BACK_THRESHOLDS.directionRatio
       ) {
-        navigate(-1);
+        void navigate(-1);
       }
     };
 

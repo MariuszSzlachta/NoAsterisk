@@ -1,11 +1,12 @@
-import { CalendarDays } from 'lucide-react';
-import { format, isValid, parseISO } from 'date-fns';
+import { useCallback } from 'react';
 import {
   Popover,
   PopoverContent,
   PopoverPortal,
   PopoverTrigger,
 } from '@radix-ui/react-popover';
+import { format, isValid, parseISO } from 'date-fns';
+import { CalendarDays } from 'lucide-react';
 
 import { Calendar } from '#shared/ui/Calendar';
 
@@ -27,12 +28,21 @@ export const DatePicker = ({
   onOpenChange,
 }: DatePickerProps): React.JSX.Element => {
   const selectedDate = value ? parseISO(value) : undefined;
-  const validDate = selectedDate && isValid(selectedDate) ? selectedDate : undefined;
+  const validDate =
+    selectedDate && isValid(selectedDate) ? selectedDate : undefined;
+  const handleSelect = useCallback(
+    (date: Date | undefined): void => {
+      onChange(date ? format(date, 'yyyy-MM-dd') : '');
+    },
+    [onChange],
+  );
 
   return (
     <div className="flex w-full flex-col gap-1.5">
       {label && (
-        <span className="text-sm font-medium text-muted-foreground">{label}</span>
+        <span className="text-sm font-medium text-muted-foreground">
+          {label}
+        </span>
       )}
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
@@ -46,7 +56,11 @@ export const DatePicker = ({
             <span className={validDate ? 'text-foreground' : 'text-subtle'}>
               {validDate ? format(validDate, 'dd.MM.yyyy') : 'Wybierz datę'}
             </span>
-            <CalendarDays size={16} className="text-muted-foreground" aria-hidden="true" />
+            <CalendarDays
+              size={16}
+              className="text-muted-foreground"
+              aria-hidden="true"
+            />
           </button>
         </PopoverTrigger>
         <PopoverPortal>
@@ -58,12 +72,16 @@ export const DatePicker = ({
             <Calendar
               mode="single"
               selected={validDate}
-              onSelect={(date) => onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+              onSelect={handleSelect}
             />
           </PopoverContent>
         </PopoverPortal>
       </Popover>
-      {error && <p className="text-xs text-expense" role="alert">{error}</p>}
+      {error && (
+        <p className="text-xs text-expense" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 };

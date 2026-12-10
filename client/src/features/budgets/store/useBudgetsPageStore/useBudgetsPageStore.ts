@@ -1,5 +1,5 @@
-import { create } from 'zustand';
 import type { DateRange } from 'react-day-picker';
+import { create } from 'zustand';
 
 import type { BudgetFilterTab } from '#features/budgets/model/types/budget-filter-tab';
 import type { BudgetPeriodFilter } from '#features/budgets/model/types/budget-period-filter';
@@ -30,11 +30,25 @@ export const useBudgetsPageStore = create<BudgetsPageState>((set) => ({
   isSavingsFormOpen: false,
   closingBudgetId: null,
 
-  setActiveTab: (tab) => set({ activeTab: tab }),
-  setSelectedPeriod: (period) => set({ selectedPeriod: period }),
-  setCustomRange: (range) => set({ customRange: range }),
-  openSavingsForm: () => set({ isSavingsFormOpen: true }),
-  closeSavingsForm: () => set({ isSavingsFormOpen: false }),
-  openClosureModal: (budgetId) => set({ closingBudgetId: budgetId }),
-  closeClosureModal: () => set({ closingBudgetId: null }),
+  setActiveTab: (tab) => {
+    set({ activeTab: tab });
+  },
+  setSelectedPeriod: (period) => {
+    set({ selectedPeriod: period });
+  },
+  setCustomRange: (range) => {
+    set({ customRange: range });
+  },
+  openSavingsForm: () => {
+    set({ isSavingsFormOpen: true });
+  },
+  closeSavingsForm: () => {
+    set({ isSavingsFormOpen: false });
+  },
+  openClosureModal: (budgetId) => {
+    set({ closingBudgetId: budgetId });
+  },
+  closeClosureModal: () => {
+    set({ closingBudgetId: null });
+  },
 }));

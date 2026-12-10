@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DataPreviewTable } from './DataPreviewTable';
+import type { CsvRow } from '#features/csv-import/model/types';
+import { DataPreviewTable } from '#features/csv-import/ui/DataPreviewTable/DataPreviewTable';
 
-const HEADERS = ['date', 'title', 'amount'];
+const HEADERS: readonly string[] = ['date', 'title', 'amount'];
 
-const buildRows = () => [
+const buildRows = (): readonly CsvRow[] => [
   { date: '2026-01-01', title: 'Grocery Store', amount: '-50.00' },
   { date: '2026-01-02', title: 'Salary', amount: '8500.00' },
   { date: '2026-01-03', title: 'Netflix', amount: '-49.99' },
@@ -35,7 +36,7 @@ describe('DataPreviewTable', () => {
         headers={HEADERS}
         rows={buildRows()}
         selectedRowIndex={1}
-        onRowSelect={vi.fn()}
+        onRowSelect={vi.fn<() => void>()}
       />,
     );
 
@@ -50,7 +51,7 @@ describe('DataPreviewTable', () => {
         headers={HEADERS}
         rows={buildRows()}
         selectedRowIndex={1}
-        onRowSelect={vi.fn()}
+        onRowSelect={vi.fn<() => void>()}
       />,
     );
 
@@ -61,7 +62,7 @@ describe('DataPreviewTable', () => {
 
   it('calls onRowSelect with row index when row is clicked', async () => {
     const user = userEvent.setup();
-    const handleRowSelect = vi.fn();
+    const handleRowSelect = vi.fn<() => void>();
 
     render(
       <DataPreviewTable
@@ -84,6 +85,8 @@ describe('DataPreviewTable', () => {
 
     // Should not throw — rows are not clickable
     await user.click(screen.getByText('Netflix'));
+
+    expect(screen.getByText('Netflix')).toBeInTheDocument();
   });
 
   it('applies cursor-pointer class when onRowSelect is provided', () => {
@@ -92,7 +95,7 @@ describe('DataPreviewTable', () => {
         headers={HEADERS}
         rows={buildRows()}
         selectedRowIndex={0}
-        onRowSelect={vi.fn()}
+        onRowSelect={vi.fn<() => void>()}
       />,
     );
 

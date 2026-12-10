@@ -6,4 +6,4 @@ export const toIsoDateString = (
   month: number,
   day: number,
 ): string =>
-  `${year}-${String(month).padStart(ISO_DATE_PAD_LENGTH, ISO_DATE_PAD_CHAR)}-${String(day).padStart(ISO_DATE_PAD_LENGTH, ISO_DATE_PAD_CHAR)}`;
+  `${String(year)}-${String(month).padStart(ISO_DATE_PAD_LENGTH, ISO_DATE_PAD_CHAR)}-${String(day).padStart(ISO_DATE_PAD_LENGTH, ISO_DATE_PAD_CHAR)}`;

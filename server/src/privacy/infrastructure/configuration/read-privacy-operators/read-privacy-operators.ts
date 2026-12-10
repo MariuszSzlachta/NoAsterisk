@@ -10,5 +10,6 @@ export const readPrivacyOperators = (
   if (!parsed.success) {
     throw new Error('Invalid privacy operator configuration.');
   }
+
   return new Set(parsed.data);
 };

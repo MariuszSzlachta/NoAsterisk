@@ -1,3 +1,4 @@
+import { vaultCollectionBridge } from '#app/lib/vault-collection-bridge';
 import { hydrateFinancialStores } from '#app/providers/hydrate-financial-stores';
 import { completeEnrollmentRestore } from '#app/routing/useVaultUnlock/complete-enrollment-restore';
 import { restoreRemoteVault } from '#features/user-settings/ui/hooks/restore-remote-vault';
@@ -8,7 +9,9 @@ export const hydrateUnlockedVault = async (
   isActive: () => boolean,
 ): Promise<void> => {
   const assertCurrent = (): void => {
-    if (!isActive()) throw new Error('Vault initialization invalidated');
+    if (!isActive()) {
+      throw new Error('Vault initialization invalidated');
+    }
   };
   assertCurrent();
   const { context } = encryptedPersistence.requireVaultSyncMaterial();
@@ -21,12 +24,13 @@ export const hydrateUnlockedVault = async (
     const metadata = await database.metadata.get('vault');
     assertCurrent();
     if (metadata?.requiresRemoteRestore === true) {
-      await restoreRemoteVault();
+      await restoreRemoteVault(vaultCollectionBridge);
       assertCurrent();
       await completeEnrollmentRestore(assertCurrent);
     } else {
       await hydrateFinancialStores(isActive);
     }
+
     assertCurrent();
   } finally {
     database.close();

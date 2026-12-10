@@ -1,18 +1,17 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
-import { DataGrid } from '#shared/adapters/grid';
-import { Button } from '#shared/ui/Button';
-import { FilterTabs } from '#shared/ui/FilterTabs';
-
 import { AnonymizationPopover } from '#features/csv-import/ui/AnonymizationPopover';
+import { CELL_RENDERERS } from '#features/csv-import/ui/AnonymizationStep/cell-renderers';
+import { LEGEND_ITEMS } from '#features/csv-import/ui/AnonymizationStep/legend-items';
 import { useAnonymizationGrid } from '#features/csv-import/ui/hooks/useAnonymizationGrid';
 import { useAnonymizationRowActions } from '#features/csv-import/ui/hooks/useAnonymizationRowActions';
 import { useAnonymizationStep } from '#features/csv-import/ui/hooks/useAnonymizationStep';
 import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
-import { CELL_RENDERERS } from '#features/csv-import/ui/AnonymizationStep/cell-renderers';
-import { LEGEND_ITEMS } from '#features/csv-import/ui/AnonymizationStep/legend-items';
-
+import { DataGrid } from '#shared/adapters/grid';
+import { Button } from '#shared/ui/Button';
+import { FilterTabs } from '#shared/ui/FilterTabs';
 
 export const AnonymizationStep = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -42,6 +41,37 @@ export const AnonymizationStep = (): React.JSX.Element => {
     onEdit: handleSelectRow,
     onRestore: handleRestore,
   });
+  const filterTabs = useMemo(
+    () => [
+      {
+        id: 'all',
+        label: t('import.anonymization.filter.all'),
+        count: stats.totalScanned,
+      },
+      {
+        id: 'safe',
+        label: t('import.anonymization.legend.safe'),
+        count: stats.safeCount,
+      },
+      {
+        id: 'needs_review',
+        label: t('import.anonymization.legend.needsReview'),
+        count: stats.needsReviewCount,
+      },
+      {
+        id: 'anonymized',
+        label: t('import.anonymization.legend.anonymized'),
+        count: stats.anonymizedCount,
+      },
+    ],
+    [
+      stats.anonymizedCount,
+      stats.needsReviewCount,
+      stats.safeCount,
+      stats.totalScanned,
+      t,
+    ],
+  );
 
   return (
     <div className="flex flex-col gap-4 pb-8">
@@ -85,28 +115,7 @@ export const AnonymizationStep = (): React.JSX.Element => {
         {/* Filter toolbar */}
         <div className="mt-3">
           <FilterTabs
-            tabs={[
-              {
-                id: 'all',
-                label: t('import.anonymization.filter.all'),
-                count: stats.totalScanned,
-              },
-              {
-                id: 'safe',
-                label: t('import.anonymization.legend.safe'),
-                count: stats.safeCount,
-              },
-              {
-                id: 'needs_review',
-                label: t('import.anonymization.legend.needsReview'),
-                count: stats.needsReviewCount,
-              },
-              {
-                id: 'anonymized',
-                label: t('import.anonymization.legend.anonymized'),
-                count: stats.anonymizedCount,
-              },
-            ]}
+            tabs={filterTabs}
             activeTab={activeFilter}
             onTabChange={handleFilterChange}
           />

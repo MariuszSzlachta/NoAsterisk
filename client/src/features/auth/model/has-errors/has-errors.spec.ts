@@ -16,6 +16,11 @@ describe('hasErrors', () => {
   });
 
   it('returns true when multiple errors exist', () => {
-    expect(hasErrors({ email: 'auth.validation.emailRequired', password: 'auth.validation.passwordRequired' })).toBe(true);
+    expect(
+      hasErrors({
+        email: 'auth.validation.emailRequired',
+        password: 'auth.validation.passwordRequired',
+      }),
+    ).toBe(true);
   });
 });

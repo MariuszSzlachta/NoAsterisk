@@ -1,5 +1,10 @@
+import type { StoredTransaction } from '#model/transaction/types';
+
 import { getBuckets } from '#features/analytics/model/buckets';
-import { getDateRangeAsDate, toLocalDateStr } from '#features/analytics/model/date-range';
+import {
+  getDateRangeAsDate,
+  toLocalDateStr,
+} from '#features/analytics/model/date-range';
 import { computeKpi } from '#features/analytics/model/kpi-computation';
 import { computeMetricForBucket } from '#features/analytics/model/metric-computation';
 import type {
@@ -7,15 +12,11 @@ import type {
   AnalyticsKpi,
   AnalyticsSeries,
 } from '#features/analytics/model/types';
-// ARCH-EXCEPTION: cross-feature import — read-only access to useTransactionsStore public API.
-// Analytics needs transaction data for chart computation. Planned resolution: migrate to TanStack
-// Query with real API when backend provides aggregation endpoints.
-import { useTransactionsStore } from '#model/transaction';
 import type { QueryState } from '#shared/api';
 
 interface AnalyticsData {
-  readonly series: AnalyticsSeries[];
-  readonly kpis: AnalyticsKpi[];
+  readonly series: readonly AnalyticsSeries[];
+  readonly kpis: readonly AnalyticsKpi[];
 }
 
 /**
@@ -24,9 +25,8 @@ interface AnalyticsData {
  */
 export const useAnalyticsQuery = (
   filters: AnalyticsFilters,
+  transactions: ReadonlyArray<StoredTransaction>,
 ): QueryState<AnalyticsData> => {
-  const transactions = useTransactionsStore((s) => s.transactions);
-
   const range = getDateRangeAsDate(filters.period);
   const rangeFrom = toLocalDateStr(range.from);
   const rangeTo = toLocalDateStr(range.to);
@@ -37,15 +37,20 @@ export const useAnalyticsQuery = (
 
   const buckets = getBuckets(range.from, range.to, filters.granularity);
 
-  const series: AnalyticsSeries[] = filters.metrics.map((metric) => ({
+  const series: readonly AnalyticsSeries[] = filters.metrics.map((metric) => ({
     id: metric,
     data: buckets.map((bucket) => ({
       x: bucket.label,
-      y: computeMetricForBucket(filteredTransactions, bucket, metric, transactions),
+      y: computeMetricForBucket(
+        filteredTransactions,
+        bucket,
+        metric,
+        transactions,
+      ),
     })),
   }));
 
-  const kpis: AnalyticsKpi[] = filters.metrics.map((metric) =>
+  const kpis: readonly AnalyticsKpi[] = filters.metrics.map((metric) =>
     computeKpi(transactions, range, metric),
   );
 

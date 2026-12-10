@@ -27,6 +27,7 @@ export const mapOperatorCase = (request: DataAccessRequest): object => {
       closedAt,
     };
   }
+
   return {
     id,
     receivedAt,

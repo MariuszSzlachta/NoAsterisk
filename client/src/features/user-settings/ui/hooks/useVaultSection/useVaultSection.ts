@@ -6,29 +6,18 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCategoriesStore } from '#model/category';
-import { useRulesStore } from '#model/rule';
-import { useTransactionsStore } from '#model/transaction';
 
-import {
-  useBudgetsStore,
-  usePeriodHistoryStore,
-} from '#features/budgets/store';
-import { useImportHistoryStore } from '#features/csv-import/store/useImportHistoryStore';
 import { synchronizeVault } from '#features/user-settings/api/synchronize-vault';
 import type { RemoteVaultSnapshot } from '#features/user-settings/api/synchronize-vault/types';
 import { createValidatedVaultPayload } from '#features/user-settings/model/create-validated-vault-payload';
-import { downloadVaultExport } from '#features/user-settings/model/download-vault-export';
 import { estimateSizeKb } from '#features/user-settings/model/estimate-size-kb';
 import { formatSyncDate } from '#features/user-settings/model/format-sync-date';
 import { requiresVaultCheckpoint } from '#features/user-settings/model/requires-vault-checkpoint';
 import { resolveVaultSyncStatus } from '#features/user-settings/model/resolve-vault-sync-status';
 import type { DataStats } from '#features/user-settings/model/types/data-stats';
 import type { VaultInfo } from '#features/user-settings/model/types/vault-info';
-import {
-  serializeVaultPayload,
-  type VaultRecords,
-} from '#features/user-settings/model/vault-payload';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
+import { serializeVaultPayload } from '#features/user-settings/model/vault-payload';
 import { VaultPayloadError } from '#features/user-settings/model/vault-payload-error';
 import { useVaultSyncRecovery } from '#features/user-settings/store/useVaultSyncRecovery';
 import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
@@ -53,7 +42,9 @@ import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
 import { webauthnCredentials } from '#shared/api/vault-protocol/webauthn-credentials';
 import { useToast } from '#shared/hooks/useToast';
 
-export const useVaultSection = (): UseVaultSectionResult => {
+export const useVaultSection = (
+  collections: VaultCollectionBridge,
+): UseVaultSectionResult => {
   const { t } = useTranslation();
   const addToast = useToast((s) => s.addToast);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -63,28 +54,13 @@ export const useVaultSection = (): UseVaultSectionResult => {
   const [isHighSecurity, setIsHighSecurity] = useState(false);
   const [isPasskeyUnlock, setIsPasskeyUnlock] = useState(false);
   const [remoteSnapshot, setRemoteSnapshot] = useState<RemoteVaultSnapshot>();
-  const [remoteError, setRemoteError] = useState<unknown>();
+  const [hasRemoteError, setHasRemoteError] = useState(false);
   const [importError, setImportError] = useState<string | undefined>();
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [hasConflict, setHasConflict] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const transactions = useTransactionsStore((s) => s.transactions);
-  const rules = useRulesStore((s) => s.rules);
-  const categories = useCategoriesStore((s) => s.categories);
-  const budgets = useBudgetsStore((s) => s.budgets);
-  const periodHistory = usePeriodHistoryStore((s) => s.history);
-  const importHistory = useImportHistoryStore((s) => s.history);
-  const records = useMemo<VaultRecords>(
-    () => ({
-      transactions,
-      rules,
-      categories,
-      budgets,
-      periodHistory,
-      importHistory,
-    }),
-    [transactions, rules, categories, budgets, periodHistory, importHistory],
-  );
+  const records = collections.useRecords();
   const syncMetadata = useSyncExternalStore(
     persistenceSyncMetadata.subscribe,
     persistenceSyncMetadata.get,
@@ -99,15 +75,16 @@ export const useVaultSection = (): UseVaultSectionResult => {
       const response = await syncSnapshotApi.get(material.context.vaultId);
       if (response.status === 'available' && response.snapshot !== undefined) {
         setRemoteSnapshot(response.snapshot);
-        setRemoteError(undefined);
+        setHasRemoteError(false);
         return response.snapshot;
-      } else {
-        setRemoteSnapshot(undefined);
       }
-      setRemoteError(undefined);
+
+      setRemoteSnapshot(undefined);
+
+      setHasRemoteError(false);
       return undefined;
-    } catch (error) {
-      setRemoteError(error);
+    } catch {
+      setHasRemoteError(true);
       return undefined;
     }
   };
@@ -122,17 +99,16 @@ export const useVaultSection = (): UseVaultSectionResult => {
       .then((bootstrap) => {
         setIsHighSecurity(
           bootstrap.status === 'available' &&
-            (bootstrap.securityProfile === 'high-security' ||
-              (bootstrap.securityProfile === undefined &&
-                bootstrap.passkeyEnvelope !== undefined &&
-                bootstrap.deviceEnvelope === undefined)),
+            bootstrap.securityProfile === 'high-security',
         );
         setIsPasskeyUnlock(
           bootstrap.status === 'available' &&
             bootstrap.passkeyEnvelope !== undefined,
         );
       })
-      .catch(() => setIsHighSecurity(false));
+      .catch(() => {
+        setIsHighSecurity(false);
+      });
   }, []);
 
   const recoveryNotice = useVaultSyncRecovery((state) => state.notice);
@@ -150,7 +126,7 @@ export const useVaultSection = (): UseVaultSectionResult => {
     ? 'recovery-required'
     : resolveVaultSyncStatus({
         hasConflict,
-        hasRemoteError: remoteError !== undefined,
+        hasRemoteError,
         isSyncing,
         isDirty: syncMetadata.isDirty,
         observedRevision: syncMetadata.observedRevision,
@@ -180,37 +156,53 @@ export const useVaultSection = (): UseVaultSectionResult => {
   const performSync = async (force = false): Promise<void> => {
     setIsSyncing(true);
     try {
-      const result = await synchronizeVault({ force });
+      const result = await synchronizeVault({ force, records });
       if (result.status === 'conflict') {
         setHasConflict(true);
-        if (result.snapshot !== undefined) setRemoteSnapshot(result.snapshot);
+        if (result.snapshot !== undefined) {
+          setRemoteSnapshot(result.snapshot);
+        }
+
         return;
       }
+
       if (result.status === 'recovery-required') {
         setRemoteSnapshot(result.snapshot);
         return;
       }
+
       setHasConflict(false);
-      if (result.snapshot !== undefined) setRemoteSnapshot(result.snapshot);
-      else await loadRemoteSnapshot();
+      if (result.snapshot !== undefined) {
+        setRemoteSnapshot(result.snapshot);
+      } else {
+        await loadRemoteSnapshot();
+      }
+
       addToast(t('settings.vault.syncSuccess'), 'success');
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409)
+      if (error instanceof ApiError && error.status === 409) {
         setHasConflict(true);
-      else addToast(t('settings.vault.syncError'), 'error');
+      } else {
+        addToast(t('settings.vault.syncError'), 'error');
+      }
     } finally {
       setIsSyncing(false);
     }
   };
 
   const handleSync = (): void => {
-    if (checkpointRequired) return;
+    if (checkpointRequired) {
+      return;
+    }
+
     if (
       remoteSnapshot !== undefined &&
       (hasConflict || status === 'remote-newer') &&
       !window.confirm(t('settings.vault.overwriteConfirmation'))
-    )
+    ) {
       return;
+    }
+
     void performSync(
       remoteSnapshot !== undefined &&
         (hasConflict || status === 'remote-newer'),
@@ -218,10 +210,12 @@ export const useVaultSection = (): UseVaultSectionResult => {
   };
 
   const handleRestore = (): void => {
-    if (isSyncing || isRotating || isChangingSecurity || checkpointRequired)
+    if (isSyncing || isRotating || isChangingSecurity || checkpointRequired) {
       return;
+    }
+
     setIsSyncing(true);
-    void restoreRemoteVault()
+    void restoreRemoteVault(collections)
       .then(() => {
         setHasConflict(false);
         addToast(t('settings.vault.restoreSuccess'), 'success');
@@ -236,17 +230,37 @@ export const useVaultSection = (): UseVaultSectionResult => {
       });
   };
 
-  const handleExport = (): void => downloadVaultExport();
+  const handleExport = (): void => {
+    const payload = createValidatedVaultPayload(records);
+    const blob = new Blob([serializeVaultPayload(payload)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.setAttribute('href', url);
+    anchor.setAttribute(
+      'download',
+      `budget-export-${new Date().toISOString().slice(0, 10)}.json`,
+    );
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleEnableHighSecurity = (): void => {
     const code = window.prompt(t('settings.vault.highSecurityRecoveryPrompt'));
-    if (code === null || code.length === 0 || isChangingSecurity) return;
+    if (code === null || code.length === 0 || isChangingSecurity) {
+      return;
+    }
+
     setIsChangingSecurity(true);
     void currentHighSecurity[isHighSecurity ? 'disable' : 'enable'](code)
       .then(() => {
         const nextHighSecurity = !isHighSecurity;
         setIsHighSecurity(nextHighSecurity);
-        if (nextHighSecurity) setIsPasskeyUnlock(true);
+        if (nextHighSecurity) {
+          setIsPasskeyUnlock(true);
+        }
+
         addToast(
           t(
             isHighSecurity
@@ -256,8 +270,12 @@ export const useVaultSection = (): UseVaultSectionResult => {
           'success',
         );
       })
-      .catch(() => addToast(t('settings.vault.highSecurityError'), 'error'))
-      .finally(() => setIsChangingSecurity(false));
+      .catch(() => {
+        addToast(t('settings.vault.highSecurityError'), 'error');
+      })
+      .finally(() => {
+        setIsChangingSecurity(false);
+      });
   };
 
   const handleEnablePasskeyUnlock = (): void => {
@@ -268,13 +286,17 @@ export const useVaultSection = (): UseVaultSectionResult => {
       isChangingSecurity ||
       isPasskeyUnlock ||
       isHighSecurity
-    )
+    ) {
       return;
+    }
+
     setIsChangingSecurity(true);
     void (async () => {
       const bootstrap = await vaultBootstrap.get();
-      if (bootstrap.status !== 'available' || bootstrap.vaultId === undefined)
+      if (bootstrap.status !== 'available') {
         throw new Error('Vault is unavailable');
+      }
+
       await webauthnCredentials.register({
         vaultId: bootstrap.vaultId,
         deviceId: bootstrap.deviceId,
@@ -283,49 +305,60 @@ export const useVaultSection = (): UseVaultSectionResult => {
       setIsPasskeyUnlock(true);
       addToast(t('settings.vault.passkeyEnabled'), 'success');
     })()
-      .catch(() => addToast(t('settings.vault.passkeyError'), 'error'))
-      .finally(() => setIsChangingSecurity(false));
+      .catch(() => {
+        addToast(t('settings.vault.passkeyError'), 'error');
+      })
+      .finally(() => {
+        setIsChangingSecurity(false);
+      });
   };
 
   const handleRotateVmk = (): void => {
     const code = window.prompt(t('settings.vault.rotationRecoveryPrompt'));
-    if (code === null || code.length === 0 || isRotating || isSyncing) return;
+    if (code === null || code.length === 0 || isRotating || isSyncing) {
+      return;
+    }
+
     setIsRotating(true);
     void (async () => {
-      const bootstrap = await vaultBootstrap.get();
-      if (
-        bootstrap.status === 'available' &&
-        bootstrap.recoveryPublicKey !== undefined
-      ) {
-        await rotateWithRecoveryAuthority({
-          recoveryBackup: code,
-          confirmRecoveryBackup:
+      try {
+        const bootstrap = await vaultBootstrap.get();
+        if (
+          bootstrap.status === 'available' &&
+          bootstrap.recoveryPublicKey !== undefined
+        ) {
+          await rotateWithRecoveryAuthority({
+            recoveryBackup: code,
+            confirmRecoveryBackup:
+              rotationRecoveryConfirmation.confirmRecoveryCode,
+          });
+        } else {
+          const isPendingRotationResumed = await vaultRotation.resumePending(
             rotationRecoveryConfirmation.confirmRecoveryCode,
-        });
-        return;
-      }
-      if (
-        await vaultRotation.resumePending(
-          rotationRecoveryConfirmation.confirmRecoveryCode,
-        )
-      )
-        return;
-      if (isHighSecurity)
-        await vaultRotation.rotateWithPasskey(
-          code,
-          rotationRecoveryConfirmation.confirmRecoveryCode,
-        );
-      else
-        await vaultRotation.rotate({
-          recoveryCode: code,
-          confirmRecoveryCode: rotationRecoveryConfirmation.confirmRecoveryCode,
-        });
-    })()
-      .then(() => {
+          );
+          if (!isPendingRotationResumed) {
+            if (isHighSecurity) {
+              await vaultRotation.rotateWithPasskey(
+                code,
+                rotationRecoveryConfirmation.confirmRecoveryCode,
+              );
+            } else {
+              await vaultRotation.rotate({
+                recoveryCode: code,
+                confirmRecoveryCode:
+                  rotationRecoveryConfirmation.confirmRecoveryCode,
+              });
+            }
+          }
+        }
+
         addToast(t('settings.vault.rotationSuccess'), 'success');
-      })
-      .catch((error: unknown) => {
-        if (error instanceof VaultRotationCancelledError) return;
+      } catch (error) {
+        // Promise rejections may carry arbitrary values; branch only on the documented cancellation and API errors.
+        if (error instanceof VaultRotationCancelledError) {
+          return;
+        }
+
         if (
           error instanceof ApiError &&
           (error.status === 401 || error.code === 'STEP_UP_REQUIRED')
@@ -333,10 +366,12 @@ export const useVaultSection = (): UseVaultSectionResult => {
           addToast(t('settings.vault.rotationReauthRequired'), 'error');
           return;
         }
+
         if (error instanceof ApiError && error.status === 429) {
           addToast(t('settings.vault.rotationRateLimited'), 'error');
           return;
         }
+
         if (
           error instanceof InvalidRecoveryBackupError ||
           error instanceof PersistenceCryptoError
@@ -344,19 +379,23 @@ export const useVaultSection = (): UseVaultSectionResult => {
           addToast(t('settings.vault.rotationRecoveryRejected'), 'error');
           return;
         }
+
         addToast(t('settings.vault.rotationError'), 'error');
-      })
-      .finally(() => setIsRotating(false));
+      } finally {
+        setIsRotating(false);
+      }
+    })();
   };
 
   const importVaultFile = async (file: File): Promise<void> => {
     try {
-      const scope = captureVaultRestoreScope();
-      const result = await restoreVaultFile(file, scope);
+      const scope = captureVaultRestoreScope(collections);
+      const result = await restoreVaultFile(file, scope, collections);
       if (result === 'too-large') {
         setImportError(t('settings.vault.tooLarge'));
         return;
       }
+
       addToast(t('settings.vault.importSuccess'), 'success');
     } catch (error) {
       setImportError(
@@ -377,6 +416,7 @@ export const useVaultSection = (): UseVaultSectionResult => {
     isHighSecurity,
     isPasskeyUnlock,
     importError,
+    fileInputKey,
     fileInputRef,
     handleSync,
     handleRestore,
@@ -390,10 +430,13 @@ export const useVaultSection = (): UseVaultSectionResult => {
     handleTriggerImport: () => fileInputRef.current?.click(),
     handleFileInputChange: (event) => {
       const file = event.currentTarget.files?.[0];
-      if (!file) return;
+      if (!file) {
+        return;
+      }
+
       setImportError(undefined);
       void importVaultFile(file);
-      event.currentTarget.value = '';
+      setFileInputKey((key) => key + 1);
     },
     handleEnableHighSecurity,
     handleEnablePasskeyUnlock,

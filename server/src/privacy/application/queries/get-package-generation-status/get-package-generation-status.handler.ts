@@ -25,10 +25,12 @@ export class GetPackageGenerationStatusHandler {
     if (await this.generation.isActive(id, version)) {
       return { status: 'Preparing', version };
     }
+
     const receipt = await this.cases.findGenerationReceipt(id, version);
     if (receipt?.packageRevision === undefined) {
       return { status: 'NotStarted', version };
     }
+
     return { status: 'Ready', version, revision: receipt.packageRevision };
   }
 }

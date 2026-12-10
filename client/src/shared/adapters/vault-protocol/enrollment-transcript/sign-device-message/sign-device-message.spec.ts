@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { deviceSigningKey } from '#shared/adapters/vault-protocol/device-signing-key';
-import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex.pattern';
+import { enrollmentHexPattern } from '#shared/adapters/vault-protocol/enrollment-transcript/hex';
 import { signEnrollmentDeviceMessage } from '#shared/adapters/vault-protocol/enrollment-transcript/sign-device-message';
 
 describe('native new-device proof', () => {
@@ -27,9 +27,9 @@ describe('native new-device proof', () => {
     ).resolves.toBe(true);
     await expect(
       signEnrollmentDeviceMessage(keys.publicKey, message),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Invalid enrollment signature');
     await expect(
       signEnrollmentDeviceMessage(keys.privateKey, new Uint8Array(65_537)),
-    ).rejects.toThrow();
+    ).rejects.toThrow('Enrollment message exceeds limit');
   });
 });

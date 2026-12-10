@@ -1,24 +1,22 @@
 import { eq } from 'drizzle-orm';
-import type { Pool } from 'pg';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import { vaultDevices } from '@shared/infrastructure/database/schema';
 import { createPostgresTestConnection } from '@shared/testing/postgres-test-connection/create-postgres-test-connection';
 import { loadRecoveryRegistrationAuthority } from '@vault-protocol/infrastructure/recovery-registration/load-authority';
 import { buildPostgresRecoveryFixture } from '@vault-protocol/testing/build-postgres-recovery-fixture';
 
 describe('loadRecoveryRegistrationAuthority', () => {
-  let pool: Pool | undefined;
-  let database: DrizzleDatabase;
-  beforeAll(async () => {
-    const connection = await createPostgresTestConnection();
-    pool = connection.pool;
-    database = connection.database;
-  });
+  const connectionPromise = createPostgresTestConnection();
+  const databasePromise = connectionPromise.then(
+    (connection): DrizzleDatabase => connection.database,
+  );
+
   afterAll(async () => {
-    await pool?.end();
+    await (await connectionPromise).pool.end();
   });
 
   it('should select the exact account/workspace/vault/key/device and preserve SQL absence', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     const authority = await database.transaction((transaction) =>
       loadRecoveryRegistrationAuthority(transaction, fixture.scope),
@@ -36,6 +34,7 @@ describe('loadRecoveryRegistrationAuthority', () => {
   });
 
   it('should not return an authority for another account, key or device', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     await expect(
       database.transaction((transaction) =>
@@ -64,6 +63,7 @@ describe('loadRecoveryRegistrationAuthority', () => {
   });
 
   it('should preserve revoked status so the domain cannot authorize a stale prepared challenge', async () => {
+    const database = await databasePromise;
     const fixture = await buildPostgresRecoveryFixture(database);
     await database
       .update(vaultDevices)

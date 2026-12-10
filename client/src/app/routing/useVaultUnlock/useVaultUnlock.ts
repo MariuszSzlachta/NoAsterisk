@@ -28,6 +28,8 @@ import type { VaultBootstrapMetadata } from '#shared/api/vault-protocol/get-vaul
 import { vaultBootstrap } from '#shared/api/vault-protocol/vault-bootstrap';
 import { vaultDevices } from '#shared/api/vault-protocol/vault-devices';
 import { productIdentity } from '#shared/config/product-identity/product-identity';
+import { isJsonObject } from '#shared/lib/is-json-object';
+import { parseJsonValue } from '#shared/lib/parse-json-value';
 
 interface VaultUnlockState {
   readonly error: string | undefined;
@@ -99,41 +101,50 @@ export const useVaultUnlock = (
     | undefined
   >(undefined);
 
-  const requestReauthentication = useCallback(
-    (): void => setRequiresReauthentication(true),
-    [],
+  const requestReauthentication = useCallback((): void => {
+    setRequiresReauthentication(true);
+  }, []);
+
+  const unlock = useCallback(
+    async (startedGeneration: number): Promise<void> => {
+      const assertCurrent = (): void => {
+        if (flowGeneration.current !== startedGeneration) {
+          throw new Error('Vault unlock flow was cancelled');
+        }
+      };
+      const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
+      assertCurrent();
+      setBootstrap(currentBootstrap);
+      if (currentBootstrap.status !== 'available') {
+        setRequiresRecovery(true);
+        throw new Error('Recovery is required');
+      }
+
+      await unlockFromBootstrap(
+        accountId,
+        workspaceId,
+        currentBootstrap,
+        assertCurrent,
+      );
+      assertCurrent();
+    },
+    [accountId, bootstrap, workspaceId],
   );
 
-  const unlock = useCallback(async (): Promise<void> => {
-    const startedGeneration = flowGeneration.current;
-    const assertCurrent = (): void => {
-      if (flowGeneration.current !== startedGeneration)
-        throw new Error('Vault unlock flow was cancelled');
-    };
-    const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
-    assertCurrent();
-    setBootstrap(currentBootstrap);
-    if (currentBootstrap.status !== 'available') {
-      setRequiresRecovery(true);
-      throw new Error('Recovery is required');
-    }
-    await unlockFromBootstrap(
-      accountId,
-      workspaceId,
-      currentBootstrap,
-      assertCurrent,
-    );
-    assertCurrent();
-  }, [accountId, bootstrap, workspaceId]);
-
   const handleRetry = useCallback((): void => {
-    if (isUnlocking) return;
+    if (isUnlocking) {
+      return;
+    }
+
     const startedGeneration = flowGeneration.current;
     setIsUnlocking(true);
     setError(undefined);
-    void unlock()
+    void unlock(startedGeneration)
       .catch((failure: unknown) => {
-        if (flowGeneration.current !== startedGeneration) return;
+        if (flowGeneration.current !== startedGeneration) {
+          return;
+        }
+
         if (
           failure instanceof ApiError &&
           failure.code === 'STEP_UP_REQUIRED'
@@ -141,6 +152,7 @@ export const useVaultUnlock = (
           setRequiresReauthentication(true);
           return;
         }
+
         setError(
           t(
             failure instanceof NetworkError
@@ -149,18 +161,25 @@ export const useVaultUnlock = (
           ),
         );
       })
-      .finally(() => setIsUnlocking(false));
+      .finally(() => {
+        setIsUnlocking(false);
+      });
   }, [isUnlocking, t, unlock]);
 
   const handleRecovery = useCallback((): void => {
-    if (isUnlocking || recoveryCode.length === 0) return;
+    if (isUnlocking || recoveryCode.length === 0) {
+      return;
+    }
+
     const startedGeneration = flowGeneration.current;
     setIsUnlocking(true);
     setError(undefined);
     void (async () => {
       const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Vault recovery flow was cancelled');
+      }
+
       setBootstrap(currentBootstrap);
       await recoverWithCode(
         accountId,
@@ -168,13 +187,16 @@ export const useVaultUnlock = (
         currentBootstrap,
         recoveryCode,
         () => {
-          if (flowGeneration.current !== startedGeneration)
+          if (flowGeneration.current !== startedGeneration) {
             throw new Error('Vault recovery flow was cancelled');
+          }
         },
         requestReauthentication,
       );
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Vault recovery flow was cancelled');
+      }
+
       setRecoveryCode('');
       setRequiresRecovery(false);
     })()
@@ -187,6 +209,7 @@ export const useVaultUnlock = (
             setRequiresReauthentication(true);
             return;
           }
+
           // Keep the recovery code, request bodies, and ApiError body out of
           // diagnostics. The stack is enough to locate the failing client step.
           console.error(
@@ -199,15 +222,23 @@ export const useVaultUnlock = (
               : { type: typeof failure },
           );
           setError(
-            failure instanceof NetworkError
-              ? t('connectionError.description')
-              : failure instanceof InvalidRecoveryBackupError
-                ? t('vaultUnlock.errors.invalidRecoveryCode')
-                : t('vaultUnlock.errors.recoveryFailed'),
+            (() => {
+              if (failure instanceof NetworkError) {
+                return t('connectionError.description');
+              }
+
+              if (failure instanceof InvalidRecoveryBackupError) {
+                return t('vaultUnlock.errors.invalidRecoveryCode');
+              }
+
+              return t('vaultUnlock.errors.recoveryFailed');
+            })(),
           );
         }
       })
-      .finally(() => setIsUnlocking(false));
+      .finally(() => {
+        setIsUnlocking(false);
+      });
   }, [
     accountId,
     bootstrap,
@@ -219,30 +250,42 @@ export const useVaultUnlock = (
   ]);
 
   const handleStartInitialSetup = useCallback((): void => {
-    if (isUnlocking) return;
+    if (isUnlocking) {
+      return;
+    }
+
     const startedGeneration = flowGeneration.current;
     setError(undefined);
     void (async () => {
       const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Vault setup flow was cancelled');
+      }
+
       setBootstrap(currentBootstrap);
-      if (currentBootstrap.status !== 'empty')
+      if (currentBootstrap.status !== 'empty') {
         throw new Error('Vault already exists');
+      }
+
       const created = await createRecoveryBackup();
       if (flowGeneration.current !== startedGeneration) {
         created.vmk.fill(0);
         created.recoverySeed.fill(0);
         throw new Error('Vault setup flow was cancelled');
       }
+
       pendingSetup.current = created;
       setRecoverySetupCode(created.code);
     })().catch((failure: unknown) => {
-      if (flowGeneration.current !== startedGeneration) return;
+      if (flowGeneration.current !== startedGeneration) {
+        return;
+      }
+
       if (failure instanceof ApiError && failure.code === 'STEP_UP_REQUIRED') {
         setRequiresReauthentication(true);
         return;
       }
+
       setError(
         t(
           failure instanceof NetworkError
@@ -255,28 +298,36 @@ export const useVaultUnlock = (
 
   const handleConfirmInitialSetup = useCallback((): void => {
     const pending = pendingSetup.current;
-    if (isUnlocking || pending === undefined) return;
+    if (isUnlocking || pending === undefined) {
+      return;
+    }
+
     const startedGeneration = flowGeneration.current;
     setIsUnlocking(true);
     setError(undefined);
     void (async () => {
       const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Vault setup flow was cancelled');
+      }
+
       await enrollVmk(
         accountId,
         workspaceId,
         currentBootstrap,
         pending.vmk,
         () => {
-          if (flowGeneration.current !== startedGeneration)
+          if (flowGeneration.current !== startedGeneration) {
             throw new Error('Vault setup flow was cancelled');
+          }
         },
         { purpose: 'initial', recoverySeed: pending.recoverySeed },
         requestReauthentication,
       );
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Vault setup flow was cancelled');
+      }
+
       pending.vmk.fill(0);
       pending.recoverySeed.fill(0);
       pendingSetup.current = undefined;
@@ -284,7 +335,10 @@ export const useVaultUnlock = (
       setRequiresRecovery(false);
     })()
       .catch((failure: unknown) => {
-        if (flowGeneration.current !== startedGeneration) return;
+        if (flowGeneration.current !== startedGeneration) {
+          return;
+        }
+
         if (
           failure instanceof ApiError &&
           failure.code === 'STEP_UP_REQUIRED'
@@ -292,6 +346,7 @@ export const useVaultUnlock = (
           setRequiresReauthentication(true);
           return;
         }
+
         setError(
           t(
             failure instanceof NetworkError
@@ -300,7 +355,9 @@ export const useVaultUnlock = (
           ),
         );
       })
-      .finally(() => setIsUnlocking(false));
+      .finally(() => {
+        setIsUnlocking(false);
+      });
   }, [
     accountId,
     bootstrap,
@@ -311,13 +368,18 @@ export const useVaultUnlock = (
   ]);
 
   const handleCopyRecoveryCode = useCallback((): void => {
-    if (recoverySetupCode === undefined || navigator.clipboard === undefined)
+    if (recoverySetupCode === undefined || !('clipboard' in navigator)) {
       return;
+    }
+
     void navigator.clipboard.writeText(recoverySetupCode);
   }, [recoverySetupCode]);
 
   const handleDownloadRecoveryCode = useCallback((): void => {
-    if (recoverySetupCode === undefined) return;
+    if (recoverySetupCode === undefined) {
+      return;
+    }
+
     const url = URL.createObjectURL(
       new Blob([recoverySetupCode], { type: 'text/plain;charset=utf-8' }),
     );
@@ -329,13 +391,17 @@ export const useVaultUnlock = (
   }, [recoverySetupCode]);
 
   const handleStartTrustedDeviceEnrollment = useCallback((): void => {
-    if (isUnlocking) return;
+    if (isUnlocking) {
+      return;
+    }
+
     setTrustedDeviceError(undefined);
     const startedGeneration = flowGeneration.current;
     void (async () => {
       const assertCurrent = (): void => {
-        if (flowGeneration.current !== startedGeneration)
+        if (flowGeneration.current !== startedGeneration) {
           throw new Error('Trusted-device flow was cancelled');
+        }
       };
       const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
       assertCurrent();
@@ -344,11 +410,15 @@ export const useVaultUnlock = (
         currentBootstrap.status === 'empty' ||
         currentBootstrap.vaultId === undefined ||
         currentBootstrap.keyId === undefined
-      )
+      ) {
         throw new Error('Trusted-device enrollment is unavailable');
+      }
+
       const devices = await vaultDevices.list();
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Trusted-device flow was cancelled');
+      }
+
       const trusted = devices.find(
         (device) =>
           device.deviceId !== currentBootstrap.deviceId &&
@@ -357,8 +427,10 @@ export const useVaultUnlock = (
           device.status === 'active' &&
           device.signingPublicKey !== undefined,
       );
-      if (trusted?.signingPublicKey === undefined)
+      if (trusted?.signingPublicKey === undefined) {
         throw new Error('No trusted device is available');
+      }
+
       const context = {
         accountId,
         workspaceId,
@@ -372,11 +444,18 @@ export const useVaultUnlock = (
       };
       const created = await createSignedTrustedRequest(context, assertCurrent);
       const requestQr = await renderSignedTrustedQr(created.request);
-      if (flowGeneration.current !== startedGeneration)
+      if (flowGeneration.current !== startedGeneration) {
         throw new Error('Trusted-device flow was cancelled');
-      const signingPublicKey: unknown = JSON.parse(trusted.signingPublicKey);
-      if (!trustedDeviceEnrollment.isP256PublicJwk(signingPublicKey))
+      }
+
+      const signingPublicKey = parseJsonValue(trusted.signingPublicKey);
+      if (
+        !isJsonObject(signingPublicKey) ||
+        !trustedDeviceEnrollment.isP256PublicJwk(signingPublicKey)
+      ) {
         throw new Error('Invalid trusted device signing key');
+      }
+
       trustedDeviceRequest.current = {
         request: created.request,
         privateKey: created.privateKey,
@@ -387,11 +466,15 @@ export const useVaultUnlock = (
       setTrustedDeviceRequestQrSvg(requestQr);
       setTrustedDeviceFlow('show-request');
     })().catch((failure: unknown) => {
-      if (flowGeneration.current !== startedGeneration) return;
+      if (flowGeneration.current !== startedGeneration) {
+        return;
+      }
+
       if (failure instanceof ApiError && failure.code === 'STEP_UP_REQUIRED') {
         setRequiresReauthentication(true);
         return;
       }
+
       setTrustedDeviceError(
         t(
           failure instanceof NetworkError
@@ -403,7 +486,10 @@ export const useVaultUnlock = (
   }, [accountId, bootstrap, isUnlocking, t, workspaceId]);
 
   const handleStartTrustedDeviceResponseScan = useCallback((): void => {
-    if (trustedDeviceRequest.current === undefined) return;
+    if (trustedDeviceRequest.current === undefined) {
+      return;
+    }
+
     setTrustedDeviceError(undefined);
     setTrustedDeviceFlow('scan-response');
   }, []);
@@ -411,14 +497,18 @@ export const useVaultUnlock = (
   const handleTrustedDeviceResponseScan = useCallback(
     (value: string): void => {
       const pending = trustedDeviceRequest.current;
-      if (pending === undefined || isUnlocking) return;
+      if (pending === undefined || isUnlocking) {
+        return;
+      }
+
       const startedGeneration = flowGeneration.current;
       setIsUnlocking(true);
       setTrustedDeviceError(undefined);
       void (async () => {
         const assertCurrent = (): void => {
-          if (flowGeneration.current !== startedGeneration)
+          if (flowGeneration.current !== startedGeneration) {
             throw new Error('Trusted-device enrollment flow was cancelled');
+          }
         };
         const currentBootstrap = bootstrap ?? (await vaultBootstrap.get());
         assertCurrent();
@@ -451,7 +541,10 @@ export const useVaultUnlock = (
         }
       })()
         .catch((failure: unknown) => {
-          if (flowGeneration.current !== startedGeneration) return;
+          if (flowGeneration.current !== startedGeneration) {
+            return;
+          }
+
           if (
             failure instanceof ApiError &&
             failure.code === 'STEP_UP_REQUIRED'
@@ -459,6 +552,7 @@ export const useVaultUnlock = (
             setRequiresReauthentication(true);
             return;
           }
+
           setTrustedDeviceError(
             t(
               failure instanceof NetworkError
@@ -467,7 +561,9 @@ export const useVaultUnlock = (
             ),
           );
         })
-        .finally(() => setIsUnlocking(false));
+        .finally(() => {
+          setIsUnlocking(false);
+        });
     },
     [
       accountId,
@@ -494,7 +590,10 @@ export const useVaultUnlock = (
   useEffect(() => {
     const unsubscribe = encryptedPersistence.subscribe(() => {
       const status = encryptedPersistence.getSnapshot().status;
-      if (status !== 'locked' && status !== 'error') return;
+      if (status !== 'locked' && status !== 'error') {
+        return;
+      }
+
       flowGeneration.current += 1;
       pendingSetup.current?.vmk.fill(0);
       pendingSetup.current?.recoverySeed.fill(0);
@@ -509,25 +608,31 @@ export const useVaultUnlock = (
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const renderLifecycle = new AbortController();
     setRecoverySetupQrSvg(undefined);
     setTrustedDeviceRequestQrSvg(undefined);
     setTrustedDeviceError(undefined);
     setTrustedDeviceFlow('idle');
     trustedDeviceRequest.current = undefined;
-    if (recoverySetupCode === undefined) return;
+    if (recoverySetupCode === undefined) {
+      return;
+    }
 
     void recoveryQr
       .render(recoverySetupCode)
       .then((svg) => {
-        if (active) setRecoverySetupQrSvg(svg);
+        if (!renderLifecycle.signal.aborted) {
+          setRecoverySetupQrSvg(svg);
+        }
       })
       .catch(() => {
-        if (active) setRecoverySetupQrSvg(undefined);
+        if (!renderLifecycle.signal.aborted) {
+          setRecoverySetupQrSvg(undefined);
+        }
       });
 
     return () => {
-      active = false;
+      renderLifecycle.abort();
     };
   }, [recoverySetupCode]);
 
@@ -565,7 +670,11 @@ export const useVaultUnlock = (
       setError(undefined);
       return;
     }
-    if (snapshot.status !== 'locked' || attempted.current) return;
+
+    if (snapshot.status !== 'locked' || attempted.current) {
+      return;
+    }
+
     attempted.current = true;
     handleRetry();
   }, [accountId, handleRetry, snapshot.status, workspaceId]);

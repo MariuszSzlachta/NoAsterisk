@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { COLOR_PALETTE } from '#features/budgets/ui/constants/color-palette';
+import { COLOR_STYLE_BY_VALUE } from '#features/budgets/ui/constants/color-style-by-value';
 import type { useBudgetForm } from '#features/budgets/ui/hooks/useBudgetForm';
 import type { useBudgetFormInteractions } from '#features/budgets/ui/hooks/useBudgetFormInteractions';
 import { Button } from '#shared/ui/Button';
@@ -37,7 +38,7 @@ export const BudgetColorSection = ({
                   ? '!border-foreground scale-110'
                   : '!border-transparent hover:!border-border-strong'
               }`}
-              style={{ backgroundColor: color }}
+              style={COLOR_STYLE_BY_VALUE[color]}
               onClick={createColorHandler(color)}
               aria-label={t('budgets.form.colorSelect', { color })}
             />

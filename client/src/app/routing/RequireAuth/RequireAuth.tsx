@@ -11,10 +11,14 @@ export const RequireAuth = (): React.JSX.Element => {
   if (!isBootstrapped) {
     return <AppShellSkeleton />;
   }
-  if (connectionError && !isAuthenticated)
+
+  if (connectionError && !isAuthenticated) {
     return <ConnectionErrorScreen onRetry={retry} />;
+  }
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
   return <Outlet />;
 };

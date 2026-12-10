@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@shared/infrastructure/database/database.tokens';
-import type { DrizzleDatabase } from '@shared/infrastructure/database/database.providers';
+import type { DrizzleDatabase } from '@shared/infrastructure/database/database-providers';
 import {
   privacyDataAccessAudit as audit,
   privacyDataAccessPackages as packages,
@@ -107,6 +107,7 @@ export class PostgresDataAccessRequestRepository implements DataAccessRequestRep
       if (current === undefined) {
         return false;
       }
+
       const appliedPackageEffect = await applyPackageEffect(
         tx,
         row.id,
@@ -115,6 +116,7 @@ export class PostgresDataAccessRequestRepository implements DataAccessRequestRep
       if (!appliedPackageEffect) {
         return false;
       }
+
       await tx
         .update(cases)
         .set({
@@ -127,6 +129,7 @@ export class PostgresDataAccessRequestRepository implements DataAccessRequestRep
         await tx.delete(audit).where(eq(audit.requestId, row.id));
         return true;
       }
+
       await tx
         .insert(audit)
         .values(mapAccessAuditWrite(row.id, row.version, write.audit));

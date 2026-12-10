@@ -1,1 +1,2 @@
-export { useCategoryLegend, type LegendItem } from './useCategoryLegend';
+export { useCategoryLegend } from './useCategoryLegend';
+export type { LegendItem } from './types';

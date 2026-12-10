@@ -1,5 +1,3 @@
-import type { PiiType } from '#features/csv-import/model/anonymization/types/pii-type';
-
 import { maskAddress } from '#features/csv-import/model/anonymization/masker/mask-address';
 import { maskBirthDate } from '#features/csv-import/model/anonymization/masker/mask-birth-date';
 import { maskCard } from '#features/csv-import/model/anonymization/masker/mask-card';
@@ -11,6 +9,7 @@ import { maskNationalId } from '#features/csv-import/model/anonymization/masker/
 import { maskNip } from '#features/csv-import/model/anonymization/masker/mask-nip';
 import { maskPesel } from '#features/csv-import/model/anonymization/masker/mask-pesel';
 import { maskPhone } from '#features/csv-import/model/anonymization/masker/mask-phone';
+import type { PiiType } from '#features/csv-import/model/anonymization/types/pii-type';
 
 export const MASK_STRATEGIES: Record<PiiType, MaskFn> = {
   iban: maskIban,

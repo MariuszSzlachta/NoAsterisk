@@ -13,7 +13,11 @@ describe('PrepareDataAccessPackageHandler', () => {
       run: (_id, _version, generate) => generate(),
       isActive: async () => false,
     },
-  ) => {
+  ): ReturnType<typeof createDataAccessCommandFixture> & {
+    readonly handler: PrepareDataAccessPackageHandler;
+    readonly command: PrepareDataAccessPackageCommand;
+    readonly source: { readonly read: jest.Mock };
+  } => {
     const fixture = createDataAccessCommandFixture();
     const { pending, repository, protector, getRequest } = fixture;
     const source = { read: jest.fn() };
@@ -65,6 +69,7 @@ describe('PrepareDataAccessPackageHandler', () => {
     if (!('revision' in result)) {
       throw new Error('Expected a completed package');
     }
+
     const write = repository.save.mock.calls[0]?.[0];
     expect(write?.request.record).toMatchObject({
       state: 'Review',
@@ -78,6 +83,7 @@ describe('PrepareDataAccessPackageHandler', () => {
     if (effect?.kind !== 'Replace') {
       throw new Error('Expected a package replacement');
     }
+
     const body = protector.open(
       effect.package.encryptedPackage,
       packageEncryptionContext(command.id, result.revision),
@@ -201,10 +207,12 @@ describe('PrepareDataAccessPackageHandler', () => {
     if (!('revision' in result)) {
       throw new Error('Expected a completed package');
     }
+
     const effect = repository.save.mock.lastCall?.[0].packageEffect;
     if (effect?.kind !== 'Replace') {
       throw new Error('Expected to replace the package');
     }
+
     const body = protector.open(
       effect.package.encryptedPackage,
       packageEncryptionContext(command.id, result.revision),

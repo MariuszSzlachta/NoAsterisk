@@ -1,18 +1,16 @@
+import type { AnonymizationGridRow } from '#features/csv-import/ui/hooks/useAnonymizationGrid/types';
+import { STATUS_BG_COLORS } from '#features/csv-import/ui/TitleCellRenderer/status-bg-colors';
+import { STATUS_DOT_COLORS } from '#features/csv-import/ui/TitleCellRenderer/status-dot-colors';
 import type { CellRendererParams } from '#shared/adapters/grid';
 import { Tooltip } from '#shared/ui/Tooltip';
-
-import type { AnonymizationGridRow } from '#features/csv-import/ui/hooks/useAnonymizationGrid/types';
-import { STATUS_DOT_COLORS } from '#features/csv-import/ui/TitleCellRenderer/status-dot-colors';
-import { STATUS_BG_COLORS } from '#features/csv-import/ui/TitleCellRenderer/status-bg-colors';
-
 
 export const TitleCellRenderer = ({
   value,
   data,
 }: CellRendererParams<AnonymizationGridRow>): React.JSX.Element => {
   const status = data.anonymizationStatus;
-  const dotColor = STATUS_DOT_COLORS[status] ?? '';
-  const bgColor = STATUS_BG_COLORS[status] ?? '';
+  const dotColor = STATUS_DOT_COLORS[status];
+  const bgColor = STATUS_BG_COLORS[status];
   const text = String(value);
 
   return (

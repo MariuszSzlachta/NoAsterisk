@@ -1,10 +1,11 @@
 import { publicDeviceKeySchema } from '@vault-protocol/infrastructure/adapters/public-device-key-schema';
 import { buildVaultSignatureFixture } from '@vault-protocol/testing/build-vault-signature-fixture';
+import { parseJsonValue } from '@shared/application/parse-json-value';
 
 describe('public device signing key schema', () => {
   it('should accept only a public P-256 verification key', () => {
     const fixture = buildVaultSignatureFixture();
-    const publicKey: unknown = JSON.parse(fixture.devicePublicKey);
+    const publicKey = parseJsonValue(fixture.devicePublicKey);
     expect(publicDeviceKeySchema.safeParse(publicKey).success).toBe(true);
     expect(
       publicDeviceKeySchema.safeParse(

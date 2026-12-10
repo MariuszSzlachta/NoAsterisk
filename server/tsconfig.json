@@ -10,39 +10,86 @@
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "..",
     "baseUrl": "./src",
     "paths": {
-      "@budget/domain": ["../../packages/domain/src/index.ts"],
-      "#domain/shared/*": ["../../packages/domain/src/shared/*"],
-      "#domain/transaction/*": ["../../packages/domain/src/transaction/*"],
-      "#domain/account/*": ["../../packages/domain/src/account/*"],
+      "@budget/domain": [
+        "../../packages/domain/src/index.ts"
+      ],
+      "#domain/shared/*": [
+        "../../packages/domain/src/shared/*"
+      ],
+      "#domain/transaction/*": [
+        "../../packages/domain/src/transaction/*"
+      ],
+      "#domain/account/*": [
+        "../../packages/domain/src/account/*"
+      ],
       "#domain/categorization-rule/*": [
         "../../packages/domain/src/categorization-rule/*"
       ],
-      "#domain/category/*": ["../../packages/domain/src/category/*"],
-      "#domain/budget/*": ["../../packages/domain/src/budget/*"],
-      "@shared/*": ["shared/*"],
-      "@transactions/*": ["transactions/*"],
-      "@categories/*": ["categories/*"],
-      "@budgets/*": ["budgets/*"],
-      "@import-profiles/*": ["import-profiles/*"],
-      "@auth/*": ["auth/*"],
-      "@workspaces/*": ["workspaces/*"],
-      "@user-settings/*": ["user-settings/*"],
-      "@invite-codes/*": ["invite-codes/*"],
-      "@dictionaries/*": ["dictionaries/*"],
-      "@dictionaries/*": ["dictionaries/*"],
-      "@vault-protocol/*": ["vault-protocol/*"],
-      "@server/app.module": ["app.module.ts"],
-      "@privacy/*": ["privacy/*"]
+      "#domain/category/*": [
+        "../../packages/domain/src/category/*"
+      ],
+      "#domain/budget/*": [
+        "../../packages/domain/src/budget/*"
+      ],
+      "@shared/*": [
+        "shared/*"
+      ],
+      "@transactions/*": [
+        "transactions/*"
+      ],
+      "@categories/*": [
+        "categories/*"
+      ],
+      "@budgets/*": [
+        "budgets/*"
+      ],
+      "@import-profiles/*": [
+        "import-profiles/*"
+      ],
+      "@auth/*": [
+        "auth/*"
+      ],
+      "@workspaces/*": [
+        "workspaces/*"
+      ],
+      "@user-settings/*": [
+        "user-settings/*"
+      ],
+      "@invite-codes/*": [
+        "invite-codes/*"
+      ],
+      "@dictionaries/*": [
+        "dictionaries/*"
+      ],
+      "@vault-protocol/*": [
+        "vault-protocol/*"
+      ],
+      "@server/app.module": [
+        "app.module.ts"
+      ],
+      "@server/test/*": [
+        "../test/*"
+      ],
+      "@privacy/*": [
+        "privacy/*"
+      ],
+      "@server/*": [
+        "*"
+      ]
     },
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
-    "types": ["jest", "node"],
+    "types": [
+      "jest",
+      "node"
+    ],
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noImplicitOverride": true,

@@ -26,7 +26,7 @@ describe('PostgresPackageGenerationLock', () => {
     query
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ acquired: false }] });
-    const generate = jest.fn<Promise<{ revision: number }>, []>();
+    const generate = jest.fn<Promise<{ readonly revision: number }>, []>();
     await expect(
       new PostgresPackageGenerationLock({ database }).run('case', 3, generate),
     ).resolves.toBeUndefined();
@@ -52,7 +52,7 @@ describe('PostgresPackageGenerationLock', () => {
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ acquired: true }] });
     const generate = jest
-      .fn<Promise<{ revision: number }>, []>()
+      .fn<Promise<{ readonly revision: number }>, []>()
       .mockRejectedValue(new Error('failed'));
     await expect(
       new PostgresPackageGenerationLock({ database }).run('case', 3, generate),

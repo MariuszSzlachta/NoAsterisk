@@ -1,29 +1,13 @@
 import { VaultV2Database } from '#shared/adapters/persistence/dexie';
-import type { VaultV2Metadata } from '#shared/adapters/persistence/dexie/vault-v2-database/types';
+import { matchesVaultContext } from '#shared/adapters/persistence/session/create-vault-local-share-store/matches-vault-context';
+import type { VaultContext } from '#shared/adapters/persistence/session/create-vault-local-share-store/matches-vault-context/matches-vault-context/types';
 import type { EncryptedPersistence } from '#shared/adapters/persistence/session/session-types';
 
-type VaultContext = Parameters<EncryptedPersistence['readVaultLocalShare']>[0];
-
-const matchesContext = (
-  metadata: VaultV2Metadata | undefined,
-  context: VaultContext,
-  allowPendingRotation: boolean,
-): boolean => {
-  const contextMatchesPendingRotation =
-    allowPendingRotation &&
-    metadata?.pendingRotation?.currentKeyId === context.keyId &&
-    metadata.keyId === metadata.pendingRotation.nextKeyId;
-  return (
-    metadata !== undefined &&
-    metadata.accountId === context.accountId &&
-    metadata.workspaceId === context.workspaceId &&
-    metadata.vaultId === context.vaultId &&
-    (metadata.keyId === context.keyId || contextMatchesPendingRotation) &&
-    metadata.deviceId === context.deviceId
-  );
-};
-
-export const createVaultLocalShareStore = () => ({
+export const createVaultLocalShareStore = (): {
+  readonly read: EncryptedPersistence['readVaultLocalShare'];
+  readonly remove: EncryptedPersistence['removeVaultLocalShare'];
+  readonly store: EncryptedPersistence['storeVaultLocalShare'];
+} => ({
   read: async (context: VaultContext): Promise<CryptoKey | undefined> => {
     const database = new VaultV2Database(
       context.accountId,
@@ -33,7 +17,7 @@ export const createVaultLocalShareStore = () => ({
     await database.open();
     try {
       const metadata = await database.metadata.get('vault');
-      return matchesContext(metadata, context, true)
+      return matchesVaultContext(metadata, context, true)
         ? metadata?.localShare
         : undefined;
     } finally {
@@ -49,9 +33,15 @@ export const createVaultLocalShareStore = () => ({
     await database.open();
     try {
       const metadata = await database.metadata.get('vault');
-      if (!matchesContext(metadata, context, false) || metadata === undefined)
+      if (
+        !matchesVaultContext(metadata, context, false) ||
+        metadata === undefined
+      ) {
         return;
-      const { localShare: _localShare, ...withoutLocalShare } = metadata;
+      }
+
+      const withoutLocalShare = { ...metadata };
+      Reflect.deleteProperty(withoutLocalShare, 'localShare');
       await database.metadata.put(withoutLocalShare);
     } finally {
       database.close();
@@ -69,8 +59,13 @@ export const createVaultLocalShareStore = () => ({
     await database.open();
     try {
       const metadata = await database.metadata.get('vault');
-      if (!matchesContext(metadata, context, false) || metadata === undefined)
+      if (
+        !matchesVaultContext(metadata, context, false) ||
+        metadata === undefined
+      ) {
         throw new Error('Vault metadata context mismatch');
+      }
+
       await database.metadata.put({ ...metadata, localShare });
     } finally {
       database.close();

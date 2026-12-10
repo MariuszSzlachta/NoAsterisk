@@ -2,8 +2,8 @@ import { useCallback, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import type { ConfirmDeleteModalProps } from '#shared/ui/ConfirmDeleteModal/confirm-delete-modal-props';
 import { Button } from '#shared/ui/Button';
+import type { ConfirmDeleteModalProps } from '#shared/ui/ConfirmDeleteModal/confirm-delete-modal-props';
 
 export const ConfirmDeleteModal = ({
   title,
@@ -16,22 +16,18 @@ export const ConfirmDeleteModal = ({
   const titleId = `${uniqueId}-title`;
   const descId = `${uniqueId}-desc`;
   const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<Element | null>(null);
 
   useEffect(() => {
-    previousFocusRef.current = document.activeElement;
+    const previousFocus = document.activeElement;
+    return () => {
+      if (previousFocus instanceof HTMLElement) {
+        previousFocus.focus();
+      }
+    };
   }, []);
 
   useEffect(() => {
     dialogRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (previousFocusRef.current instanceof HTMLElement) {
-        previousFocusRef.current.focus();
-      }
-    };
   }, []);
 
   const handleKeyDown = useCallback(
@@ -78,13 +74,14 @@ export const ConfirmDeleteModal = ({
     [onCancel],
   );
 
-  const handleBackdropClick = (
-    event: React.MouseEvent<HTMLDivElement>,
-  ): void => {
-    if (event.target === event.currentTarget) {
-      onCancel();
-    }
-  };
+  const handleBackdropClick = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>): void => {
+      if (event.target === event.currentTarget) {
+        onCancel();
+      }
+    },
+    [onCancel],
+  );
 
   const dialog = (
     <div

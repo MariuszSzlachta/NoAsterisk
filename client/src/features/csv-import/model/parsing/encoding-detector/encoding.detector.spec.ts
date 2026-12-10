@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { countReplacementChars } from '#features/csv-import/model/parsing/encoding-detector/helpers/count-replacement-chars';
 import { decodeBuffer } from '#features/csv-import/model/parsing/encoding-detector/decode-buffer';
 import { decodeBufferWithWarning } from '#features/csv-import/model/parsing/encoding-detector/decode-buffer-with-warning';
 import { detectEncoding } from '#features/csv-import/model/parsing/encoding-detector/detect-encoding';
+import { countReplacementChars } from '#features/csv-import/model/parsing/encoding-detector/helpers/count-replacement-chars';
 
-const toBuffer = (bytes: number[]): ArrayBuffer => new Uint8Array(bytes).buffer;
+const toBuffer = (bytes: readonly number[]): ArrayBuffer =>
+  new Uint8Array(bytes).buffer;
 
 const textToBuffer = (text: string): ArrayBuffer =>
   new TextEncoder().encode(text).buffer;
@@ -29,7 +30,7 @@ describe('detectEncoding', () => {
     const buffer = toBuffer([
       ...header,
       ...polishChars,
-      ...new Array(100).fill(0x20),
+      ...Array.from({ length: 100 }, () => 0x20),
     ]);
     expect(detectEncoding(buffer)).toBe('windows-1250');
   });

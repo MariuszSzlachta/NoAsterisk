@@ -18,6 +18,7 @@ export class GetDataAccessRequestHandler {
     if (request === undefined) {
       throw new PrivacyWorkflowError('NotFound');
     }
+
     return request;
   }
 }

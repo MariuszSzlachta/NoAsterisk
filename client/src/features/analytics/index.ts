@@ -13,4 +13,6 @@ export type {
   Granularity,
   CategoryBreakdownItem,
   CategoryBreakdownFilters,
+  AnalyticsKpi,
+  AnalyticsSeries,
 } from '#features/analytics/model/types';

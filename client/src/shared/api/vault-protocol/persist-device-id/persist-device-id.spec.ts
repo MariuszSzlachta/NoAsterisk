@@ -14,7 +14,9 @@ describe('persistVaultDeviceId', () => {
     'should reject invalid identities without modifying storage',
     (identity) => {
       const original = vaultDeviceId.get();
-      expect(() => persistVaultDeviceId(identity)).toThrow();
+      expect(() => {
+        persistVaultDeviceId(identity);
+      }).toThrow('Device identity storage unavailable');
       expect(vaultDeviceId.get()).toBe(original);
     },
   );

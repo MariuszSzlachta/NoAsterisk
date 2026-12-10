@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
-
 import { computeConfidence } from '#features/csv-import/model/anonymization/detectors/name-detector/compute-confidence';
+import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
 
 const DICTS: DictionarySet = {
   firstNames: new Set(['jan', 'anna', 'piotr']),

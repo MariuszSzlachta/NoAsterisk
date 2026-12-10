@@ -10,5 +10,7 @@ export const clearPersistenceStorage = (removePreferences: boolean): void => {
     ...(removePreferences
       ? Object.values(PERSISTENCE_STORAGE_KEYS.preferences)
       : []),
-  ].forEach((key) => localStorage.removeItem(key));
+  ].forEach((key) => {
+    localStorage.removeItem(key);
+  });
 };

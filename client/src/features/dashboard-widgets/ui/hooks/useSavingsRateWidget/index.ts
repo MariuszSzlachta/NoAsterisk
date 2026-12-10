@@ -1,2 +1,2 @@
 export { useSavingsRateWidget } from './useSavingsRateWidget';
-export type { SavingsRateVM } from './useSavingsRateWidget';
+export type { SavingsRateVM } from './types';

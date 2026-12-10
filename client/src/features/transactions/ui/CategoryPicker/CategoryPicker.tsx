@@ -1,3 +1,4 @@
+import { useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Popover,
@@ -5,10 +6,10 @@ import {
   PopoverPortal,
   PopoverTrigger,
 } from '@radix-ui/react-popover';
+import type { CategoryInfo } from '#model/category';
 import { Search, Tag } from 'lucide-react';
 
 import { useCategoryPicker } from '#features/transactions/ui/hooks/useCategoryPicker';
-import type { CategoryInfo } from '#model/category';
 import { useActionFactory } from '#shared/hooks/useActionFactory';
 import { Button } from '#shared/ui/Button';
 import { Input } from '#shared/ui/Input';
@@ -41,6 +42,16 @@ export const CategoryPicker = ({
   } = useCategoryPicker({ categories, onSelect });
   const { createActionHandler: createCategorySelectHandler } =
     useActionFactory(handleCategorySelect);
+  const categoryDotStyles = useMemo<ReadonlyMap<string, CSSProperties>>(
+    () =>
+      new Map(
+        filtered.map((category) => [
+          category.id,
+          { backgroundColor: category.color },
+        ]),
+      ),
+    [filtered],
+  );
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -77,7 +88,7 @@ export const CategoryPicker = ({
               >
                 <span
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: category.color }}
+                  style={categoryDotStyles.get(category.id)}
                 />
                 {category.label}
               </button>

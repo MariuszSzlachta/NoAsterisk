@@ -1,11 +1,5 @@
 import { create } from 'zustand';
-import { immer } from 'zustand/middleware/immer';
 
-import type { PendingBatchEdit } from '#features/csv-import/store/useImportWizardStore/pending-batch-edit';
-import type { ImportWizardData } from '#features/csv-import/store/useImportWizardStore/import-wizard-data';
-import { INITIAL_STATE } from '#features/csv-import/store/useImportWizardStore/initial-state';
-import { nextWizardStep } from '#features/csv-import/store/useImportWizardStore/next-wizard-step';
-import { prevWizardStep } from '#features/csv-import/store/useImportWizardStore/prev-wizard-step';
 import type {
   AnonymizationEntry,
   ColumnMapping,
@@ -14,6 +8,12 @@ import type {
   TransactionRow,
   WizardStep,
 } from '#features/csv-import/model/types';
+import type { ImportWizardData } from '#features/csv-import/store/useImportWizardStore/import-wizard-data';
+import { INITIAL_STATE } from '#features/csv-import/store/useImportWizardStore/initial-state';
+import { nextWizardStep } from '#features/csv-import/store/useImportWizardStore/next-wizard-step';
+import type { PendingBatchEdit } from '#features/csv-import/store/useImportWizardStore/pending-batch-edit';
+import { prevWizardStep } from '#features/csv-import/store/useImportWizardStore/prev-wizard-step';
+import { omitProperty } from '#shared/lib/omit-property';
 
 interface ImportWizardState extends ImportWizardData {
   readonly setStep: (step: WizardStep) => void;
@@ -51,130 +51,145 @@ interface ImportWizardState extends ImportWizardData {
   readonly reset: () => void;
 }
 
-export const useImportWizardStore = create<ImportWizardState>()(
-  immer((set) => ({
-    ...INITIAL_STATE,
+export const useImportWizardStore = create<ImportWizardState>()((set, get) => ({
+  ...INITIAL_STATE,
 
-    setStep: (step) => set({ step }),
-    nextStep: () =>
-      set((state) => {
-        state.step = nextWizardStep(state.step);
-      }),
-    prevStep: () =>
-      set((state) => {
-        state.step = prevWizardStep(state.step);
-      }),
+  setStep: (step) => {
+    set({ step });
+  },
+  nextStep: () => {
+    set({ step: nextWizardStep(get().step) });
+  },
+  prevStep: () => {
+    set({ step: prevWizardStep(get().step) });
+  },
 
-    setFile: (file) =>
-      set({
-        file,
-        parseError: undefined,
-        parsedData: undefined,
-        rows: [],
-        anonymizationEntries: [],
-        columnMapping: {},
-        detectedMapping: {},
-        batchId: undefined,
-        isSubmitting: false,
-        submitError: undefined,
-        selectedRowIds: [],
-        batchEditPanel: { isOpen: false, pendingEdit: undefined },
-      }),
-    setParsedData: (data) =>
-      set({
-        parsedData: data,
-        parseError: undefined,
-        rows: [],
-        anonymizationEntries: [],
-      }),
-    setParseError: (error) => set({ parseError: error, parsedData: undefined }),
+  setFile: (file) => {
+    set({
+      file,
+      parseError: undefined,
+      parsedData: undefined,
+      rows: [],
+      anonymizationEntries: [],
+      columnMapping: {},
+      detectedMapping: {},
+      batchId: undefined,
+      isSubmitting: false,
+      submitError: undefined,
+      selectedRowIds: [],
+      batchEditPanel: { isOpen: false, pendingEdit: undefined },
+    });
+  },
+  setParsedData: (data) => {
+    set({
+      parsedData: data,
+      parseError: undefined,
+      rows: [],
+      anonymizationEntries: [],
+    });
+  },
+  setParseError: (error) => {
+    set({ parseError: error, parsedData: undefined });
+  },
 
-    setDetectedMapping: (mapping) =>
-      set({ detectedMapping: mapping, columnMapping: mapping }),
-    updateColumnMapping: (column, field) =>
-      set((state) => {
-        const draft = state.columnMapping;
-        if (field === undefined) {
-          delete draft[column];
-          return;
-        }
-        draft[column] = field;
-      }),
-    confirmMapping: (mapping) => set({ columnMapping: mapping }),
+  setDetectedMapping: (mapping) => {
+    set({ detectedMapping: mapping, columnMapping: mapping });
+  },
+  updateColumnMapping: (column, field) => {
+    const currentMapping = get().columnMapping;
+    set({
+      columnMapping:
+        field === undefined
+          ? omitProperty(currentMapping, column)
+          : { ...currentMapping, [column]: field },
+    });
+  },
+  confirmMapping: (mapping) => {
+    set({ columnMapping: mapping });
+  },
 
-    setRows: (rows) => set({ rows }),
-    updateRow: (id, updates) =>
-      set((state) => {
-        const draft = state.rows;
-        const idx = draft.findIndex((r) => r.id === id);
-        if (idx === -1) {
-          return;
-        }
-        const row = draft[idx];
-        if (!row) {
-          return;
-        }
-        Object.assign(row, updates);
-        // SECURITY: title change invalidates anonymization entry at this index.
-        // Caller (anonymization step hook) MUST re-run detection after updating.
-        if (updates.title !== undefined && import.meta.env.DEV) {
-          console.warn(
-            '[ImportWizardStore] Row title changed — anonymization entry at index may be stale',
-          );
-        }
-      }),
-    setAnonymizationEntries: (entries) => {
-      const currentRows = useImportWizardStore.getState().rows;
-      if (
-        entries.length > 0 &&
-        currentRows.length > 0 &&
-        entries.length !== currentRows.length
-      ) {
-        if (import.meta.env.DEV) {
-          console.error(
-            `[ImportWizardStore] entries.length (${entries.length}) !== rows.length (${currentRows.length})`,
-          );
-        }
+  setRows: (rows) => {
+    set({ rows });
+  },
+  updateRow: (id, updates) => {
+    const currentRows = get().rows;
+    if (!currentRows.some((row) => row.id === id)) {
+      return;
+    }
+
+    // SECURITY: title change invalidates anonymization entry at this index.
+    // Caller (anonymization step hook) MUST re-run detection after updating.
+    if (updates.title !== undefined && import.meta.env.DEV) {
+      console.warn(
+        '[ImportWizardStore] Row title changed — anonymization entry at index may be stale',
+      );
+    }
+
+    set({
+      rows: currentRows.map((row) =>
+        row.id === id ? { ...row, ...updates } : row,
+      ),
+    });
+  },
+  setAnonymizationEntries: (entries) => {
+    const currentRows = useImportWizardStore.getState().rows;
+    if (
+      entries.length > 0 &&
+      currentRows.length > 0 &&
+      entries.length !== currentRows.length
+    ) {
+      if (import.meta.env.DEV) {
+        console.error(
+          `[ImportWizardStore] entries.length (${String(entries.length)}) !== rows.length (${String(currentRows.length)})`,
+        );
       }
-      set({ anonymizationEntries: entries });
-    },
+    }
 
-    setSelectedRowIds: (ids) => set({ selectedRowIds: ids }),
-    setSubmitting: (submitting) => set({ isSubmitting: submitting }),
-    setSubmitError: (error) => set({ submitError: error }),
+    set({ anonymizationEntries: entries });
+  },
 
-    openBatchEditPanel: (pendingEdit) =>
-      set({ batchEditPanel: { isOpen: true, pendingEdit } }),
-    closeBatchEditPanel: () =>
-      set({ batchEditPanel: { isOpen: false, pendingEdit: undefined } }),
-    applyBatchEdit: () =>
-      set((state) => {
-        const pending = state.batchEditPanel.pendingEdit;
-        if (!pending) {
-          return;
-        }
-        // SECURITY: Batch title edits require re-anonymization by the calling hook.
-        if (pending.field === 'title' && import.meta.env.DEV) {
-          console.warn(
-            '[ImportWizardStore] Batch title edit applied — caller MUST re-run anonymization on affected rows',
-          );
-        }
-        const draft = state.rows;
-        pending.similarRowIds.forEach((rowId) => {
-          const idx = draft.findIndex((r) => r.id === rowId);
-          if (idx === -1) {
-            return;
-          }
-          const row = draft[idx];
-          if (!row) {
-            return;
-          }
-          Object.assign(row, { [pending.field]: pending.newValue });
-        });
-        state.batchEditPanel = { isOpen: false, pendingEdit: undefined };
-      }),
+  setSelectedRowIds: (ids) => {
+    set({ selectedRowIds: ids });
+  },
+  setSubmitting: (submitting) => {
+    set({ isSubmitting: submitting });
+  },
+  setSubmitError: (error) => {
+    set({ submitError: error });
+  },
 
-    // Reset — clears all state including raw PII from memory
-    reset: () => set(INITIAL_STATE),
-  })),
-);
+  openBatchEditPanel: (pendingEdit) => {
+    set({ batchEditPanel: { isOpen: true, pendingEdit } });
+  },
+  closeBatchEditPanel: () => {
+    set({ batchEditPanel: { isOpen: false, pendingEdit: undefined } });
+  },
+  applyBatchEdit: () => {
+    const state = get();
+    const pending = state.batchEditPanel.pendingEdit;
+    if (!pending) {
+      return;
+    }
+
+    // SECURITY: Batch title edits require re-anonymization by the calling hook.
+    if (pending.field === 'title' && import.meta.env.DEV) {
+      console.warn(
+        '[ImportWizardStore] Batch title edit applied — caller MUST re-run anonymization on affected rows',
+      );
+    }
+
+    set({
+      rows: state.rows.map((row) =>
+        pending.similarRowIds.includes(row.id)
+          ? { ...row, [pending.field]: pending.newValue }
+          : row,
+      ),
+      batchEditPanel: { isOpen: false, pendingEdit: undefined },
+    });
+  },
+
+  // Reset — clears all state including raw PII from memory
+  reset: () => {
+    set(INITIAL_STATE);
+  },
+}));

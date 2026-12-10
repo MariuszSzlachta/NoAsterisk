@@ -1,19 +1,24 @@
-export type { Bucket } from './compute-analytics';
+export { getBuckets, MONTH_KEYS } from '#features/analytics/model/buckets';
+export type { Bucket } from '#features/analytics/model/buckets';
+export { getCategoryI18nKey } from '#features/analytics/model/category-resolution';
 export {
-  CATEGORY_LABELS,
-  METRIC_LABELS,
-  METRIC_LABEL_KEYS,
-  MONTH_LABELS_PL,
-  SERIES_LABELS,
   computeDelta,
-  computeMetricForBucket,
-  computeMetricForPeriod,
   computeTrend,
-  formatAbsoluteAmount,
-  formatSignedAmount,
-  formatAnalyticsAmount,
-  getBuckets,
-  getCategoryLabel,
+} from '#features/analytics/model/compute-delta';
+export {
   getDateRange,
   getDateRangeAsDate,
-} from './compute-analytics';
+  toLocalDateStr,
+} from '#features/analytics/model/date-range';
+export {
+  formatAbsoluteAmount,
+  formatSignedAmount,
+} from '#features/analytics/model/format-amount';
+export {
+  computeKpi,
+  METRIC_LABEL_KEYS,
+} from '#features/analytics/model/kpi-computation';
+export {
+  computeMetricForBucket,
+  computeMetricForPeriod,
+} from '#features/analytics/model/metric-computation';

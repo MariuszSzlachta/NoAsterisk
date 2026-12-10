@@ -4,7 +4,6 @@ export type {
   GridSortConfig,
   CellRendererParams,
   RowAction,
-} from '#shared/adapters/grid/ports/grid.port';
-import { AgGridAdapter } from '#shared/adapters/grid/adapters/ag-grid/AgGridAdapter';
+} from '#shared/adapters/grid/ports/types';
 
-export const DataGrid = AgGridAdapter;
+export { AgGridAdapter as DataGrid } from '#shared/adapters/grid/adapters/ag-grid/AgGridAdapter';

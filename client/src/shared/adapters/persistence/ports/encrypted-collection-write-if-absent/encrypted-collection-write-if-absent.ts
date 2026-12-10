@@ -3,7 +3,7 @@ import type { PersistenceCollection } from '#shared/adapters/persistence/ports/p
 export interface EncryptedCollectionWriteIfAbsent<TRecord extends object> {
   readonly collection: Exclude<PersistenceCollection, 'sentinel'>;
   readonly records: ReadonlyArray<TRecord>;
-  readonly validator: (value: unknown) => value is TRecord;
+  readonly validator: (value: object) => value is TRecord;
   readonly getId: (record: TRecord) => string;
   readonly getDuplicateKey: (record: TRecord) => string;
 }

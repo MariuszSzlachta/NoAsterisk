@@ -29,17 +29,14 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
       return;
     }
 
-    let isMounted = true;
+    const abortController = new AbortController();
+    const signal = abortController.signal;
     setConnectionError(false);
     void apiClient
-      .post<unknown, Record<string, never>>(
-        REFRESH_ENDPOINT,
-        {},
-        { skipAuth: true },
-      )
+      .post(REFRESH_ENDPOINT, {}, { skipAuth: true, signal })
       .then((response) => {
         if (
-          isMounted &&
+          !signal.aborted &&
           typeof response === 'object' &&
           response !== null &&
           'accessToken' in response &&
@@ -50,17 +47,18 @@ export const useAuthBootstrap = (): AuthBootstrapState => {
         }
       })
       .catch((error: unknown) => {
-        if (isMounted && error instanceof NetworkError)
+        if (!signal.aborted && error instanceof NetworkError) {
           setConnectionError(true);
+        }
       })
       .finally(() => {
-        if (isMounted) {
+        if (!signal.aborted) {
           setIsBootstrapped(true);
         }
       });
 
     return () => {
-      isMounted = false;
+      abortController.abort();
     };
   }, [isAuthenticated, attempt]);
 

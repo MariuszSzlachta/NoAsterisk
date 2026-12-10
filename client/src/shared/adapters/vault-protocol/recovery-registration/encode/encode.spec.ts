@@ -31,19 +31,19 @@ describe('encodeRecoveryRegistration', () => {
       encodeRecoveryRegistration(
         buildRecoveryRegistrationIntent({ challenge: 'A'.repeat(42) + '\n' }),
       ),
-    ).toThrow();
+    ).toThrow('Invalid recovery registration intent');
     expect(() =>
       encodeRecoveryRegistration(
         buildRecoveryRegistrationIntent({ accountId: '' }),
       ),
-    ).toThrow();
+    ).toThrow('Invalid recovery registration intent');
     expect(() =>
       encodeRecoveryRegistration(
         buildRecoveryRegistrationIntent({
           signingPublicKey: 'a'.repeat(10_001),
         }),
       ),
-    ).toThrow();
+    ).toThrow('Invalid recovery registration intent');
     expect(() =>
       encodeRecoveryRegistration(
         buildRecoveryRegistrationIntent({

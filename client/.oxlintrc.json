@@ -1,20 +1,90 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc", "import"],
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "extends": [
+    "../.oxlintrc.json"
+  ],
+  "jsPlugins": [
+    {
+      "name": "budget",
+      "specifier": "../scripts/quality/lint/plugin.mjs"
+    }
+  ],
+  "plugins": [
+    "typescript",
+    "oxc",
+    "import",
+    "react",
+    "react-perf",
+    "vitest",
+    "unicorn"
+  ],
+  "ignorePatterns": [
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    "storybook-static/**",
+    "public/**",
+    "playwright-report/**",
+    "test-results/**",
+    "**/*.d.ts"
+  ],
   "rules": {
+    "budget/no-const-assertions": "error",
+    "budget/no-suppressions": "error",
+    "budget/no-definite-assignment": "error",
+    "budget/explicit-barrels": "error",
+    "budget/single-export": "error",
+    "budget/extracted-units": "error",
+    "budget/arrow-functions": "error",
+    "budget/import-boundaries": "error",
+    "budget/named-patterns": "error",
+    "budget/unit-layout": "error",
+    "budget/pure-model": "error",
+    "budget/design-tokens": "error",
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
-    "no-restricted-imports": [
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": [
       "error",
       {
-        "patterns": [
-          {
-            "regex": "^\\./(?!.*\\.css$)|^\\.\\./",
-            "message": "Relative imports are banned. Use subpath imports: #app/*, #pages/*, #features/*, #entities/*, #shared/*"
-          }
-        ]
+        "allowConstantExport": true
       }
     ],
-    "import/no-duplicates": "error"
-  }
+    "budget/react-components": "error",
+    "budget/blank-line-after-if": [
+      "error",
+      {
+        "blankLine": "always",
+        "prev": "if",
+        "next": "*"
+      }
+    ],
+    "budget/review-unknown": "warn",
+    "budget/prefer-immutable": "warn"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.tsx"
+      ],
+      "rules": {
+        "react-perf/jsx-no-new-function-as-prop": "error",
+        "react-perf/jsx-no-new-object-as-prop": "error",
+        "react-perf/jsx-no-new-array-as-prop": "error"
+      }
+    },
+    {
+      "files": [
+        "**/*.spec.ts",
+        "**/*.spec.tsx",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.e2e-spec.ts"
+      ],
+      "rules": {
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/valid-expect": "error"
+      }
+    }
+  ]
 }

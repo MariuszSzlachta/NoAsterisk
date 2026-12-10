@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
+import { useCallback, useEffect, useState } from 'react';
+import { createStore } from 'zustand/vanilla';
 
 import { issueVaultCheckpoint } from '#features/user-settings/api/issue-vault-checkpoint';
-import { downloadVaultExport } from '#features/user-settings/model/download-vault-export';
 import {
   isVaultCheckpointResponseFor,
   parseVaultCheckpointQr,
   VAULT_CHECKPOINT_LIFETIME_MS,
   type VaultCheckpointQr,
 } from '#features/user-settings/model/vault-checkpoint-qr';
+import type { VaultCollectionBridge } from '#features/user-settings/model/vault-collection-bridge';
 import { captureVaultRestoreScope } from '#features/user-settings/ui/hooks/capture-vault-restore-scope';
 import { restoreRemoteVault } from '#features/user-settings/ui/hooks/restore-remote-vault';
+import { createCheckpointCode } from '#features/user-settings/ui/hooks/useVaultCheckpointRecovery/create-checkpoint-code';
 import type {
-  CheckpointCode,
+  VaultCheckpointOperation,
   VaultCheckpointPhase,
   VaultCheckpointRecoveryActions,
 } from '#features/user-settings/ui/hooks/useVaultCheckpointRecovery/types';
@@ -22,52 +23,46 @@ import {
 } from '#shared/adapters/persistence';
 import { assertVaultSessionCurrent } from '#shared/adapters/persistence/session/assert-vault-session-current';
 
-const createCode = async (
-  value: VaultCheckpointQr,
-): Promise<CheckpointCode> => {
-  const text = JSON.stringify(value);
-  parseVaultCheckpointQr(text);
-  return {
-    text,
-    imageUrl: await QRCode.toDataURL(text, {
-      errorCorrectionLevel: 'M',
-      width: 384,
-    }),
-  };
-};
-
 export const useVaultCheckpointRecovery = (
+  collections: VaultCollectionBridge,
   onRestored: () => void,
+  onExportLocalChanges: () => void,
 ): VaultCheckpointRecoveryActions => {
   const [phase, setPhase] = useState<VaultCheckpointPhase>({ kind: 'idle' });
   const [error, setError] = useState<VaultCheckpointRecoveryActions['error']>();
-  const operation = useRef<
-    | { assertCurrent: () => void; timer: ReturnType<typeof setTimeout> }
-    | undefined
-  >(undefined);
+  const [operation] = useState(() =>
+    createStore<{
+      readonly activeOperation: VaultCheckpointOperation | undefined;
+    }>()(() => ({ activeOperation: undefined })),
+  );
 
-  const cancel = (): void => {
-    clearTimeout(operation.current?.timer);
-    operation.current = undefined;
+  const cancel = useCallback((): void => {
+    const active = operation.getState().activeOperation;
+    clearTimeout(active?.timer);
+    operation.setState({ activeOperation: undefined });
     setPhase({ kind: 'idle' });
     setError(undefined);
-  };
+  }, [operation]);
 
   useEffect(() => {
     const unsubscribe = encryptedPersistence.subscribe(() => {
-      if (operation.current === undefined) return;
+      const active = operation.getState().activeOperation;
+      if (active === undefined) {
+        return;
+      }
+
       try {
-        operation.current.assertCurrent();
+        active.assertCurrent();
       } catch {
         cancel();
       }
     });
     return () => {
       unsubscribe();
-      clearTimeout(operation.current?.timer);
-      operation.current = undefined;
+      clearTimeout(operation.getState().activeOperation?.timer);
+      operation.setState({ activeOperation: undefined });
     };
-  }, []);
+  }, [cancel, operation]);
 
   const begin = (): (() => void) => {
     cancel();
@@ -77,19 +72,26 @@ export const useVaultCheckpointRecovery = (
     const wallDeadline = Date.now() + VAULT_CHECKPOINT_LIFETIME_MS;
     const assertCurrent = (): void => {
       if (
-        operation.current?.assertCurrent !== assertCurrent ||
+        operation.getState().activeOperation?.assertCurrent !== assertCurrent ||
         performance.now() >= deadline ||
         Date.now() >= wallDeadline
-      )
+      ) {
         throw new Error('Vault checkpoint ceremony expired or cancelled');
+      }
+
       assertVaultSessionCurrent(encryptedPersistence, generation, context);
     };
     const timer = setTimeout(() => {
-      if (operation.current?.assertCurrent !== assertCurrent) return;
+      if (
+        operation.getState().activeOperation?.assertCurrent !== assertCurrent
+      ) {
+        return;
+      }
+
       cancel();
       setError('expired');
     }, VAULT_CHECKPOINT_LIFETIME_MS);
-    operation.current = { assertCurrent, timer };
+    operation.setState({ activeOperation: { assertCurrent, timer } });
     return assertCurrent;
   };
 
@@ -108,10 +110,10 @@ export const useVaultCheckpointRecovery = (
         destinationDeviceId: deviceId,
         challenge: crypto.randomUUID(),
       } satisfies VaultCheckpointQr;
-      const scope = captureVaultRestoreScope();
+      const scope = captureVaultRestoreScope(collections);
       const isDirty = persistenceSyncMetadata.get().isDirty;
       setPhase({ kind: 'generating' });
-      void createCode(request)
+      void createCheckpointCode(request)
         .then((code) => {
           assertCurrent();
           setPhase({
@@ -120,7 +122,13 @@ export const useVaultCheckpointRecovery = (
           });
         })
         .catch(() => {
-          if (operation.current?.assertCurrent !== assertCurrent) return;
+          if (
+            operation.getState().activeOperation?.assertCurrent !==
+            assertCurrent
+          ) {
+            return;
+          }
+
           cancel();
           setError('failed');
         });
@@ -141,8 +149,11 @@ export const useVaultCheckpointRecovery = (
   };
 
   const submitCode = (text: string): void => {
-    const assertCurrent = operation.current?.assertCurrent;
-    if (assertCurrent === undefined) return;
+    const assertCurrent = operation.getState().activeOperation?.assertCurrent;
+    if (assertCurrent === undefined) {
+      return;
+    }
+
     try {
       assertCurrent();
       const code = parseVaultCheckpointQr(text);
@@ -153,18 +164,25 @@ export const useVaultCheckpointRecovery = (
         setError(undefined);
         setPhase({ kind: 'generating' });
         void issueVaultCheckpoint(code, assertCurrent)
-          .then(createCode)
+          .then(createCheckpointCode)
           .then((response) => {
             assertCurrent();
             setPhase({ kind: 'shared', code: response });
           })
           .catch(() => {
-            if (operation.current?.assertCurrent !== assertCurrent) return;
+            if (
+              operation.getState().activeOperation?.assertCurrent !==
+              assertCurrent
+            ) {
+              return;
+            }
+
             setPhase({ kind: 'sharing' });
             setError('failed');
           });
         return;
       }
+
       if (
         phase.kind === 'request' &&
         code.kind === 'vault-checkpoint-response' &&
@@ -179,6 +197,7 @@ export const useVaultCheckpointRecovery = (
         });
         return;
       }
+
       throw new Error('Unexpected vault checkpoint QR');
     } catch {
       setError('failed');
@@ -186,12 +205,15 @@ export const useVaultCheckpointRecovery = (
   };
 
   const exportLocalChanges = (): void => {
-    const assertCurrent = operation.current?.assertCurrent;
-    if (assertCurrent === undefined || phase.kind !== 'review') return;
+    const assertCurrent = operation.getState().activeOperation?.assertCurrent;
+    if (assertCurrent === undefined || phase.kind !== 'review') {
+      return;
+    }
+
     try {
       assertCurrent();
       phase.pending.scope.assertCurrent();
-      downloadVaultExport();
+      onExportLocalChanges();
       setPhase({ ...phase, exported: true });
     } catch {
       setError('failed');
@@ -199,16 +221,18 @@ export const useVaultCheckpointRecovery = (
   };
 
   const restore = (): void => {
-    const assertCurrent = operation.current?.assertCurrent;
+    const assertCurrent = operation.getState().activeOperation?.assertCurrent;
     if (
       assertCurrent === undefined ||
       phase.kind !== 'review' ||
       (phase.pending.isDirty && !phase.exported)
-    )
+    ) {
       return;
+    }
+
     const { pending, response, exported } = phase;
     setPhase({ kind: 'restoring' });
-    void restoreRemoteVault({
+    void restoreRemoteVault(collections, {
       request: pending.request,
       response,
       preservedLocalChanges: exported,
@@ -221,12 +245,22 @@ export const useVaultCheckpointRecovery = (
       },
     })
       .then(() => {
-        if (operation.current?.assertCurrent !== assertCurrent) return;
+        if (
+          operation.getState().activeOperation?.assertCurrent !== assertCurrent
+        ) {
+          return;
+        }
+
         cancel();
         onRestored();
       })
       .catch(() => {
-        if (operation.current?.assertCurrent !== assertCurrent) return;
+        if (
+          operation.getState().activeOperation?.assertCurrent !== assertCurrent
+        ) {
+          return;
+        }
+
         cancel();
         setError('failed');
       });

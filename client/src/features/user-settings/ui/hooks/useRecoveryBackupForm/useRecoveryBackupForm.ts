@@ -48,16 +48,18 @@ export const useRecoveryBackupForm = (): RecoveryBackupForm => {
           generation.current === started &&
           pending.current !== undefined &&
           isCurrent()
-        )
+        ) {
           setQrSvg(svg);
+        }
       })
       .catch(() => {
         if (
           generation.current === started &&
           pending.current !== undefined &&
           isCurrent()
-        )
+        ) {
           setFormMessage(t('settings.vault.backupUpgradeQrUnavailable'));
+        }
       });
     return result;
   };
@@ -66,32 +68,40 @@ export const useRecoveryBackupForm = (): RecoveryBackupForm => {
       code === undefined ||
       confirmation !== code ||
       pending.current === undefined
-    )
+    ) {
       return;
+    }
+
     const resolve = pending.current;
     pending.current = undefined;
     clearForm();
     resolve(true);
   };
   const handleCopy = (): void => {
-    if (code === undefined || navigator.clipboard === undefined) {
+    if (code === undefined || !('clipboard' in navigator)) {
       setFormMessage(t('settings.vault.backupUpgradeCopyUnavailable'));
       return;
     }
+
     const started = generation.current;
     void navigator.clipboard
       .writeText(code)
       .then(() => {
-        if (generation.current === started && pending.current !== undefined)
+        if (generation.current === started && pending.current !== undefined) {
           setFormMessage(t('settings.vault.backupUpgradeCopied'));
+        }
       })
       .catch(() => {
-        if (generation.current === started && pending.current !== undefined)
+        if (generation.current === started && pending.current !== undefined) {
           setFormMessage(t('settings.vault.backupUpgradeCopyUnavailable'));
+        }
       });
   };
   const handleDownload = (): void => {
-    if (code === undefined) return;
+    if (code === undefined) {
+      return;
+    }
+
     const url = URL.createObjectURL(
       new Blob([code], { type: recoveryBackupFile.mimeType }),
     );
@@ -115,8 +125,9 @@ export const useRecoveryBackupForm = (): RecoveryBackupForm => {
         ? t('settings.vault.rotationBackupMismatch')
         : undefined,
     canConfirm: code !== undefined && confirmation === code,
-    handleConfirmationChange: (event): void =>
-      setConfirmation(event.target.value),
+    handleConfirmationChange: (event): void => {
+      setConfirmation(event.target.value);
+    },
     handleConfirm,
     handleCopy,
     handleDownload,

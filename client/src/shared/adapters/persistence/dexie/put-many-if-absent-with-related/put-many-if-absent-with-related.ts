@@ -42,6 +42,7 @@ export const putManyIfAbsentWithRelated = async <
       if (seenKeys.has(duplicateKey)) {
         return false;
       }
+
       seenKeys.add(duplicateKey);
       return true;
     });

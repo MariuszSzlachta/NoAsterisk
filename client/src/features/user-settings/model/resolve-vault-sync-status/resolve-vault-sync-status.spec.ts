@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveVaultSyncStatus } from './resolve-vault-sync-status';
+import { resolveVaultSyncStatus } from '#features/user-settings/model/resolve-vault-sync-status/resolve-vault-sync-status';
 
 const baseInput = {
   hasConflict: false,

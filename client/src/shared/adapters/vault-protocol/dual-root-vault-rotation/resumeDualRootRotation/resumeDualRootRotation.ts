@@ -1,7 +1,7 @@
 import { encryptedPersistence } from '#shared/adapters/persistence';
 import type { VaultV2RotationJournal } from '#shared/adapters/persistence/dexie';
 import { assertVaultSessionCurrent } from '#shared/adapters/persistence/session/assert-vault-session-current';
-import type { EncryptedPersistence } from '#shared/adapters/persistence/session/session-types/session-types';
+import type { EncryptedPersistence } from '#shared/adapters/persistence/session/session-types';
 import type { DualRootRotationResult } from '#shared/adapters/vault-protocol/dual-root-vault-rotation/types';
 import { decodeRecoveryBackup } from '#shared/adapters/vault-protocol/recovery-backup/decode';
 import { signRotationTranscript } from '#shared/adapters/vault-protocol/rotation-transcript/sign';
@@ -49,8 +49,10 @@ export const resumeDualRootRotation = async ({
       (bootstrap.keyId === original.nextKeyId
         ? original.nextRecoveryPublicKey
         : original.currentRecoveryPublicKey)
-  )
+  ) {
     throw new Error('Pending dual-root rotation context mismatch');
+  }
+
   const current = await decodeRecoveryBackup(recoveryBackup);
   try {
     assertVaultSessionCurrent(
@@ -58,33 +60,40 @@ export const resumeDualRootRotation = async ({
       generation,
       material.context,
     );
-    let transcript = original;
-    if (
-      bootstrap.keyId === original.currentKeyId &&
-      Date.parse(original.expiresAt) <= Date.now()
-    ) {
+    const transcript = await (async (): Promise<typeof original> => {
+      if (
+        bootstrap.keyId !== original.currentKeyId ||
+        Date.parse(original.expiresAt) > Date.now()
+      ) {
+        return original;
+      }
+
       // Renew only the server nonce; the confirmed roots and ciphertext stay fixed.
-      transcript = await prepareDualRootRotation({ ...original });
+      const renewedTranscript = await prepareDualRootRotation({ ...original });
       assertVaultSessionCurrent(
         encryptedPersistence,
         generation,
         material.context,
       );
       if (
-        transcript.currentRecoveryPublicKey !==
+        renewedTranscript.currentRecoveryPublicKey !==
         original.currentRecoveryPublicKey
-      )
+      ) {
         throw new Error('Pending rotation authority changed');
+      }
+
       await encryptedPersistence.renewPendingVaultRotation(
         original.challenge,
-        transcript,
+        renewedTranscript,
       );
       assertVaultSessionCurrent(
         encryptedPersistence,
         generation,
         material.context,
       );
-    }
+      return renewedTranscript;
+    })();
+
     const proof = await signRotationTranscript(
       transcript,
       material.signingKey,

@@ -6,9 +6,9 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useTransactionsStore } from '#features/transactions/store/useTransactionsStore';
+import { useTransactionForm } from '#features/transactions/ui/hooks/useTransactionForm/useTransactionForm';
 import { useToast } from '#shared/hooks/useToast';
-
-import { useTransactionForm } from './useTransactionForm';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 // ─── Mocks ───────────────────────────────────────────────────────
 
@@ -19,7 +19,7 @@ vi.mock('react-i18next', () => ({
 // ─── Tests ───────────────────────────────────────────────────────
 
 describe('useTransactionForm', () => {
-  const mockOnClose = vi.fn();
+  const mockOnClose = vi.fn<() => void>();
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -114,7 +114,7 @@ describe('useTransactionForm', () => {
 
     const toasts = useToast.getState().toasts;
     expect(toasts.length).toBeGreaterThan(0);
-    expect(toasts[0].kind).toBe('success');
+    expect(getArrayEntry(toasts, 0).kind).toBe('success');
   });
 
   it('resets form after successful submit', () => {

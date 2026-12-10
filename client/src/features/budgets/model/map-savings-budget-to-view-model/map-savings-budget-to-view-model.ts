@@ -14,9 +14,13 @@ export const mapSavingsBudgetToViewModel = (
 ): SavingsBudgetViewModel => {
   const accumulated = computeSavingsBalance(budget.id, periodHistory);
   const goalAmount = budget.limitAmount;
-  const progressPercent = goalAmount > 0
-    ? Math.min(MAX_PROGRESS, Math.round((accumulated / goalAmount) * PERCENTAGE_MULTIPLIER))
-    : MIN_PROGRESS;
+  const progressPercent =
+    goalAmount > 0
+      ? Math.min(
+          MAX_PROGRESS,
+          Math.round((accumulated / goalAmount) * PERCENTAGE_MULTIPLIER),
+        )
+      : MIN_PROGRESS;
   const lastInflow = getLastInflow(budget.id, periodHistory, allBudgets);
 
   return {

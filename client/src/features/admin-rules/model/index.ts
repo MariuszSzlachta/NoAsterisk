@@ -1,6 +1,6 @@
-export { autoCategorize } from '#features/admin-rules/model/auto-categorize';
+export { autoCategorize } from '#model/rules/auto-categorize';
 export { mapRuleToViewModel } from '#features/admin-rules/model/transformers';
-export { isMatcherType } from '#features/admin-rules/model/types';
+export { isMatcherType } from '#model/rules/is-matcher-type';
 export type {
   AutoCategorizeResult,
   MatcherType,

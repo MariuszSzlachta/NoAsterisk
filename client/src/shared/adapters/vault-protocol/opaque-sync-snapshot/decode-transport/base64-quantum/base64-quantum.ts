@@ -1,0 +1,1 @@
+export const OPAQUE_SNAPSHOT_BASE64_QUANTUM = 4;

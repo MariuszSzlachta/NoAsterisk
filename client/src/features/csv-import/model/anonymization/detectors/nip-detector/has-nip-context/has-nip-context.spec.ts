@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasNipContext } from './has-nip-context';
+import { hasNipContext } from '#features/csv-import/model/anonymization/detectors/nip-detector/has-nip-context/has-nip-context';
 
 describe('hasNipContext', () => {
   it('returns true when "NIP:" precedes the position', () => {

@@ -1,3 +1,5 @@
+import type { StoredTransaction } from '#model/transaction/types';
+
 import { useKpiQuery } from '#features/dashboard-widgets/api/useKpiQuery';
 import { mapKpiDtoToVm } from '#features/dashboard-widgets/model/transformers';
 import type { KpiItemVM } from '#features/dashboard-widgets/model/types';
@@ -10,11 +12,14 @@ import {
 } from '#features/dashboard-widgets/ui/constants/kpi-config';
 import type { QueryState } from '#shared/api';
 
-export const useKpiWidget = (): QueryState<KpiItemVM[]> => {
-  const state = useKpiQuery();
+export const useKpiWidget = (
+  transactions: ReadonlyArray<StoredTransaction>,
+): QueryState<readonly KpiItemVM[]> => {
+  const state = useKpiQuery(transactions);
   if (state.status !== 'loaded') {
     return state;
   }
+
   return {
     status: 'loaded',
     data: state.data.map((dto) =>

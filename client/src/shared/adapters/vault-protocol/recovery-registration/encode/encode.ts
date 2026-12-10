@@ -7,7 +7,10 @@ export const encodeRecoveryRegistration = (
   intent: RecoveryRegistrationIntent,
 ): Uint8Array<ArrayBuffer> => {
   const valid = recoveryRegistrationSchema.safeParse(intent);
-  if (!valid.success) throw new Error('Invalid recovery registration intent');
+  if (!valid.success) {
+    throw new Error('Invalid recovery registration intent');
+  }
+
   const bytes = new TextEncoder().encode(
     JSON.stringify([
       recoveryRegistrationFormat.domain,
@@ -24,7 +27,9 @@ export const encodeRecoveryRegistration = (
       intent.recoveryPublicKey,
     ]),
   );
-  if (bytes.length > enrollmentTranscriptFormat.maxSigningBytes)
+  if (bytes.length > enrollmentTranscriptFormat.maxSigningBytes) {
     throw new Error('Recovery registration exceeds protocol limit');
+  }
+
   return bytes;
 };

@@ -6,8 +6,8 @@ import { MobileSidebarOverlay } from '#app/layouts/AppShell/MobileSidebarOverlay
 import { WorkspaceNavigation } from '#app/layouts/AppShell/WorkspaceNavigation';
 import { Sidebar } from '#app/layouts/Sidebar';
 import { TopBar } from '#app/layouts/TopBar';
-import { useSwipeBack } from '#app/routing/useSwipeBack';
 import { FALLBACK_META, ROUTE_META } from '#app/routing/route-meta';
+import { useSwipeBack } from '#app/routing/useSwipeBack';
 import { RestoreOnLoginGuard, useProfileQuery } from '#features/user-settings';
 import { ToastContainer } from '#shared/ui/Toast';
 
@@ -36,7 +36,10 @@ export const AppShell = (): React.JSX.Element => {
       </div>
 
       {sidebarOpen && (
-        <MobileSidebarOverlay isAdminArea={isAdminArea} onClose={closeSidebar} />
+        <MobileSidebarOverlay
+          isAdminArea={isAdminArea}
+          onClose={closeSidebar}
+        />
       )}
 
       <main className="flex max-h-screen min-w-0 flex-1 flex-col overflow-hidden">

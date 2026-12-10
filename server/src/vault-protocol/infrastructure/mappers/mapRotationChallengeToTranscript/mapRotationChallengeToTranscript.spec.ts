@@ -29,6 +29,6 @@ describe('mapRotationChallengeToTranscript', () => {
     );
     expect(() =>
       mapRotationChallengeToTranscript({ ...row, envelopePurpose: 'unknown' }),
-    ).toThrow();
+    ).toThrow('Dual-root vault rotation is unavailable');
   });
 });

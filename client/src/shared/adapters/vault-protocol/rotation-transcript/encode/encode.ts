@@ -1,7 +1,9 @@
+import {
+  rotationChallengePattern,
+  rotationRecoveryPublicKeyPattern,
+} from '#shared/adapters/vault-protocol/rotation-transcript';
 import { rotationTranscriptFormat } from '#shared/adapters/vault-protocol/rotation-transcript/constants';
 import { isRotationIdentifier } from '#shared/adapters/vault-protocol/rotation-transcript/isRotationIdentifier';
-import { rotationRecoveryPublicKeyPattern } from '#shared/adapters/vault-protocol/rotation-transcript/patterns/recovery-public-key.pattern';
-import { rotationChallengePattern } from '#shared/adapters/vault-protocol/rotation-transcript/patterns/rotation-challenge.pattern';
 import type { RotationTranscriptSnapshot } from '#shared/adapters/vault-protocol/rotation-transcript/types';
 
 export const encodeRotationTranscript = (
@@ -32,8 +34,10 @@ export const encodeRotationTranscript = (
           rotationTranscriptFormat.maxEnvelopeLength)) ||
     (snapshot.envelopePurpose === 'passkey-wrap' &&
       snapshot.passkeyEnvelope !== undefined)
-  )
+  ) {
     throw new Error('Invalid vault rotation transcript');
+  }
+
   const bytes = new TextEncoder().encode(
     JSON.stringify([
       rotationTranscriptFormat.domain,
@@ -55,7 +59,9 @@ export const encodeRotationTranscript = (
       snapshot.passkeyEnvelope ?? null,
     ]),
   );
-  if (bytes.length > rotationTranscriptFormat.maxMessageBytes)
+  if (bytes.length > rotationTranscriptFormat.maxMessageBytes) {
     throw new Error('Vault rotation transcript exceeds limit');
+  }
+
   return bytes;
 };

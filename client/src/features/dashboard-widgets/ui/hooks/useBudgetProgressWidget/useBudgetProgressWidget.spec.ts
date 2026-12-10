@@ -1,19 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { useBudgetQuery } from '#features/dashboard-widgets/api/useBudgetQuery';
+import type { BudgetProgressSources } from '#features/dashboard-widgets/model/types';
 import { useBudgetProgressWidget } from '#features/dashboard-widgets/ui/hooks/useBudgetProgressWidget';
 
 vi.mock('#features/dashboard-widgets/api/useBudgetQuery', () => ({
-  useBudgetQuery: vi.fn(),
+  useBudgetQuery: vi.fn<typeof useBudgetQuery>(),
 }));
 
 const mockQuery = vi.mocked(useBudgetQuery);
+const EMPTY_SOURCES: BudgetProgressSources = {
+  budgets: [],
+  categories: [],
+  transactions: [],
+};
 
 describe('useBudgetProgressWidget', () => {
   it('returns loading state when query is loading', () => {
     mockQuery.mockReturnValue({ status: 'loading' });
 
-    const result = useBudgetProgressWidget();
+    const result = useBudgetProgressWidget(EMPTY_SOURCES);
 
     expect(result).toEqual({ status: 'loading' });
   });
@@ -31,17 +37,18 @@ describe('useBudgetProgressWidget', () => {
       ],
     });
 
-    const result = useBudgetProgressWidget();
+    const result = useBudgetProgressWidget(EMPTY_SOURCES);
 
-    expect(result.status).toBe('loaded');
-    if (result.status === 'loaded') {
-      expect(result.data).toHaveLength(1);
-      expect(result.data[0]).toEqual({
-        label: 'Transport',
-        spent: 620,
-        limit: 800,
-        color: 'var(--cat-transport)',
-      });
-    }
+    expect(result).toEqual({
+      status: 'loaded',
+      data: [
+        {
+          label: 'Transport',
+          spent: 620,
+          limit: 800,
+          color: 'var(--cat-transport)',
+        },
+      ],
+    });
   });
 });

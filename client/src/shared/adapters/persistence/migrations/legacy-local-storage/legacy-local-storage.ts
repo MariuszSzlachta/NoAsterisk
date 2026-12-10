@@ -53,7 +53,9 @@ export const migrateLegacyLocalStorage = async (
   });
 
   await verifyLegacySources(database, encryptedSources, key);
-  validated.forEach(({ source }) => localStorage.removeItem(source.key));
+  validated.forEach(({ source }) => {
+    localStorage.removeItem(source.key);
+  });
   await database.metadata.put({
     ...metadata,
     legacyMigration: 'complete',

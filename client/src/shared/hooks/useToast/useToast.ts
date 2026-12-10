@@ -4,25 +4,14 @@
 
 import { create } from 'zustand';
 
-// ─── Types ───────────────────────────────────────────────────────
-
-export type ToastKind = 'success' | 'error' | 'info';
-
-export interface ToastItem {
-  readonly id: string;
-  readonly message: string;
-  readonly kind: ToastKind;
-}
+import { AUTO_DISMISS_MS } from '#shared/hooks/useToast/auto-dismiss-ms';
+import type { ToastItem, ToastKind } from '#shared/hooks/useToast/types';
 
 interface ToastState {
   readonly toasts: ReadonlyArray<ToastItem>;
   readonly addToast: (message: string, kind: ToastKind) => void;
   readonly removeToast: (id: string) => void;
 }
-
-// ─── Constants ───────────────────────────────────────────────────
-
-const AUTO_DISMISS_MS = 4000;
 
 // ─── Store ───────────────────────────────────────────────────────
 
@@ -38,6 +27,7 @@ export const useToast = create<ToastState>((set) => ({
     }, AUTO_DISMISS_MS);
   },
 
-  removeToast: (id) =>
-    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+  removeToast: (id) => {
+    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));
+  },
 }));

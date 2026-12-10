@@ -1,0 +1,1 @@
+export { encodeWebauthnBytes } from './encode';

@@ -12,7 +12,7 @@ describe('mapRemoteSnapshotToEnvelope', () => {
       );
       expect(() =>
         mapRemoteSnapshotToEnvelope({ ...fixture.snapshot, header: '{' }),
-      ).toThrow();
+      ).toThrow('Invalid sync snapshot header');
     } finally {
       fixture.vmk.fill(0);
     }

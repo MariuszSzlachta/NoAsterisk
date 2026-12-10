@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { parseMetricsParam } from '#features/analytics/model/parseMetricsParam';
@@ -11,22 +11,25 @@ export const useAnalyticsFilters = (): {
 } => {
   const [searchParams] = useSearchParams();
   const { filters, setFilters } = useAnalyticsFiltersStore();
-  const initialized = useRef(false);
+  const [initialized, setInitialized] = useState(false);
 
   // Intentional one-way bootstrap: URL params seed the store on first mount only.
   // The Zustand store is the single source of truth after initialization.
   // URL is NOT kept in sync — this avoids bidirectional sync complexity.
   // Deep-link support works via initial page load; in-app navigation uses store directly.
   useEffect(() => {
-    if (initialized.current) {
+    if (initialized) {
       return;
     }
 
-    initialized.current = true;
     const current = useAnalyticsFiltersStore.getState().filters;
     const metrics = parseMetricsParam(searchParams.get('metric'));
-    useAnalyticsFiltersStore.getState().setFilters({ ...current, metrics });
-  }, [searchParams]);
+    if (current.metrics.join(',') !== metrics.join(',')) {
+      useAnalyticsFiltersStore.getState().setFilters({ ...current, metrics });
+    }
+
+    setInitialized(true);
+  }, [initialized, searchParams]);
 
   return { filters, setFilters };
 };

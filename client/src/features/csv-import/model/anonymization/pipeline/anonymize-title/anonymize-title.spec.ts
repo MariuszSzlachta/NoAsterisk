@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
-
 import { anonymizeTitle } from '#features/csv-import/model/anonymization/pipeline/anonymize-title';
 import { processRows } from '#features/csv-import/model/anonymization/pipeline/process-rows';
+import type { DictionarySet } from '#features/csv-import/model/anonymization/types/dictionary-set';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 const DICTS: DictionarySet = {
   firstNames: new Set([
@@ -121,9 +121,9 @@ describe('processRows', () => {
     const entries = processRows(titles, DICTS);
 
     expect(entries).toHaveLength(3);
-    expect(entries[0].status).toBe('safe');
-    expect(entries[1].status).not.toBe('safe');
-    expect(entries[2].status).toBe('safe');
+    expect(getArrayEntry(entries, 0).status).toBe('safe');
+    expect(getArrayEntry(entries, 1).status).not.toBe('safe');
+    expect(getArrayEntry(entries, 2).status).toBe('safe');
   });
 });
 
@@ -134,7 +134,7 @@ describe('whitespace normalization', () => {
       DICTS,
     );
 
-    expect(masked).not.toMatch(/ {2}/);
+    expect(masked.includes('  ')).toBe(false);
   });
 
   it('replaces tabs with single space', () => {
@@ -144,7 +144,7 @@ describe('whitespace normalization', () => {
     );
 
     expect(masked).not.toContain('\t');
-    expect(masked).not.toMatch(/ {2}/);
+    expect(masked.includes('  ')).toBe(false);
   });
 
   it('trims leading and trailing whitespace', () => {
@@ -153,8 +153,8 @@ describe('whitespace normalization', () => {
       DICTS,
     );
 
-    expect(masked).not.toMatch(/^\s/);
-    expect(masked).not.toMatch(/\s$/);
+    expect(masked).toBe(masked.trimStart());
+    expect(masked).toBe(masked.trimEnd());
   });
 
   it('normalizes whitespace left after masking removes mid-text PII', () => {
@@ -164,6 +164,6 @@ describe('whitespace normalization', () => {
       DICTS,
     );
 
-    expect(masked).not.toMatch(/ {2}/);
+    expect(masked.includes('  ')).toBe(false);
   });
 });

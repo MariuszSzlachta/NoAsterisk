@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DASHBOARD_WIDGET_HEADER_RESPONSIVE_CLASS } from '#features/dashboard-widgets/ui/constants';
+import { DASHBOARD_WIDGET_RESPONSIVE_CLASSES } from '#features/dashboard-widgets/ui/constants';
 import type { RecurringExpensesWidgetVM } from '#features/dashboard-widgets/ui/hooks/useRecurringExpensesWidget';
 import { Card, CardHeader } from '#shared/ui/Card';
 
@@ -22,7 +22,7 @@ export const RecurringExpensesWidget = ({
 
   return (
     <Card
-      className={`overflow-hidden pb-3 lg:pb-5 ${DASHBOARD_WIDGET_HEADER_RESPONSIVE_CLASS}`}
+      className={`overflow-hidden pb-3 lg:pb-5 ${DASHBOARD_WIDGET_RESPONSIVE_CLASSES.header}`}
     >
       <CardHeader title={title} subtitle={subtitle} action={action} />
       {data.items.length === 0 ? (

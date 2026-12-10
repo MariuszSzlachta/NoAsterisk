@@ -1,9 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { computeBudgetKpis } from '#features/budgets/model/compute-budget-kpis';
 import type { BudgetViewModel } from '#features/budgets/model/types/budget-view-model';
 
-const buildBudgetVM = (overrides?: Partial<BudgetViewModel>): BudgetViewModel => ({
+const buildBudgetVM = (
+  overrides?: Partial<BudgetViewModel>,
+): BudgetViewModel => ({
   id: 'budget-1',
   name: 'Test',
   color: '#34d399',

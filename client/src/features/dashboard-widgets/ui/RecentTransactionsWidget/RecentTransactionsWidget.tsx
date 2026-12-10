@@ -1,18 +1,12 @@
 import type { ReactNode } from 'react';
 
 import type { RecentTransactionVM } from '#features/dashboard-widgets/model/types';
-import { DASHBOARD_WIDGET_HEADER_RESPONSIVE_CLASS } from '#features/dashboard-widgets/ui/constants';
+import { DASHBOARD_WIDGET_RESPONSIVE_CLASSES } from '#features/dashboard-widgets/ui/constants';
+import { DIRECTION_AMOUNT_CLASS } from '#features/dashboard-widgets/ui/RecentTransactionsWidget/direction-amount-class';
 import { Card, CardHeader } from '#shared/ui/Card';
 
-type Direction = RecentTransactionVM['direction'];
-
-const DIRECTION_AMOUNT_CLASS: Record<Direction, string> = {
-  income: 'text-income',
-  expense: 'text-expense',
-};
-
 interface RecentTransactionsWidgetProps {
-  readonly transactions: RecentTransactionVM[];
+  readonly transactions: readonly RecentTransactionVM[];
   readonly title: string;
   readonly action?: ReactNode;
 }
@@ -22,7 +16,9 @@ export const RecentTransactionsWidget = ({
   title,
   action,
 }: RecentTransactionsWidgetProps): React.JSX.Element => (
-  <Card className={`overflow-hidden ${DASHBOARD_WIDGET_HEADER_RESPONSIVE_CLASS}`}>
+  <Card
+    className={`overflow-hidden ${DASHBOARD_WIDGET_RESPONSIVE_CLASSES.header}`}
+  >
     <CardHeader title={title} action={action} />
     {transactions.length === 0 ? (
       <p className="py-8 text-center text-sm text-muted-foreground">
@@ -35,10 +31,13 @@ export const RecentTransactionsWidget = ({
             key={tx.id}
             className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
           >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: tx.categoryColor }}
-            />
+            <svg
+              aria-hidden="true"
+              className="h-2 w-2 shrink-0"
+              viewBox="0 0 8 8"
+            >
+              <circle cx="4" cy="4" r="4" fill={tx.categoryColor} />
+            </svg>
             <div className="flex flex-1 flex-col">
               <span className="text-sm font-medium text-foreground">
                 {tx.merchant}

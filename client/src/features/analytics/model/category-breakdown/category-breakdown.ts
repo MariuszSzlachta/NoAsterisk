@@ -1,8 +1,11 @@
-import { getCategoryLabel } from '#features/analytics/model/category-resolution';
-import type { CategoryBreakdownFilters, CategoryBreakdownItem } from '#features/analytics/model/types';
 import type { StoredTransaction } from '#model/transaction/types';
 
-const UNCATEGORIZED_ID = '__uncategorized__';
+import { UNCATEGORIZED_CATEGORY_ID } from '#features/analytics/model/category-breakdown/uncategorized-category-id';
+import { getCategoryI18nKey } from '#features/analytics/model/category-resolution';
+import type {
+  CategoryBreakdownFilters,
+  CategoryBreakdownItem,
+} from '#features/analytics/model/types';
 
 /**
  * Computes category breakdown from raw transactions.
@@ -11,17 +14,20 @@ const UNCATEGORIZED_ID = '__uncategorized__';
  */
 export const computeCategoryBreakdown = (
   transactions: readonly StoredTransaction[],
-  dateRange: { from: string; to: string },
+  dateRange: { readonly from: string; readonly to: string },
   metric: CategoryBreakdownFilters['metric'],
-): CategoryBreakdownItem[] => {
+): readonly CategoryBreakdownItem[] => {
   const filtered = transactions.filter((tx) => {
-    if (tx.date < dateRange.from || tx.date > dateRange.to) return false;
+    if (tx.date < dateRange.from || tx.date > dateRange.to) {
+      return false;
+    }
+
     return metric === 'expenses' ? tx.amount < 0 : tx.amount > 0;
   });
 
   const grouped = new Map<string, number>();
   for (const tx of filtered) {
-    const id = tx.categoryId ?? UNCATEGORIZED_ID;
+    const id = tx.categoryId ?? UNCATEGORIZED_CATEGORY_ID;
     const current = grouped.get(id) ?? 0;
     grouped.set(id, current + Math.abs(tx.amount));
   }
@@ -31,9 +37,11 @@ export const computeCategoryBreakdown = (
   return Array.from(grouped.entries())
     .map(([categoryId, amount]) => ({
       categoryId,
-      category: getCategoryLabel(categoryId === UNCATEGORIZED_ID ? undefined : categoryId),
+      categoryLabelKey: getCategoryI18nKey(
+        categoryId === UNCATEGORIZED_CATEGORY_ID ? undefined : categoryId,
+      ),
       amount: Math.round(amount * 100) / 100,
       percentage: total > 0 ? Math.round((amount / total) * 100) : 0,
     }))
-    .sort((a, b) => b.amount - a.amount);
+    .toSorted((a, b) => b.amount - a.amount);
 };

@@ -15,7 +15,7 @@ describe('mapSignedEnrollmentToPreparation', () => {
       intent: { ...intent, deviceEnvelope: '{}' },
       serverShare: Buffer.alloc(32, 7).toString('base64'),
     });
-    expect(Object.keys(mapped).sort()).toEqual(['intent', 'serverShare']);
+    expect(Object.keys(mapped).toSorted()).toEqual(['intent', 'serverShare']);
     expect(() => entity.copyPreparedShare()).toThrow(DomainError);
     expect(() => mapSignedEnrollmentToPreparation(entity)).toThrow(DomainError);
     expect(() =>

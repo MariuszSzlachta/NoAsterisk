@@ -15,6 +15,8 @@ export const useAnalyticsFiltersStore = create<AnalyticsFiltersState>(
       chartType: 'line',
       granularity: 'monthly',
     },
-    setFilters: (filters) => set({ filters }),
+    setFilters: (filters) => {
+      set({ filters });
+    },
   }),
 );

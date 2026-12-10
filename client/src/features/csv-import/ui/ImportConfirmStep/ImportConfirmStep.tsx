@@ -1,18 +1,30 @@
 import { useTranslation } from 'react-i18next';
+import type { RuleRecord } from '#model/rules';
+import type { StoredTransaction } from '#model/transaction';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 
+import { IMPORT_PROGRESS_STATUS } from '#features/csv-import/model/persistence';
 import { useImportSubmit } from '#features/csv-import/ui/hooks/useImportSubmit';
 import { useImportWizard } from '#features/csv-import/ui/hooks/useImportWizard';
-import { IMPORT_PROGRESS_STATUS } from '#features/csv-import/model/persistence';
 import { IMPORT_CONFIRM_LAYOUT } from '#features/csv-import/ui/ImportConfirmStep/constants/import-confirm-layout';
 import { Button } from '#shared/ui/Button';
 import { Card } from '#shared/ui/Card';
 import { Progress } from '#shared/ui/Progress';
 
-export const ImportConfirmStep = (): React.JSX.Element => {
+interface ImportConfirmStepProps {
+  readonly rules?: ReadonlyArray<RuleRecord>;
+  readonly addTransactions: (
+    transactions: ReadonlyArray<StoredTransaction>,
+  ) => void;
+}
+
+export const ImportConfirmStep = ({
+  rules = [],
+  addTransactions,
+}: ImportConfirmStepProps): React.JSX.Element => {
   const { t } = useTranslation();
-  const { progress, handleSubmit, canSubmit, importableCount } =
-    useImportSubmit();
+  const { progress, handleSubmitFromButton, canSubmit, importableCount } =
+    useImportSubmit(rules, addTransactions);
   const { handlePrevStep } = useImportWizard();
 
   const isInProgress =
@@ -64,9 +76,13 @@ export const ImportConfirmStep = (): React.JSX.Element => {
                     key={rejection.rowIndex}
                     className="flex items-center gap-2 text-xs text-muted-foreground"
                   >
-                    <AlertTriangle size={IMPORT_CONFIRM_LAYOUT.rejectionIconSize} />
+                    <AlertTriangle
+                      size={IMPORT_CONFIRM_LAYOUT.rejectionIconSize}
+                    />
                     {t('import.confirm.rejectedRow', {
-                      row: rejection.rowIndex + IMPORT_CONFIRM_LAYOUT.rowNumberOffset,
+                      row:
+                        rejection.rowIndex +
+                        IMPORT_CONFIRM_LAYOUT.rowNumberOffset,
                       reason: rejection.reason,
                     })}
                   </li>
@@ -93,8 +109,13 @@ export const ImportConfirmStep = (): React.JSX.Element => {
             )}
             <ul className="space-y-1">
               {progress.errors.map((error) => (
-                <li key={error} className="flex items-center gap-2 text-xs text-expense">
-                  <AlertTriangle size={IMPORT_CONFIRM_LAYOUT.rejectionIconSize} />
+                <li
+                  key={error}
+                  className="flex items-center gap-2 text-xs text-expense"
+                >
+                  <AlertTriangle
+                    size={IMPORT_CONFIRM_LAYOUT.rejectionIconSize}
+                  />
                   {error}
                 </li>
               ))}
@@ -103,9 +124,13 @@ export const ImportConfirmStep = (): React.JSX.Element => {
                   key={rejection.rowIndex}
                   className="flex items-center gap-2 text-xs text-muted-foreground"
                 >
-                  <AlertTriangle size={IMPORT_CONFIRM_LAYOUT.rejectionIconSize} />
+                  <AlertTriangle
+                    size={IMPORT_CONFIRM_LAYOUT.rejectionIconSize}
+                  />
                   {t('import.confirm.rejectedRow', {
-                    row: rejection.rowIndex + IMPORT_CONFIRM_LAYOUT.rowNumberOffset,
+                    row:
+                      rejection.rowIndex +
+                      IMPORT_CONFIRM_LAYOUT.rowNumberOffset,
                     reason: rejection.reason,
                   })}
                 </li>
@@ -125,7 +150,7 @@ export const ImportConfirmStep = (): React.JSX.Element => {
         </Button>
         {(progress.status === IMPORT_PROGRESS_STATUS.idle ||
           progress.status === IMPORT_PROGRESS_STATUS.failed) && (
-          <Button onClick={handleSubmit} disabled={!canSubmit}>
+          <Button onClick={handleSubmitFromButton} disabled={!canSubmit}>
             {t('import.confirm.submit')}
           </Button>
         )}

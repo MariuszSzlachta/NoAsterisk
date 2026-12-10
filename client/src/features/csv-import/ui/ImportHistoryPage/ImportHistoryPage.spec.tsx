@@ -8,18 +8,22 @@ import { useImportHistoryStore } from '#features/csv-import/store/useImportHisto
 import { ImportHistoryPage } from '#features/csv-import/ui/ImportHistoryPage/ImportHistoryPage';
 
 const deleteImportHistoryBatchMock = vi.hoisted(() =>
-  vi.fn<() => Promise<void>>(),
+  vi.fn<(batchId: string) => Promise<void>>(),
 );
+const removeTransactionsByBatchId = vi.fn<(batchId: string) => void>();
 
-vi.mock('#features/csv-import/model/persistence', () => ({
-  deleteImportHistoryBatch: (...args: unknown[]) =>
-    deleteImportHistoryBatchMock(...args),
+vi.mock('#features/csv-import/api/persistence', () => ({
+  deleteImportHistoryBatch: (batchId: string) =>
+    deleteImportHistoryBatchMock(batchId),
 }));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'pl' },
-    t: (key: string, params?: Record<string, unknown>) => {
+    t: (
+      key: string,
+      params?: Readonly<{ date?: string; fileName?: string }>,
+    ) => {
       const map: Record<string, string> = {
         'importHistory.completedAt': `Zakończono: ${params?.date ?? ''}`,
         'importHistory.delete': `Usuń import ${params?.fileName ?? ''}`,
@@ -55,7 +59,9 @@ const RECORD: ImportHistoryRecord = {
 const renderPage = (): void => {
   render(
     <MemoryRouter>
-      <ImportHistoryPage />
+      <ImportHistoryPage
+        removeTransactionsByBatchId={removeTransactionsByBatchId}
+      />
     </MemoryRouter>,
   );
 };
@@ -63,6 +69,7 @@ const renderPage = (): void => {
 describe('ImportHistoryPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    removeTransactionsByBatchId.mockClear();
     useImportHistoryStore.setState({ history: [] });
     deleteImportHistoryBatchMock.mockResolvedValue(undefined);
   });
@@ -89,7 +96,9 @@ describe('ImportHistoryPage', () => {
     );
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/wszystkie transakcje/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Usunąć wszystkie transakcje z pliku statement.csv?'),
+    ).toBeInTheDocument();
     expect(deleteImportHistoryBatchMock).not.toHaveBeenCalled();
   });
 });

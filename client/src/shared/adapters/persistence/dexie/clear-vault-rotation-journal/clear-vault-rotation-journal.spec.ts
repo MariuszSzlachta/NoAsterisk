@@ -40,14 +40,16 @@ describe('rotation journal cleanup', () => {
 
   it('should roll back cleanup when its session expires during the native write', async () => {
     const { database, metadata } = await buildRotationJournalDatabase();
-    let isCurrent = true;
+    const sessionAbort = new AbortController();
     database.metadata.hook('updating', () => {
-      isCurrent = false;
+      sessionAbort.abort();
     });
     try {
       await expect(
         clearVaultRotationJournal(database, 'test-rotation', () => {
-          if (!isCurrent) throw new Error('Session expired');
+          if (sessionAbort.signal.aborted) {
+            throw new Error('Session expired');
+          }
         }),
       ).rejects.toThrow('Session expired');
       expect((await database.metadata.get('vault'))?.pendingRotation).toEqual(

@@ -1,0 +1,208 @@
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { CurrentUserPayload } from '@shared/auth/current-user';
+import {
+  PASSKEY_USER_REPOSITORY,
+  type PasskeyUserRepository,
+} from '@vault-protocol/domain/ports/passkey-user.repository';
+import { WEBAUTHN_CHALLENGE_STORE } from '@vault-protocol/domain/ports/webauthn-challenge-store';
+import type { WebauthnChallengeStorePort } from '@vault-protocol/domain/ports/webauthn-challenge-store';
+import {
+  WEBAUTHN_CREDENTIAL_REPOSITORY,
+  type WebauthnCredentialRepository,
+  type StoredWebauthnCredential,
+} from '@vault-protocol/domain/ports/webauthn-credential.repository';
+import { WEBAUTHN_VERIFIER } from '@vault-protocol/domain/ports/webauthn-verifier';
+import type { WebauthnVerifierPort } from '@vault-protocol/domain/ports/webauthn-verifier';
+import {
+  WEBAUTHN_REGISTRATION_PORT,
+  type WebauthnRegistrationPort,
+  type WebauthnRegistrationOptions,
+} from '@vault-protocol/domain/ports/webauthn-registration.port';
+import { getWebauthnOrigin } from '@vault-protocol/application/get-webauthn-origin';
+import { getWebauthnRpId } from '@vault-protocol/application/get-webauthn-rp-id';
+import { webauthnUserHandle } from '@vault-protocol/application/webauthn-user-handle';
+import {
+  PASSKEY_TOKEN_PORT,
+  type PasskeyTokenPort,
+} from '@vault-protocol/domain/ports/passkey-token';
+
+import type {
+  AssertionRequest,
+  CredentialContext,
+  RegistrationRequest,
+} from '@vault-protocol/application/webauthn-credential.handler/types';
+
+@Injectable()
+export class WebauthnCredentialHandler {
+  constructor(
+    @Inject(PASSKEY_USER_REPOSITORY)
+    private readonly users: PasskeyUserRepository,
+    @Inject(WEBAUTHN_CHALLENGE_STORE)
+    private readonly challenges: WebauthnChallengeStorePort,
+    @Inject(WEBAUTHN_CREDENTIAL_REPOSITORY)
+    private readonly credentials: WebauthnCredentialRepository,
+    @Inject(WEBAUTHN_VERIFIER)
+    private readonly verifier: WebauthnVerifierPort,
+    @Inject(WEBAUTHN_REGISTRATION_PORT)
+    private readonly registration: WebauthnRegistrationPort,
+    @Inject(PASSKEY_TOKEN_PORT) private readonly token: PasskeyTokenPort,
+  ) {}
+
+  async createRegistrationOptions(
+    user: CurrentUserPayload,
+    context: CredentialContext,
+  ): Promise<WebauthnRegistrationOptions> {
+    const account = await this.users.findById(user.userId);
+    if (account === undefined) {
+      throw new BadRequestException('Unable to create WebAuthn options');
+    }
+
+    const challenge = await this.challenges.create({
+      userId: user.userId,
+      vaultId: context.vaultId,
+      deviceId: context.deviceId,
+      type: 'registration',
+    });
+    const existing = await this.credentials.listActiveByUserId(user.userId);
+    return this.registration.createOptions({
+      rpName: 'NoAsterisk',
+      rpId: getWebauthnRpId(),
+      userName: account.email,
+      userDisplayName: account.displayName ?? account.email,
+      userId: new TextEncoder().encode(user.userId),
+      challenge: challenge.challenge,
+      excludeCredentials: existing.map((credential) => ({
+        id: credential.credentialId,
+        transports: [...credential.transports],
+      })),
+    });
+  }
+
+  async verifyRegistration(
+    user: CurrentUserPayload,
+    request: RegistrationRequest,
+  ): Promise<void> {
+    const challenge = await this.challenges.consume(request.challenge, {
+      userId: user.userId,
+      vaultId: request.vaultId,
+      deviceId: request.deviceId,
+      type: 'registration',
+    });
+    const result = await this.registration.verifyRegistration(
+      request.credential,
+      challenge.challenge,
+      getWebauthnOrigin(),
+      getWebauthnRpId(),
+    );
+    if (!result.verified || result.registrationInfo === undefined) {
+      throw new BadRequestException('WebAuthn registration rejected');
+    }
+
+    const info = result.registrationInfo;
+    if (
+      info.origin !== getWebauthnOrigin() ||
+      info.rpID !== getWebauthnRpId() ||
+      !info.userVerified
+    ) {
+      throw new BadRequestException('WebAuthn registration policy rejected');
+    }
+
+    await this.credentials.create({
+      userId: user.userId,
+      credentialId: info.credential.id,
+      publicKey: info.credential.publicKey,
+      counter: info.credential.counter,
+      transports: info.credential.transports ?? [],
+      // PRF output and extension results never cross the network. The client
+      // proves PRF usability locally during the ceremony before creating an
+      // envelope, so registration does not trust a client-declared flag.
+      supportsPrf: false,
+      credentialDeviceType: info.credentialDeviceType,
+      credentialBackedUp: info.credentialBackedUp,
+    });
+  }
+
+  async list(
+    user: CurrentUserPayload,
+  ): Promise<
+    ReadonlyArray<
+      Pick<
+        StoredWebauthnCredential,
+        | 'credentialId'
+        | 'transports'
+        | 'supportsPrf'
+        | 'credentialDeviceType'
+        | 'credentialBackedUp'
+      >
+    >
+  > {
+    const credentials = await this.credentials.listActiveByUserId(user.userId);
+    return credentials.map((credential) => ({
+      credentialId: credential.credentialId,
+      transports: credential.transports,
+      supportsPrf: credential.supportsPrf,
+      credentialDeviceType: credential.credentialDeviceType,
+      credentialBackedUp: credential.credentialBackedUp,
+    }));
+  }
+
+  async verifyAuthentication(
+    user: CurrentUserPayload,
+    request: AssertionRequest,
+  ): Promise<{ readonly accessToken: string }> {
+    const challenge = await this.challenges.consume(request.challenge, {
+      userId: user.userId,
+      vaultId: request.vaultId,
+      deviceId: request.deviceId,
+      type: 'authentication',
+    });
+    const credential = await this.credentials.findActiveByCredentialId(
+      request.assertion.id,
+    );
+    if (credential === undefined || credential.userId !== user.userId) {
+      throw new BadRequestException('WebAuthn assertion rejected');
+    }
+
+    if (
+      !webauthnUserHandle.matches(
+        user.userId,
+        request.assertion.response.userHandle,
+      )
+    ) {
+      throw new BadRequestException('WebAuthn assertion rejected');
+    }
+
+    const verified = await this.verifier.verify(
+      request.assertion,
+      credential,
+      challenge.challenge,
+      getWebauthnOrigin(),
+      getWebauthnRpId(),
+    );
+    await this.credentials.updateCounter(
+      verified.credentialId,
+      verified.newCounter,
+    );
+    const account = await this.users.findById(user.userId);
+    if (account === undefined) {
+      throw new BadRequestException('WebAuthn assertion rejected');
+    }
+
+    return {
+      accessToken: this.token.sign({
+        sub: user.userId,
+        workspaceId: user.workspaceId,
+        role: user.role,
+        tokenVersion: account.tokenVersion,
+        authTime: Date.now(),
+        amr: 'webauthn',
+        vaultUnlockGrant: randomUUID(),
+      }),
+    };
+  }
+
+  async revoke(user: CurrentUserPayload, credentialId: string): Promise<void> {
+    await this.credentials.revoke(user.userId, credentialId);
+  }
+}

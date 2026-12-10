@@ -1,23 +1,7 @@
-import type { ReactNode } from 'react';
+import { useCallback } from 'react';
 
 import { Checkbox } from '#shared/ui/Checkbox';
-
-export interface DataTableColumn<TRow> {
-  readonly key: string;
-  readonly header: string;
-  readonly render?: (row: TRow, index: number) => ReactNode;
-  readonly className?: string;
-}
-
-interface DataTableProps<TRow> {
-  readonly columns: readonly DataTableColumn<TRow>[];
-  readonly data: readonly TRow[];
-  readonly rowKey: (row: TRow, index: number) => string;
-  readonly selectable?: boolean;
-  readonly selectedKeys?: ReadonlySet<string>;
-  readonly onSelectionChange?: (keys: Set<string>) => void;
-  readonly className?: string;
-}
+import type { DataTableProps } from '#shared/ui/DataTable/types';
 
 export const DataTable = <TRow extends object>({
   columns,
@@ -28,36 +12,56 @@ export const DataTable = <TRow extends object>({
   onSelectionChange,
   className = '',
 }: DataTableProps<TRow>): React.JSX.Element => {
+  const resolvedSelectedKeys = selectedKeys;
   const allSelected =
-    data.length > 0 && data.every((row, i) => selectedKeys.has(rowKey(row, i)));
-  const someSelected = data.some((row, i) => selectedKeys.has(rowKey(row, i)));
+    data.length > 0 &&
+    data.every((row, i) => resolvedSelectedKeys.has(rowKey(row, i)));
+  const someSelected = data.some((row, i) =>
+    resolvedSelectedKeys.has(rowKey(row, i)),
+  );
 
-  const handleSelectAll = (): void => {
-    if (!onSelectionChange) {
-      return;
-    }
-    if (allSelected) {
-      onSelectionChange(new Set());
-    } else {
-      onSelectionChange(new Set(data.map((row, i) => rowKey(row, i))));
-    }
-  };
+  const handleSelectionChange = useCallback(
+    (event: React.ChangeEvent<HTMLDivElement>): void => {
+      if (!onSelectionChange) {
+        return;
+      }
 
-  const handleSelectRow = (key: string): void => {
-    if (!onSelectionChange) {
-      return;
-    }
-    const next = new Set(selectedKeys);
-    if (next.has(key)) {
-      next.delete(key);
-    } else {
-      next.add(key);
-    }
-    onSelectionChange(next);
-  };
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+
+      if (target.dataset.selectAll === 'true') {
+        onSelectionChange(
+          allSelected
+            ? new Set()
+            : new Set(data.map((row, i) => rowKey(row, i))),
+        );
+        return;
+      }
+
+      const key = target.dataset.selectionKey;
+      if (key === undefined) {
+        return;
+      }
+
+      const next = new Set(resolvedSelectedKeys);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+
+      onSelectionChange(next);
+    },
+    [allSelected, data, onSelectionChange, resolvedSelectedKeys, rowKey],
+  );
 
   return (
-    <div className={`overflow-x-auto ${className}`}>
+    <div
+      className={`overflow-x-auto ${className}`}
+      onChange={handleSelectionChange}
+    >
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs font-medium uppercase text-muted-foreground">
@@ -66,7 +70,7 @@ export const DataTable = <TRow extends object>({
                 <Checkbox
                   checked={allSelected}
                   indeterminate={someSelected && !allSelected}
-                  onChange={handleSelectAll}
+                  data-select-all="true"
                   aria-label="Zaznacz wszystkie"
                 />
               </th>
@@ -81,7 +85,7 @@ export const DataTable = <TRow extends object>({
         <tbody>
           {data.map((row, i) => {
             const key = rowKey(row, i);
-            const isSelected = selectedKeys.has(key);
+            const isSelected = resolvedSelectedKeys.has(key);
             return (
               <tr
                 key={key}
@@ -93,8 +97,8 @@ export const DataTable = <TRow extends object>({
                   <td className="w-10 px-3 py-2">
                     <Checkbox
                       checked={isSelected}
-                      onChange={() => handleSelectRow(key)}
-                      aria-label={`Zaznacz wiersz ${i + 1}`}
+                      data-selection-key={key}
+                      aria-label={`Zaznacz wiersz ${String(i + 1)}`}
                     />
                   </td>
                 )}

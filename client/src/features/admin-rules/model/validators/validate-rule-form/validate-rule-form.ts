@@ -1,4 +1,5 @@
-import { MIN_PRIORITY } from '#features/admin-rules/model/min-priority';
+import { MIN_PRIORITY } from '#model/rules/min-priority';
+
 import type { RuleFormErrors } from '#features/admin-rules/model/validators/rule-form-errors';
 import type { RuleFormInput } from '#features/admin-rules/model/validators/rule-form-input';
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
-
 import { determineStatus } from '#features/csv-import/model/anonymization/pipeline/steps/determine-status';
+import type { DetectionSpan } from '#features/csv-import/model/anonymization/types/detection-span';
 
 const span = (confidence: number): DetectionSpan => ({
   start: 0,

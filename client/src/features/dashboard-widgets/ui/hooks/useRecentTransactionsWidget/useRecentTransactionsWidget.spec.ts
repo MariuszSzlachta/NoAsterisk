@@ -1,19 +1,24 @@
+import type { CategoryInfo } from '#model/category/types';
+import type { StoredTransaction } from '#model/transaction/types';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useRecentTransactionsQuery } from '#features/dashboard-widgets/api/useRecentTransactionsQuery';
 import { useRecentTransactionsWidget } from '#features/dashboard-widgets/ui/hooks/useRecentTransactionsWidget';
+import { getArrayEntry } from '#shared/lib/get-array-entry';
 
 vi.mock('#features/dashboard-widgets/api/useRecentTransactionsQuery', () => ({
-  useRecentTransactionsQuery: vi.fn(),
+  useRecentTransactionsQuery: vi.fn<typeof useRecentTransactionsQuery>(),
 }));
 
 const mockQuery = vi.mocked(useRecentTransactionsQuery);
+const transactions: readonly StoredTransaction[] = [];
+const categories: readonly CategoryInfo[] = [];
 
 describe('useRecentTransactionsWidget', () => {
   it('returns loading state when query is loading', () => {
     mockQuery.mockReturnValue({ status: 'loading' });
 
-    const result = useRecentTransactionsWidget();
+    const result = useRecentTransactionsWidget(transactions, categories);
 
     expect(result).toEqual({ status: 'loading' });
   });
@@ -33,13 +38,12 @@ describe('useRecentTransactionsWidget', () => {
       ],
     });
 
-    const result = useRecentTransactionsWidget();
-
+    const result = useRecentTransactionsWidget(transactions, categories);
     expect(result.status).toBe('loaded');
-    if (result.status === 'loaded') {
-      expect(result.data).toHaveLength(1);
-      expect(result.data[0].merchant).toBe('SHOP');
-      expect(result.data[0].direction).toBe('expense');
-    }
+    const data = result.status === 'loaded' ? result.data : [];
+
+    expect(data).toHaveLength(1);
+    expect(getArrayEntry(data, 0).merchant).toBe('SHOP');
+    expect(getArrayEntry(data, 0).direction).toBe('expense');
   });
 });

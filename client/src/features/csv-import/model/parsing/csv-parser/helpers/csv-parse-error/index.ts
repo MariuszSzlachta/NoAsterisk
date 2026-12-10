@@ -1,1 +1,1 @@
-export { CsvParseError } from './csv-parse-error';
+export { CsvParseError } from '#features/csv-import/errors/csv-parse-error';

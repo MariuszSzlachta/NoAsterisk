@@ -17,7 +17,9 @@ vi.mock('#shared/api/vault-protocol/vault-enrollment', () => ({
   vaultEnrollment: { confirm: boundary.confirm },
 }));
 vi.mock('#app/routing/useVaultUnlock/complete-enrollment-restore', () => ({
-  completeEnrollmentRestore: vi.fn(async () => undefined),
+  completeEnrollmentRestore: vi.fn<() => Promise<void>>(() =>
+    Promise.resolve(),
+  ),
 }));
 
 describe('confirmInitializedEnrollment', () => {
@@ -26,13 +28,10 @@ describe('confirmInitializedEnrollment', () => {
   });
   it('should restore only after server confirmation and reject failed restoration before publishing an unlock', async () => {
     const signing = await deviceSigningKey.generate();
-    let confirmed = false;
-    boundary.confirm.mockImplementation(async () => {
-      confirmed = true;
-    });
-    const restore = vi.fn(async () => {
-      expect(confirmed).toBe(true);
-      throw new Error('Restore failed');
+    boundary.confirm.mockResolvedValue(undefined);
+    const restore = vi.fn<() => Promise<void>>(() => {
+      expect(boundary.confirm).toHaveBeenCalledOnce();
+      return Promise.reject(new Error('Restore failed'));
     });
     await expect(
       confirmInitializedEnrollment(
@@ -64,22 +63,25 @@ describe('confirmInitializedEnrollment', () => {
   it('never confirms if hydration fails or invalidates the flow during its await', async () => {
     const signing = await deviceSigningKey.generate();
     for (const rejected of [false, true]) {
-      let current = true;
-      boundary.hydrate.mockImplementation(async () => {
-        current = false;
-        if (rejected) throw new Error('Hydration failed');
-      });
+      boundary.hydrate.mockClear();
+      boundary.hydrate.mockImplementation(() =>
+        rejected
+          ? Promise.reject(new Error('Hydration failed'))
+          : Promise.resolve(),
+      );
       await expect(
         confirmInitializedEnrollment(
           buildEnrollmentTranscript(),
           'a'.repeat(64),
           signing.privateKey,
           () => {
-            if (!current) throw new Error('Cancelled');
+            if (!rejected && boundary.hydrate.mock.calls.length > 0) {
+              throw new Error('Cancelled');
+            }
           },
           () => true,
         ),
-      ).rejects.toThrow();
+      ).rejects.toThrow(rejected ? 'Hydration failed' : 'Cancelled');
       expect(boundary.confirm).not.toHaveBeenCalled();
     }
   });

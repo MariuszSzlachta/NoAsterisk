@@ -6,7 +6,9 @@ import { useWorkspaceClipboard } from '#features/user-settings/ui/hooks/useWorks
 afterEach(() => vi.unstubAllGlobals());
 describe('useWorkspaceClipboard', () => {
   it('should copy only the current workspace identifier when requested', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     const { result } = renderHook(() =>
       useWorkspaceClipboard('synthetic-workspace'),
